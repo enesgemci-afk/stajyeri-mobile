@@ -33,6 +33,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
+    # GitHub'ın ubuntu runner'larında Android SDK önceden kuruludur ve
+    # lisansları kabul edilmiştir. Ayrı bir "setup-android" adımı KULLANMA:
+    # android-actions/setup-android@v3, cmdline-tools 16.0 ile sdkmanager'ı
+    # çalıştırırken exit code 1 ile çöküyor.
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     defaults:
       run:
         working-directory: android
@@ -51,8 +59,34 @@ jobs:
       - name: Gradle önbelleği
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Android SDK durumunu göster
+        run: |
+          echo "ANDROID_HOME = $ANDROID_HOME"
+          if [ ! -d "$ANDROID_HOME" ]; then
+            echo "::error::Android SDK bulunamadi: $ANDROID_HOME"
+            exit 1
+          fi
+          echo "--- platforms ---"
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || echo "(yok)"
+          echo "--- build-tools ---"
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || echo "(yok)"
+          echo "--- cmdline-tools ---"
+          ls "$ANDROID_HOME/cmdline-tools" 2>/dev/null || echo "(yok)"
+
+      - name: Eksik SDK paketlerini kur
+        run: |
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SM" ]; then
+            echo "::warning::sdkmanager bulunamadi, paket kurulumu atlandi."
+            exit 0
+          fi
+          yes | "$SM" --licenses > /dev/null 2>&1 || true
+          "$SM" "platform-tools" "platforms;android-35" "build-tools;35.0.0" || {
+            echo "::warning::sdkmanager bazi paketleri kuramadi; runner uzerinde olabilirleri kontrol edin."
+          }
+          echo "--- kurulum sonrasi ---"
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
 
       - name: local.properties oluştur
         env:

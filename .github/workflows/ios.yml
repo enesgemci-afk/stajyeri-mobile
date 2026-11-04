@@ -36,7 +36,11 @@ concurrency:
 jobs:
   build:
     name: Derle (iOS Simulator)
-    runs-on: macos-14
+    # macos-14 runner'ında Xcode 15.4 var; XcodeGen 2.46.0 çok yeni bir
+    # project.pbxproj formatı yazıyor (objectVersion 77) ve Xcode 15.4
+    # bunu okuyamıyor: "Unable to read project". Bu yüzden en güncel Xcode
+    # seçiliyor ve macos-15 kullanılıyor.
+    runs-on: macos-15
     timeout-minutes: 45
 
     defaults:
@@ -48,8 +52,19 @@ jobs:
       - name: Depoyu al
         uses: actions/checkout@v4
 
-      - name: Ortamı göster
+      - name: En güncel Xcode'u seç
         run: |
+          echo "--- kurulu Xcode sürümleri ---"
+          ls -d /Applications/Xcode*.app 2>/dev/null || echo "(Xcode bulunamadi)"
+          # Sürüm numarasına göre en yükseğini seç
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$LATEST" ]; then
+            echo "::error::Yüklü Xcode bulunamadı."
+            exit 1
+          fi
+          echo "Seçilen: $LATEST"
+          sudo xcode-select -s "$LATEST/Contents/Developer"
+          xcode-select -p
           xcodebuild -version
           swift --version
           echo "Swift dosyası: $(find . -name '*.swift' | wc -l)"
@@ -97,6 +112,8 @@ jobs:
           xcodegen generate
           echo "--- uretilen proje ---"
           ls -la Stajyeri.xcodeproj
+          echo "--- project.pbxproj basligi (objectVersion onemli) ---"
+          head -5 Stajyeri.xcodeproj/project.pbxproj
           echo "--- shared schemes (bos kalmamali) ---"
           ls -la Stajyeri.xcodeproj/xcshareddata/xcschemes/ || echo "UYARI: xcschemes dizini yok!"
           echo "--- xcodebuild -list ---"
