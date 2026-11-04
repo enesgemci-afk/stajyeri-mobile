@@ -1,0 +1,33 @@
+# Satir sonlari - CI'da (Linux/macOS) bozulmayi onlemek icin
+* text=auto eol=lf
+
+# Shell/Gradle wrapper betikleri MUTLAKA LF olmali
+gradlew            text eol=lf
+*.sh               text eol=lf
+*.bash             text eol=lf
+
+# Windows'a ozel betikler CRLF kalsin
+*.bat              text eol=crlf
+*.cmd              text eol=crlf
+*.ps1              text eol=crlf
+
+# Binary dosyalar
+*.jar      binary
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.ico      binary
+*.webp     binary
+*.ttf      binary
+*.otf      binary
+*.woff     binary
+*.woff2    binary
+*.pdf      binary
+*.apk      binary
+*.aab      binary
+*.ipa      binary
+
+# Xcode / Android uretilen dosyalar (guvenlik icin de commit edilmez)
+*.xcodeproj/**  -text
+*.pbxproj        text eol=lf

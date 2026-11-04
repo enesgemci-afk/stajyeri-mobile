@@ -1,0 +1,12 @@
+# Bu dosyayı "local.properties" adıyla kopyalayın ve değerleri doldurun.
+# local.properties DEPOYA COMMIT EDİLMEZ (bkz. .gitignore).
+#
+# Supabase proje ayarları → Project Settings → API
+#   supabase.url      : Proje URL'si (https://<proje-ref>.supabase.co)
+#   supabase.anonKey  : "anon" / "public" API anahtarı (publishable)
+#
+# Not: Anon key herkese açık bir anahtardır; güvenlik RLS kurallarıyla sağlanır.
+#     Android uygulaması için ayrı bir anon key / token rotation önerilir.
+
+supabase.url=https://eftlmmunitzrnfenqlbv.supabase.co
+supabase.anonKey=REPLACE_WITH_YOUR_SUPABASE_ANON_KEY

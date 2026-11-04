@@ -1,0 +1,108 @@
+# ============================================================
+# Stajyeri — Android Derleme CI
+#
+# APK üretir. İmza gerektirmez (debug build), Play Store hesabı
+# GEREKMEZ. Çıktı artifact olarak indirilip telefona kurulabilir.
+#
+# Gerekenler (GitHub > Settings > Secrets and variables > Actions):
+#   SUPABASE_URL        -> Opsiyonel (varsayılan kullanılır)
+#   SUPABASE_ANON_KEY   -> Opsiyonel (varsayılan kullanılır)
+# ============================================================
+
+name: Android Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/android/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "mobile/android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Derle (Debug APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        working-directory: mobile/android
+        shell: bash
+
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle önbelleği
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: local.properties oluştur
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          {
+            echo "supabase.url=${SUPABASE_URL:-https://eftlmmunitzrnfenqlbv.supabase.co}"
+            echo "supabase.anonKey=${SUPABASE_ANON_KEY:-buraya-anon-key-gelecek}"
+          } > local.properties
+
+          if grep -q "buraya-anon-key-gelecek" local.properties; then
+            echo "::warning::SUPABASE_ANON_KEY secret tanımlı değil. Derleme çalışır ama uygulama Supabase'e bağlanamaz."
+          else
+            echo "Anon key ayarlandı (değer log'lanmadı)."
+          fi
+
+      - name: Gradle wrapper üret (ilk seferde)
+        run: |
+          if [ ! -f gradlew ]; then
+            echo "::notice::gradlew yok, Gradle ile üretiliyor."
+            gradle wrapper --gradle-version 8.9 --no-daemon
+          fi
+          chmod +x gradlew
+
+      - name: Derle
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build-log.txt
+
+      - name: Derme çıktısını özetle
+        if: always()
+        run: |
+          echo "=== Kotlin hataları (e:) ==="
+          grep -E "^\s*e:\s" build-log.txt | head -50 || echo "(hata yok)"
+          echo ""
+          echo "=== Sonuç ==="
+          grep -E "BUILD SUCCESSFUL|BUILD FAILED" build-log.txt || true
+
+      - name: APK artifact'ini yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+      - name: Log artifact'ini yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: mobile/android/build-log.txt
+          retention-days: 7

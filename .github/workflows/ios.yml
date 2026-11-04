@@ -1,0 +1,128 @@
+# ============================================================
+# Stajyeri — iOS Derleme CI
+#
+# Amaç: Swift kodunun macOS üzerinde GERÇEKTEN derlenebildiğini
+# doğrulamak. İmza gerektirmez (simülatör hedefi + CODE_SIGNING_ALLOWED=NO),
+# bu yüzden Apple Developer hesabı GEREKMEZ.
+#
+# Gerekenler (GitHub > Settings > Secrets and variables > Actions):
+#   SUPABASE_ANON_KEY   -> Supabase anon/public key (opsiyonel)
+#   SUPABASE_URL        -> Opsiyonel, varsayılan proje URL'si kullanılır
+#
+# Yerel olarak aynı kontrol:
+#   cd mobile/ios && xcodegen generate && xcodebuild build \
+#     -project Stajyeri.xcodeproj -scheme Stajyeri \
+#     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+# ============================================================
+
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "mobile/ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Derle (iOS Simulator)
+    runs-on: macos-14
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        working-directory: mobile/ios
+        shell: bash
+
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: Ortamı göster
+        run: |
+          xcodebuild -version
+          swift --version
+          echo "Swift dosyası: $(find . -name '*.swift' | wc -l)"
+
+      - name: XcodeGen kur
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Secrets.xcconfig oluştur
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          # NOT: xcconfig dosyalarında "//" yorum başlangıcıdır.
+          # URL'deki "https://" -> "https:/$()/" biçiminde kaçırılmalıdır.
+          # BURADA "$()" yazmak tehlikelidir: kabuk onu boş komut değişimi
+          # olarak işler ve "https://..." -> "https:///..." olur. Bu yüzden
+          # kaçışı sed ile yapıyoruz (sed replacement'ında kabuk genişlemesi yok).
+          RAW_URL="${SUPABASE_URL:-https://eftlmmunitzrnfenqlbv.supabase.co}"
+          KEY_VAL="${SUPABASE_ANON_KEY:-buraya-anon-key-gelecek}"
+
+          ESCAPED_URL=$(printf '%s' "$RAW_URL" | sed 's|//|/$()/|g')
+
+          {
+            echo "// CI tarafindan uretildi - commit edilmez."
+            echo "SUPABASE_URL = $ESCAPED_URL"
+            echo "SUPABASE_ANON_KEY = $KEY_VAL"
+          } > Secrets.xcconfig
+
+          echo "--- uretilen dosya (key maskeli) ---"
+          sed 's/\(SUPABASE_ANON_KEY = \).*/\1<masked>/' Secrets.xcconfig
+
+          if grep -q "buraya-anon-key-gelecek" Secrets.xcconfig; then
+            echo "::warning::SUPABASE_ANON_KEY secret tanimli degil. Derleme yine de calisir ama uygulama Supabase'e baglanamaz."
+          else
+            echo "Anon key ayarlandi (deger log'lanmadi)."
+          fi
+
+      - name: Xcode projesini üret
+        run: |
+          xcodegen generate
+          ls -la Stajyeri.xcodeproj
+
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Stajyeri.xcodeproj \
+            -scheme Stajyeri \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=- \
+            2>&1 | tee build/xcodebuild.log
+
+      - name: Derme çıktısını özetle
+        if: always()
+        run: |
+          echo "=== error: satırları ==="
+          grep -E "error:" build/xcodebuild.log | head -50 || echo "(hata yok)"
+          echo ""
+          echo "=== warning: satırları (ilk 30) ==="
+          grep -E "warning:" build/xcodebuild.log | head -30 || echo "(uyarı yok)"
+
+      - name: Log artifact'ini yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: mobile/ios/build/xcodebuild.log
+          retention-days: 7

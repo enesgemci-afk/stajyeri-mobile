@@ -1,0 +1,44 @@
+# XcodeGen proje tanımı (isteğe bağlı)
+# Kullanım:  brew install xcodegen && xcodegen generate
+# Elle Xcode projesi oluşturacaksanız bu dosyayı yok sayabilirsiniz (bkz. README.md).
+name: Stajyeri
+options:
+  bundleIdPrefix: net.stajyeri
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_LANGUAGE: tr
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    INFOPLIST_FILE: App/Info.plist
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Stajyeri:
+    type: application
+    platform: iOS
+    sources:
+      - path: StajyeriApp.swift
+      - path: App
+      - path: Core
+      - path: Models
+      - path: Services
+      - path: Features
+      - path: DesignSystem
+      - path: Resources
+        buildPhase: resources
+        optional: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.stajyeri.mobile
+        PRODUCT_NAME: Stajyeri
+        CODE_SIGN_STYLE: Automatic
+    configFiles:
+      Debug: Secrets.xcconfig
+      Release: Secrets.xcconfig

@@ -1,0 +1,54 @@
+package com.stajyeri.android.core
+
+/**
+ * Tek doğruluk kaynağı: mobile/shared/API_CONTRACT.md §5 (Hata / Durum Sözlüğü)
+ */
+object Messages {
+    const val NO_SESSION = "Kaydetmek için giriş yapmalısın."
+    const val ALREADY_APPLIED =
+        "Bu ilana zaten başvurdunuz. Durumunu Başvurularım sayfasından takip edebilirsiniz."
+    const val GUARDIAN_REQUIRED =
+        "18 yaş altı başvurular için veli adı-soyadı zorunludur (3308 sayılı Kanun kapsamında veli muvafakati)."
+    const val GUARDIAN_PHONE_INVALID =
+        "Veli telefon numarası geçerli değil; onay bağlantısı bu numara iletilir."
+    const val KVKK_REQUIRED = "Devam etmek için KVKK Aydınlatma Metni'ni onaylamanız gerekiyor."
+    const val EMAIL_ALREADY_REGISTERED =
+        "Bu e-posta adresi ile zaten bir hesabınız var. Lütfen giriş yapın."
+    const val GENERIC = "Beklenmeyen bir hata oluştu."
+
+    // Ek durum metinleri
+    const val NETWORK = "İnternet bağlantısı yok. Lütfen bağlantınızı kontrol edip tekrar deneyin."
+    const val SESSION_EXPIRED = "Oturumunuz sona erdi. Lütfen tekrar giriş yapın."
+    const val INVALID_CREDENTIALS =
+        "E-posta veya şifre hatalı. Lütfen bilgilerinizi kontrol edin."
+    const val INVALID_EMAIL = "Lütfen geçerli bir e-posta adresi girin."
+    const val WEAK_PASSWORD = "Şifreniz en az 6 karakter olmalıdır."
+    const val EMAIL_NOT_CONFIRMED =
+        "E-posta adresinizi henüz doğrulamadınız. Gelen kutunuza gönderdiğimiz bağlantıyı onaylayın."
+    const val RECOVER_SENT =
+        "Şifre sıfırlama bağlantısı e-posta adresinize gönderildi. Gelen kutunuzu kontrol edin."
+    const val SIGNUP_SUCCESS =
+        "Kaydınız oluşturuldu. E-posta adresinize gönderdiğimiz doğrulama bağlantısını onaylayarak giriş yapabilirsiniz."
+    const val CONFIG_ERROR =
+        "Uygulama yapılandırması eksik. local.properties dosyasında supabase.url ve supabase.anonKey değerlerini tanımlayın."
+    const val SESSION_REQUIRED = "Bu işlemi yapmak için giriş yapmalısın."
+    const val SELECT_AT_LEAST_ONE = "Lütfen en az bir seçenek işaretleyin."
+    const val PHONE_INVALID = "Lütfen geçerli bir telefon numarası girin."
+    const val NAME_REQUIRED = "Lütfen ad soyad girin."
+    const val BIRTH_YEAR_INVALID = "Lütfen geçerli bir doğum yılı girin."
+    const val CV_SAVED = "Özgeçmişiniz kaydedildi."
+    const val ALERT_SAVED = "İş uyarınız kaydedildi. Yeni ilanlarda size haber vereceğiz."
+    const val ALERT_REMOVED = "İş uyarınız kaldırıldı."
+    const val LOGGED_OUT = "Çıkış yapıldı."
+
+    // Staj Defteri
+    const val STAJ_ENTRY_WORK_REQUIRED = "Yapılan iş tanımını yazmalısın."
+    const val STAJ_ENTRY_DATE_REQUIRED = "Geçerli bir tarih seçmelisin."
+    const val STAJ_ENTRY_DUPLICATE = "Bu tarih için zaten bir kayıt var. Başka bir gün seçin."
+    const val STAJ_ENTRY_ONLY_APPROVED =
+        "Staj Defteri'ni yalnızca başvurusu onaylanan (Olumlu) stajlar için kullanabilirsin."
+    const val STAJ_ENTRY_SAVED = "Staj defteri kaydı eklendi."
+    const val STAJ_ENTRY_UPDATED = "Staj defteri kaydı güncellendi."
+    const val STAJ_ENTRY_DELETED = "Staj defteri kaydı silindi."
+    const val RESPONSE_TIME_BADGE = "Ortalama yanıt süresi"
+}

@@ -1,0 +1,20 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Gizli yapılandırma — asla commit etmeyin
+Secrets.xcconfig
+
+# SPM / CocoaPods
+.build/
+Pods/
+
+# macOS
+.DS_Store

@@ -1,0 +1,38 @@
+# Stajyeri mobil - repo geneli gizleme kurallari
+
+# ---- Yapilandirma / gizli anahtarlar (ASLA commit etme) ----
+mobile/android/local.properties
+mobile/ios/Secrets.xcconfig
+*.xcconfig
+!*.xcconfig.example
+
+# ---- Derleme ciktilari ----
+**/build/
+**/DerivedData/
+**/.gradle/
+**/.build/
+**/Pods/
+*.apk
+*.aab
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.hmap
+*.moved-aside
+
+# ---- IDE / editor ----
+.idea/
+*.iml
+.vscode/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.swp
+
+# ---- Gradle wrapper dagitim dosyasi (gradle-wrapper.jar commit EDILIR) ----
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- Log / gecici ----
+*.log
+tools/sdks/
+tools/*.txt
