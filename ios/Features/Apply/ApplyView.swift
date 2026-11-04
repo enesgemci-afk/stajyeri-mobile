@@ -32,6 +32,10 @@ struct ApplyView: View {
             Group {
                 if let result = viewModel.successResult {
                     successView(result)
+                } else if SessionManager.shared.userId == nil {
+                    // Oturum yoksa formu hiç gösterme: kullanıcı formu doldurup
+                    // en son adımda "giriş yapmalısın" hatasıyla karşılaşmasın.
+                    loginRequiredView
                 } else {
                     formView
                 }
@@ -48,6 +52,56 @@ struct ApplyView: View {
                         .accessibilityLabel("Kapat")
                 }
             }
+        }
+    }
+
+    // MARK: - Giriş gerekli ekranı
+
+    /// Oturum yokken gösterilir. Kullanıcı formu doldurmadan durumu anlar
+    /// ve doğrudan giriş ekranına gidebilir (§5 metni ile uyumlu).
+    private var loginRequiredView: some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.lg) {
+                Spacer(minLength: AppSpacing.xxxl)
+
+                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                    .font(.system(size: 52, weight: .light))
+                    .foregroundColor(AppColor.accent)
+                    .accessibilityHidden(true)
+
+                Text("Giriş yapmalısın")
+                    .fontScreenTitle()
+                    .foregroundColor(AppColor.navy)
+
+                Text("Bu ilana başvuru yapabilmek için hesabınla giriş yapmalısın. Hesabın yoksa giriş ekranından hemen ücretsiz oluşturabilirsin.")
+                    .fontBody()
+                    .foregroundColor(AppColor.textSoft)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, AppSpacing.md)
+
+                NoticeBanner(text: ErrorTexts.loginRequired,
+                             style: .accent,
+                             icon: "info.circle")
+                    .padding(.horizontal, AppSpacing.md)
+
+                PrimaryButton(title: "Giriş Yap") {
+                    // RootView oturum durumuna göre LoginView gösterir.
+                    Task {
+                        await SessionManager.shared.signOut()
+                        dismiss()
+                    }
+                }
+                .padding(.horizontal, AppSpacing.md)
+
+                Button("Şimdilik vazgeç") { dismiss() }
+                    .fontMeta()
+                    .foregroundColor(AppColor.textMuted)
+                    .frame(minWidth: 44, minHeight: 44)
+
+                Spacer(minLength: AppSpacing.xxxl)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(AppSpacing.screen)
         }
     }
 

@@ -5,6 +5,12 @@
 //  Oturum token'ları (access_token, refresh_token) ve kullanıcı id'si
 //  iOS Keychain içinde güvenli biçimde saklanır. Token'lar ASLA log'lanmaz.
 //
+//  NEDEN bellek yedeği var:
+//  Bazı simülatör/CI ortamlarında (ör. appetize.io) SecItemAdd sessizce
+//  başarısız olur. Bu durumda uygulama giriş yapmış görünürken
+//  `userId` nil döner ve "giriş yapmalısın" hatası alınır. Bu yüzden
+//  Keychain'e yazılamazsa değer oturum boyunca bellekte tutulur.
+//
 
 import Foundation
 import Security
@@ -22,6 +28,15 @@ final class KeychainStore {
 
     private let service = "net.stajyeri.ios.session"
 
+    /// Keychain erişimi başarısız olursa oturum boyunca çalışır.
+    private var memoryCache: [Key: String] = [:]
+
+    /// Keychain işlemi son kez başarılı oldu mu?
+    /// (Görsel teşhis için; değer ASLA saklanmaz/paylaşılmaz.)
+    private(set) var isKeychainAvailable = true
+
+    private let lock = NSLock()
+
     private init() {}
 
     // MARK: - Public API
@@ -31,6 +46,11 @@ final class KeychainStore {
             remove(key)
             return
         }
+
+        lock.lock()
+        memoryCache[key] = value
+        lock.unlock()
+
         let data = Data(value.utf8)
         let query = baseQuery(for: key)
 
@@ -39,13 +59,21 @@ final class KeychainStore {
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
 
-        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if status == errSecSuccess {
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecSuccess {
+            markKeychainAvailable()
             return
         }
-        if status == errSecItemNotFound {
+        if updateStatus == errSecItemNotFound {
             attributes.merge(query) { _, new in new }
-            SecItemAdd(attributes as CFDictionary, nil)
+            let addStatus = SecItemAdd(attributes as CFDictionary, nil)
+            if addStatus == errSecSuccess {
+                markKeychainAvailable()
+            } else {
+                markKeychainUnavailable()
+            }
+        } else {
+            markKeychainUnavailable()
         }
     }
 
@@ -56,14 +84,36 @@ final class KeychainStore {
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else {
-            return nil
+        if status == errSecSuccess, let data = result as? Data,
+           let value = String(data: data, encoding: .utf8), !value.isEmpty {
+            markKeychainAvailable()
+            // Keychain doğru kaynaktır; belleği senkronla.
+            lock.lock()
+            memoryCache[key] = value
+            lock.unlock()
+            return value
         }
-        return String(data: data, encoding: .utf8)
+
+        if status != errSecSuccess && status != errSecItemNotFound {
+            markKeychainUnavailable()
+        }
+
+        // Keychain yanıt vermediyse bellekteki oturum değerine düş.
+        lock.lock()
+        let cached = memoryCache[key]
+        lock.unlock()
+        return cached
     }
 
     func remove(_ key: Key) {
-        SecItemDelete(baseQuery(for: key) as CFDictionary)
+        lock.lock()
+        memoryCache.removeValue(forKey: key)
+        lock.unlock()
+
+        let status = SecItemDelete(baseQuery(for: key) as CFDictionary)
+        if status != errSecSuccess && status != errSecItemNotFound {
+            markKeychainUnavailable()
+        }
     }
 
     /// Tüm oturum bilgilerini siler (çıkış işlemi).
@@ -71,9 +121,25 @@ final class KeychainStore {
         remove(.accessToken)
         remove(.refreshToken)
         remove(.userId)
+
+        lock.lock()
+        memoryCache.removeAll()
+        lock.unlock()
     }
 
     // MARK: - Helpers
+
+    private func markKeychainAvailable() {
+        if !isKeychainAvailable {
+            isKeychainAvailable = true
+        }
+    }
+
+    private func markKeychainUnavailable() {
+        // Değerleri ASLA yazma; yalnızca bir kez uyarı ver.
+        guard isKeychainAvailable else { return }
+        isKeychainAvailable = false
+    }
 
     private func baseQuery(for key: Key) -> [String: Any] {
         [
