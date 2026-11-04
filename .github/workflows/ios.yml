@@ -10,7 +10,7 @@
 #   SUPABASE_URL        -> Opsiyonel, varsayılan proje URL'si kullanılır
 #
 # Yerel olarak aynı kontrol:
-#   cd mobile/ios && xcodegen generate && xcodebuild build \
+#   cd ios && xcodegen generate && xcodebuild build \
 #     -project Stajyeri.xcodeproj -scheme Stajyeri \
 #     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 # ============================================================
@@ -21,11 +21,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "mobile/ios/**"
+      - "ios/**"
       - ".github/workflows/ios.yml"
   pull_request:
     paths:
-      - "mobile/ios/**"
+      - "ios/**"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
@@ -41,7 +41,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: mobile/ios
+        working-directory: ios
         shell: bash
 
     steps:
@@ -124,5 +124,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-log
-          path: mobile/ios/build/xcodebuild.log
+          path: ios/build/xcodebuild.log
           retention-days: 7

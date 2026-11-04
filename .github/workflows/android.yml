@@ -15,11 +15,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "mobile/android/**"
+      - "android/**"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
-      - "mobile/android/**"
+      - "android/**"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: mobile/android
+        working-directory: android
         shell: bash
 
     steps:
@@ -96,7 +96,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
       - name: Log artifact'ini yükle
@@ -104,5 +104,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-build-log
-          path: mobile/android/build-log.txt
+          path: android/build-log.txt
           retention-days: 7
