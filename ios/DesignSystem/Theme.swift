@@ -89,7 +89,7 @@ extension Color {
 private struct AppFontModifier: ViewModifier {
     let size: CGFloat
     let weight: Font.Weight
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1.0
 
     init(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) {
         self.size = size

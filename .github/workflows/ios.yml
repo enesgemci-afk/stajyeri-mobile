@@ -87,7 +87,10 @@ jobs:
           # olarak işler ve "https://..." -> "https:///..." olur. Bu yüzden
           # kaçışı sed ile yapıyoruz (sed replacement'ında kabuk genişlemesi yok).
           RAW_URL="${SUPABASE_URL:-https://eftlmmunitzrnfenqlbv.supabase.co}"
-          KEY_VAL="${SUPABASE_ANON_KEY:-buraya-anon-key-gelecek}"
+          # Anon key zaten herkese acik bir anahtardir (web bundle'inda yayinda,
+          # guvenlik RLS kurallariyla saglanir). Varsayilan olarak gercek degeri
+          # kullaniyoruz boylece uretilen demo paketi Supabase'e gercekten baglanir.
+          KEY_VAL="${SUPABASE_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmdGxtbXVuaXR6cm5mZW5xbGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NTUwODIsImV4cCI6MjEwMzIzMTA4Mn0.CNoopOgA0URXk8uWXdrWDVJJQQFjPcRuZImfingGFvc}"
 
           ESCAPED_URL=$(printf '%s' "$RAW_URL" | sed 's|//|/$()/|g')
 
@@ -101,7 +104,7 @@ jobs:
           sed 's/\(SUPABASE_ANON_KEY = \).*/\1<masked>/' Secrets.xcconfig
 
           if grep -q "buraya-anon-key-gelecek" Secrets.xcconfig; then
-            echo "::warning::SUPABASE_ANON_KEY secret tanimli degil. Derleme yine de calisir ama uygulama Supabase'e baglanamaz."
+            echo "::warning::Anon key yer tutucu ile dolduruldu; uygulama Supabase'e baglanamaz."
           else
             echo "Anon key ayarlandi (deger log'lanmadi)."
           fi
@@ -119,7 +122,7 @@ jobs:
           echo "--- xcodebuild -list ---"
           xcodebuild -list -project Stajyeri.xcodeproj
 
-      - name: Derle
+      - name: Derle (simülatör .app)
         run: |
           set -o pipefail
           mkdir -p build
@@ -127,12 +130,37 @@ jobs:
             -project Stajyeri.xcodeproj \
             -scheme Stajyeri \
             -configuration Debug \
+            -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/DerivedData \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=- \
             2>&1 | tee build/xcodebuild.log
+
+      - name: appetize.io paketini hazırla
+        if: success()
+        run: |
+          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name 'Stajyeri.app' -type d | head -1)
+          if [ -z "$APP" ]; then
+            echo "::error::Stajyeri.app bulunamadı. Ürünler:"
+            find build/DerivedData/Build/Products -maxdepth 3 || true
+            exit 1
+          fi
+          echo "Bulunan paket: $APP"
+          echo "--- Info.plist ozeti ---"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" || true
+
+          # appetize.io .app'i ZIP içinde bekler
+          cd "$(dirname "$APP")"
+          zip -qry "$GITHUB_WORKSPACE/ios/build/stajyeri-ios-simulator.zip" "$(basename "$APP")"
+          cd "$GITHUB_WORKSPACE"
+          echo "--- uretilen zip ---"
+          ls -lh ios/build/stajyeri-ios-simulator.zip
+          echo "Boyut (MB): $(( $(stat -c%s ios/build/stajyeri-ios-simulator.zip) / 1048576 ))"
 
       - name: Derme çıktısını özetle
         if: always()
@@ -147,6 +175,15 @@ jobs:
           echo "=== warning: satırları (ilk 30) ==="
           grep -E "warning:" build/xcodebuild.log | head -30 || echo "(uyarı yok)"
 
+      - name: Simülatör paketi artifact'ini yükle (appetize.io için)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stajyeri-ios-simulator
+          path: ios/build/stajyeri-ios-simulator.zip
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Log artifact'ini yükle
         if: failure()
         uses: actions/upload-artifact@v4
@@ -154,3 +191,4 @@ jobs:
           name: xcodebuild-log
           path: ios/build/xcodebuild.log
           retention-days: 7
+          if-no-files-found: warn
