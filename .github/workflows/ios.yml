@@ -201,3 +201,129 @@ jobs:
           path: ios/build/xcodebuild.log
           retention-days: 7
           if-no-files-found: warn
+
+  # ---------------------------------------------------------------
+  # GERÇEK CİHAZ (.ipa) — AltStore / Sideloadly ile iPhone'a kurulum
+  #
+  # Bu iş imzasız derler; kullanıcı AltStore'un kendi Apple kimliğiyle
+  # yeniden imzalamasına izin verir. Apple Developer hesabı GEREKMEZ.
+  # ---------------------------------------------------------------
+  device:
+    name: Derle (Cihaz .ipa)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        working-directory: ios
+        shell: bash
+
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: En güncel Xcode'u seç
+        run: |
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$LATEST" ]; then
+            echo "::error::Yüklü Xcode bulunamadı."
+            exit 1
+          fi
+          sudo xcode-select -s "$LATEST/Contents/Developer"
+          xcodebuild -version
+
+      - name: XcodeGen kur
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Secrets.xcconfig oluştur
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          RAW_URL="${SUPABASE_URL:-https://eftlmmunitzrnfenqlbv.supabase.co}"
+          KEY_VAL="${SUPABASE_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmdGxtbXVuaXR6cm5mZW5xbGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NTUwODIsImV4cCI6MjEwMzIzMTA4Mn0.CNoopOgA0URXk8uWXdrWDVJJQQFjPcRuZImfingGFvc}"
+          ESCAPED_URL=$(printf '%s' "$RAW_URL" | sed 's|//|/$()/|g')
+          {
+            echo "// CI tarafindan uretildi - commit edilmez."
+            echo "SUPABASE_URL = $ESCAPED_URL"
+            echo "SUPABASE_ANON_KEY = $KEY_VAL"
+          } > Secrets.xcconfig
+          echo "Secrets.xcconfig hazir (deger log'lanmadi)."
+
+      - name: Xcode projesini üret
+        run: |
+          mkdir -p build
+          xcodegen generate
+
+      - name: Cihaz için derle (imzasız)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build \
+            -project Stajyeri.xcodeproj \
+            -scheme Stajyeri \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            2>&1 | tee build/xcodebuild-device.log
+
+      - name: IPA paketini hazırla
+        run: |
+          set -e
+          APP=$(ls -d build/DerivedData/Build/Products/*-iphoneos/*.app 2>/dev/null | head -1)
+          if [ -z "$APP" ]; then
+            echo "::error::.app bulunamadi. Uretilenler:"
+            ls -laR build/DerivedData/Build/Products 2>/dev/null || true
+            exit 1
+          fi
+          echo "Paket: $APP"
+          echo "--- Info.plist ---"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion'  "$APP/Info.plist" || true
+          echo "--- mimari ---"
+          lipo -info "$APP/Stajyeri" 2>/dev/null || true
+          file "$APP/Stajyeri" 2>/dev/null || true
+
+          # IPA = Payload/Stajyeri.app ziplenmis hali
+          STAGE=build/ipa
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP" "$STAGE/Payload/"
+
+          # AltStore icin yararli metadata: iTunesMetadata.plist (opsiyonel)
+          cd "$STAGE"
+          zip -qry "$GITHUB_WORKSPACE/ios/build/stajyeri-iphone.ipa" Payload
+          cd "$GITHUB_WORKSPACE"
+
+          echo "--- uretilen IPA ---"
+          ls -lh ios/build/stajyeri-iphone.ipa
+          SIZE=$(wc -c < ios/build/stajyeri-iphone.ipa | tr -d ' ')
+          echo "Boyut (bytes): $SIZE  (~$((SIZE / 1048576)) MB)"
+
+      - name: IPA artifact'ini yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: stajyeri-iphone-ipa
+          path: ios/build/stajyeri-iphone.ipa
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Log artifact'ini yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-device-log
+          path: ios/build/xcodebuild-device.log
+          retention-days: 7
+          if-no-files-found: warn
