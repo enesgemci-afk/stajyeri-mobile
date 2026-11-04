@@ -142,25 +142,34 @@ jobs:
       - name: appetize.io paketini hazırla
         if: success()
         run: |
-          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name 'Stajyeri.app' -type d | head -1)
+          set -e
+          # NOT: macOS'ta BSD find -maxdepth desteklemez, BSD stat -c%s desteklemez.
+          # Bu yüzden glob + wc -c kullanıyoruz.
+          APP=$(ls -d build/DerivedData/Build/Products/*/*.app 2>/dev/null | head -1)
           if [ -z "$APP" ]; then
-            echo "::error::Stajyeri.app bulunamadı. Ürünler:"
-            find build/DerivedData/Build/Products -maxdepth 3 || true
+            echo "::error::Stajyeri.app bulunamadi. Uretilen urunler:"
+            ls -laR build/DerivedData/Build/Products 2>/dev/null || true
             exit 1
           fi
           echo "Bulunan paket: $APP"
           echo "--- Info.plist ozeti ---"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier'  "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable'  "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" || true
+          echo "--- mimari (lipo) ---"
+          lipo -info "$APP/Stajyeri" 2>/dev/null || echo "(lipo bilgisi alinamadi)"
+          echo "--- icerik ---"
+          ls -la "$APP" | head -20
 
           # appetize.io .app'i ZIP içinde bekler
           cd "$(dirname "$APP")"
           zip -qry "$GITHUB_WORKSPACE/ios/build/stajyeri-ios-simulator.zip" "$(basename "$APP")"
           cd "$GITHUB_WORKSPACE"
+
           echo "--- uretilen zip ---"
           ls -lh ios/build/stajyeri-ios-simulator.zip
-          echo "Boyut (MB): $(( $(stat -c%s ios/build/stajyeri-ios-simulator.zip) / 1048576 ))"
+          SIZE=$(wc -c < ios/build/stajyeri-ios-simulator.zip | tr -d ' ')
+          echo "Boyut (bytes): $SIZE  (~$((SIZE / 1048576)) MB)"
 
       - name: Derme çıktısını özetle
         if: always()
