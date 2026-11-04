@@ -51,6 +51,41 @@ Her iki uygulama da **aynı Supabase projesine** (`eftlmmunitzrnfenqlbv.supabase
 
 > Supabase URL + anon key her iki platformda da `local.properties` / `Secrets.xcconfig` üzerinden verilir ve **repo'ya commit edilmez**.
 
+## Sürekli Entegrasyon (CI)
+
+`.github/workflows/` altında iki iş akışı var. Her ikisi de **imzasız** derler —
+Apple Developer / Play Store hesabı **gerektirmez**, kodun gerçekten derlenebildiğini doğrular.
+
+| İş akışı | Ortam | Ne yapar | Süre |
+|---|---|---|---|
+| `ios.yml` | `macos-14` | XcodeGen → `xcodebuild` (iOS Simulator, `CODE_SIGNING_ALLOWED=NO`) | ~8 dk |
+| `android.yml` | `ubuntu-latest` | JDK 17 + Android SDK → `gradlew assembleDebug` → APK artifact | ~6 dk |
+
+**Çalıştırma:** `mobile/` dizinini GitHub'a push etmen yeterli (`main`).
+Ayrıca manuel tetikleme (`workflow_dispatch`) ve yalnızca ilgili dosya değişince tetiklenme vardır.
+
+**Secrets** (GitHub → Settings → Secrets and variables → Actions) — hepsi opsiyonel:
+
+| Anahtar | Zorunlu mu | Yoksa |
+|---|---|---|
+| `SUPABASE_ANON_KEY` | Hayır | Derleme çalışır ama uygulama Supabase'e bağlanamaz (warning verir) |
+| `SUPABASE_URL` | Hayır | Varsayılan proje URL'si kullanılır |
+
+**Çıktılar (artifacts):** her iki iş akışında da 7 gün saklanır
+- Android → `app-debug-apk` (doğrudan telefona kurulabilir)
+- iOS başarısız olursa → `xcodebuild-log`
+
+**Yerelde aynı kontrol:**
+```bash
+# Android
+cd mobile/android && ./gradlew assembleDebug
+
+# iOS (macOS gerekir)
+cd mobile/ios && xcodegen generate && xcodebuild build \
+  -project Stajyeri.xcodeproj -scheme Stajyeri \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+```
+
 ## Yol Haritası (V2+)
 
 - İşveren rolü: ilan verme, başvuruları yönetme
