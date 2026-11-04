@@ -42,3 +42,20 @@ targets:
     configFiles:
       Debug: Secrets.xcconfig
       Release: Secrets.xcconfig
+
+# Shared scheme ZORUNLUDUR: xcodebuild -scheme Stajyeri calistirabilmek icin
+# xcshareddata/xcschemes/Stajyeri.xcscheme uretilmelidir. Tanimlanmazsa
+# XcodeGen hicbir scheme olusturmaz ve CI "Unable to read project" hatasi alir.
+schemes:
+  Stajyeri:
+    build:
+      targets:
+        Stajyeri: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    analyze:
+      config: Debug
+    archive:
+      config: Release

@@ -93,12 +93,19 @@ jobs:
 
       - name: Xcode projesini üret
         run: |
+          mkdir -p build
           xcodegen generate
+          echo "--- uretilen proje ---"
           ls -la Stajyeri.xcodeproj
+          echo "--- shared schemes (bos kalmamali) ---"
+          ls -la Stajyeri.xcodeproj/xcshareddata/xcschemes/ || echo "UYARI: xcschemes dizini yok!"
+          echo "--- xcodebuild -list ---"
+          xcodebuild -list -project Stajyeri.xcodeproj
 
       - name: Derle
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild build \
             -project Stajyeri.xcodeproj \
             -scheme Stajyeri \
@@ -113,6 +120,10 @@ jobs:
       - name: Derme çıktısını özetle
         if: always()
         run: |
+          if [ ! -f build/xcodebuild.log ]; then
+            echo "::error::build/xcodebuild.log bulunamadi - derleme adimi hic log uretmedi."
+            exit 0
+          fi
           echo "=== error: satırları ==="
           grep -E "error:" build/xcodebuild.log | head -50 || echo "(hata yok)"
           echo ""
