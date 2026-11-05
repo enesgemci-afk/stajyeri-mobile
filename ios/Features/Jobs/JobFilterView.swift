@@ -2,8 +2,9 @@
 //  JobFilterView.swift
 //  Stajyeri
 //
-//  Filtre sheet'i: serbest metin, meslek alanı (çoklu chip), staj modeli,
-//  şehir, ilçe (şehir seçimine göre dinamik), yayın tarihi, sıralama.
+//  Filtre sayfası — YER SABİTLİĞİ SÖZLEŞMESİ §5: filtre sayısı AZ (4) →
+//  hata payı düşük. Yalnızca: meslek alanı, staj modeli, şehir, ilçe.
+//  Dibinde "Bu aramayı kaydet" anahtarı (JobAlertToggle → job_alerts).
 //  Filtreleme istemci tarafında yapılır (API_CONTRACT.md §4.1).
 //
 
@@ -24,12 +25,11 @@ struct JobFilterView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-                    searchSection
                     fieldSection
                     programSection
                     citySection
-                    dateSection
-                    sortSection
+                    districtSection
+                    alertSection
                 }
                 .padding(AppSpacing.screen)
                 .padding(.bottom, AppSpacing.xxxl)
@@ -46,6 +46,7 @@ struct JobFilterView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(AppColor.textMuted)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel("Kapat")
                 }
@@ -53,20 +54,7 @@ struct JobFilterView: View {
         }
     }
 
-    // MARK: - Serbest metin
-
-    private var searchSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("Ara")
-            SearchField(placeholder: "İlan, meslek, işletme ara...",
-                        text: Binding(
-                            get: { filter.searchText },
-                            set: { filter.searchText = $0 }
-                        ))
-        }
-    }
-
-    // MARK: - Meslek alanı (çoklu seçim, iki sekme: MESEM / Üniversite)
+    // MARK: - 1) Meslek alanı (çoklu seçim, iki sekme: MESEM / Üniversite)
 
     private var fieldSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -78,6 +66,7 @@ struct JobFilterView: View {
                         .fontMeta()
                         .foregroundColor(AppColor.primary)
                         .frame(minHeight: 44)
+                        .accessibilityLabel("Meslek alanı seçimini temizle")
                 }
             }
 
@@ -94,7 +83,7 @@ struct JobFilterView: View {
         }
     }
 
-    // MARK: - Staj modeli
+    // MARK: - 2) Staj modeli
 
     private var programSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -113,34 +102,42 @@ struct JobFilterView: View {
         }
     }
 
-    // MARK: - Şehir + İlçe
+    // MARK: - 3) Şehir
 
     private var citySection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             sectionTitle("Şehir")
 
-            HStack(spacing: AppSpacing.md) {
-                Menu {
-                    Button("Tümü") { selectCity(nil) }
-                    ForEach(AppConstants.turkeyCities, id: \.self) { city in
-                        Button(city) { selectCity(city) }
-                    }
-                } label: {
-                    menuLabel(text: filter.city ?? "Tüm şehirler")
+            Menu {
+                Button("Tümü") { selectCity(nil) }
+                ForEach(AppConstants.turkeyCities, id: \.self) { city in
+                    Button(city) { selectCity(city) }
                 }
-                .accessibilityLabel("Şehir seçin")
-
-                Menu {
-                    Button("Tümü") { filter.district = nil }
-                    ForEach(districtOptions, id: \.self) { district in
-                        Button(district) { filter.district = district }
-                    }
-                } label: {
-                    menuLabel(text: filter.district ?? "Tüm ilçeler")
-                }
-                .disabled(filter.city == nil)
-                .accessibilityLabel("İlçe seçin")
+            } label: {
+                menuLabel(text: filter.city ?? "Tüm şehirler")
             }
+            .accessibilityLabel("Şehir seçin")
+            .accessibilityValue(filter.city ?? "Tüm şehirler")
+        }
+    }
+
+    // MARK: - 4) İlçe (şehir seçimine göre dinamik)
+
+    private var districtSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            sectionTitle("İlçe")
+
+            Menu {
+                Button("Tümü") { filter.district = nil }
+                ForEach(districtOptions, id: \.self) { district in
+                    Button(district) { filter.district = district }
+                }
+            } label: {
+                menuLabel(text: filter.district ?? "Tüm ilçeler")
+            }
+            .disabled(filter.city == nil)
+            .accessibilityLabel("İlçe seçin")
+            .accessibilityValue(filter.district ?? "Tüm ilçeler")
 
             if filter.city == nil {
                 Text("İlçe listesi şehir seçtikten sonra görünür.")
@@ -150,33 +147,13 @@ struct JobFilterView: View {
         }
     }
 
-    // MARK: - Yayın tarihi
+    // MARK: - İş uyarısı (dip)
 
-    private var dateSection: some View {
+    private var alertSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("Yayın Tarihi")
-            LazyVGrid(columns: chipColumns, spacing: AppSpacing.sm) {
-                ForEach(JobFilter.DateRange.allCases) { range in
-                    ChipView(title: range.rawValue, isSelected: filter.dateRange == range) {
-                        filter.dateRange = range
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Sıralama
-
-    private var sortSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("Sıralama")
-            LazyVGrid(columns: chipColumns, spacing: AppSpacing.sm) {
-                ForEach(JobFilter.SortOrder.allCases) { order in
-                    ChipView(title: order.rawValue, isSelected: filter.sortOrder == order) {
-                        filter.sortOrder = order
-                    }
-                }
-            }
+            sectionTitle("İş Uyarısı")
+            JobAlertToggle(fieldName: filter.selectedFields.sorted().first,
+                           city: filter.city)
         }
     }
 
@@ -221,7 +198,7 @@ struct JobFilterView: View {
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
             .fontSectionTitle()
-            .foregroundColor(AppColor.navy)
+            .foregroundColor(AppColor.textStrong)
     }
 
     private func menuLabel(text: String) -> some View {
@@ -243,6 +220,99 @@ struct JobFilterView: View {
                 .stroke(AppColor.border, lineWidth: 1)
         )
         .cornerRadius(AppRadius.md)
+    }
+}
+
+// MARK: - "Bu aramayı kaydet" anahtarı
+
+/// Filtre ekranının dibindeki iş uyarısı anahtarı.
+/// Açınca `job_alerts` tablosuna yazar: POST /rest/v1/job_alerts
+/// { student_id, field_name, city } — student_id = SessionManager.shared.studentProfileId.
+/// 23505 (duplicate) gelirse PATCH /rest/v1/job_alerts?student_id=eq.<id> ile güncellenir.
+struct JobAlertToggle: View {
+
+    let fieldName: String?
+    let city: String?
+
+    @State private var isOn = false
+    @State private var isSaving = false
+    @State private var statusText: String?
+
+    private let favoriteService = FavoriteService()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Toggle(isOn: Binding(
+                get: { isOn },
+                set: { newValue in
+                    isOn = newValue
+                    Task { await persist(enabled: newValue) }
+                }
+            )) {
+                VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                    Text("Bu aramayı kaydet")
+                        .fontCardTitle()
+                        .foregroundColor(AppColor.textStrong)
+                    Text("Kriterlerine uygun yeni ilan geldiğinde haber verelim.")
+                        .fontMeta()
+                        .foregroundColor(AppColor.textSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(AppColor.primary)
+            .disabled(isSaving)
+            .accessibilityLabel("Bu aramayı kaydet")
+
+            if let statusText {
+                Text(statusText)
+                    .fontMeta()
+                    .foregroundColor(AppColor.textSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+        .task {
+            await loadCurrent()
+        }
+    }
+
+    // MARK: - Kayıt durumu
+
+    @MainActor
+    private func loadCurrent() async {
+        guard let studentId = SessionManager.shared.studentProfileId else {
+            statusText = "Uyarı kaydetmek için giriş yapmalısın."
+            return
+        }
+        if let alert = try? await favoriteService.fetchAlert(studentId: studentId) {
+            isOn = (alert.fieldName != nil || alert.city != nil)
+        }
+    }
+
+    @MainActor
+    private func persist(enabled: Bool) async {
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            if enabled {
+                _ = try await favoriteService.saveAlert(fieldName: fieldName, city: city)
+                statusText = "Uyarı kaydedildi. Yeni ilanlarda haber vereceğiz."
+            } else {
+                guard let studentId = SessionManager.shared.studentProfileId else {
+                    statusText = "Uyarı kapatmak için giriş yapmalısın."
+                    return
+                }
+                try await favoriteService.deleteAlert(studentId: studentId)
+                statusText = "Uyarı kapatıldı."
+            }
+        } catch {
+            statusText = JobListViewModel.message(for: error)
+            isOn = !enabled
+        }
     }
 }
 

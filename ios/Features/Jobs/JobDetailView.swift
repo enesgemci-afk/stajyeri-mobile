@@ -2,16 +2,25 @@
 //  JobDetailView.swift
 //  Stajyeri
 //
-//  İlan detayı — başlık, işletme, rozetler, bilgiler, güven skoru,
-//  benzer ilanlar, favori butonu ve "Başvur" akışı.
+//  İlan detayı — ortalanmış hero, KPI satırı, kısa açıklama,
+//  kademeli açılım (uzun açıklama), işletme bilgileri ve
+//  alt sabit eylem çubuğu: Paylaş · Kaydet · Başvur.
+//
+//  Yer sabitliği sözleşmesi (bkz. kariyernet-arastirma.html):
+//    • Ana eylem daima ekranın altında (başparmak mesafesinde).
+//    • Teal = eylem, turuncu = dikkat, gri = pasif.
+//    • Uzun metin CollapsibleSection ile gizlenir (3-4 aksiyon kuralı).
 //
 
 import SwiftUI
+import UIKit
 
 struct JobDetailView: View {
 
     private let initialJob: JobPost
     @StateObject private var viewModel: JobDetailViewModel
+
+    @State private var showShareSheet = false
 
     init(job: JobPost) {
         self.initialJob = job
@@ -23,15 +32,16 @@ struct JobDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-                heroCard
-                detailCard
-                descriptionCard
-                trustScoreCard
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                heroSection
+                kpiRow
+                shortDescriptionSection
+                cultureSection
+                companySection
                 similarSection
             }
-            .padding(AppSpacing.screen)
-            .padding(.bottom, AppSpacing.xxxl)
+            .padding(.top, AppSpacing.lg)
+            .padding(.bottom, AppSpacing.bottomBar)
         }
         .background(AppColor.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
@@ -40,9 +50,14 @@ struct JobDetailView: View {
                 favoriteButton
             }
         }
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .safeAreaInset(edge: .bottom) {
+            bottomBar
+        }
         .sheet(isPresented: $viewModel.showApply) {
             ApplyView(job: job)
+        }
+        .sheet(isPresented: $showShareSheet) {
+            ActivityView(activityItems: [shareText])
         }
         .task {
             await viewModel.load()
@@ -57,7 +72,7 @@ struct JobDetailView: View {
         }
     }
 
-    // MARK: - Favori butonu
+    // MARK: - Favori butonu (toolbar)
 
     private var favoriteButton: some View {
         Button {
@@ -78,132 +93,237 @@ struct JobDetailView: View {
         .accessibilityLabel(viewModel.isFavorite ? "Favorilerden çıkar" : "Favorilere ekle")
     }
 
-    // MARK: - Hero
+    // MARK: - Hero (ortalanmış)
 
-    private var heroCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                HStack(alignment: .top, spacing: AppSpacing.md) {
-                    CompanyLogoView(logoUrl: job.companyDetails?.logoUrl,
-                                    logoColor: job.companyDetails?.logoColor,
-                                    initial: job.companyDetails?.initial ?? "S",
-                                    size: 56)
+    private var heroSection: some View {
+        VStack(spacing: AppSpacing.md) {
+            CompanyLogoView(logoUrl: job.companyDetails?.logoUrl,
+                            name: job.companyName,
+                            size: 72,
+                            cornerRadius: 18)
+                .accessibilityHidden(true)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(job.title)
-                            .fontScreenTitle()
-                            .foregroundColor(AppColor.navy)
-                            .fixedSize(horizontal: false, vertical: true)
+            Text(job.title)
+                .font(AppFont.font(size: 23, weight: .bold))
+                .foregroundColor(AppColor.textStrong)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
-                        Text(job.companyName ?? "İşletme")
-                            .fontBody()
-                            .foregroundColor(AppColor.textMuted)
-                    }
-                }
+            Text("\(job.companyName ?? "İşletme") · \(cityText)")
+                .fontBody()
+                .foregroundColor(AppColor.textMuted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: AppSpacing.sm) {
-                    BadgeView(text: job.fieldDisplay, style: .primary, systemImage: "graduationcap")
-                    if job.companyDetails?.hasMasterTrainer == true {
-                        BadgeView(text: "Usta Öğretici", style: .success, systemImage: "checkmark.seal")
-                    }
-                    if let responseTimeText = viewModel.responseTimeText {
-                        BadgeView(text: "Yanıt süresi: \(responseTimeText)",
-                                  style: .info,
-                                  systemImage: "bolt.clock")
-                    }
-                }
-
-                HStack(spacing: AppSpacing.lg) {
-                    IconLabel(systemName: "mappin.and.ellipse", text: job.locationText)
-                    IconLabel(systemName: "calendar", text: job.createdText)
-                }
+            if job.companyDetails?.hasMasterTrainer == true {
+                TrustBadge(text: "Onaylı işletme · Usta öğretici mevcut")
             }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppSpacing.md)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(job.title), \(job.companyName ?? "İşletme"), \(cityText)")
+    }
+
+    private var cityText: String {
+        job.city ?? job.locationText
+    }
+
+    // MARK: - KPI satırı (3 değer)
+
+    private var kpiRow: some View {
+        HStack(spacing: AppSpacing.xs) {
+            kpiBox(value: programTypeLabel(), label: "İşletme / Okul")
+            kpiBox(value: quotaValue, label: "Kontenjan")
+            kpiBox(value: wageValue, label: "Ücret hakkı")
+        }
+        .padding(.horizontal, AppSpacing.md)
+    }
+
+    private func kpiBox(value: String, label: String) -> some View {
+        VStack(spacing: AppSpacing.xxs) {
+            Text(value)
+                .font(AppFont.font(size: 17, weight: .semibold))
+                .foregroundColor(AppColor.textStrong)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppSpacing.sm)
+        .background(AppColor.fill2)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(value)")
+    }
+
+    /// program_type kısaltması — örn. "4+1".
+    private func programTypeLabel() -> String {
+        switch job.programType {
+        case "MESEM_4_1": return "4+1"
+        case "MTAL_3_DAYS": return "3+2"
+        case "SUMMER_INTERN": return "Yaz"
+        case "UNIV_MANDATORY": return "Zorunlu"
+        case "UNIV_VOLUNTARY": return "Gönüllü"
+        default: return "Staj"
         }
     }
 
-    // MARK: - İlan bilgileri
+    private var quotaValue: String {
+        guard let quota = job.quota else { return "—" }
+        return "\(quota)"
+    }
 
-    private var detailCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                Text("İlan Bilgileri")
-                    .fontSectionTitle()
-                    .foregroundColor(AppColor.navy)
+    /// Ücret hakkı — wage_info varsa o, yoksa MESEM çırak payı (%30).
+    private var wageValue: String {
+        if let wageInfo = job.wageInfo?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !wageInfo.isEmpty {
+            return wageInfo
+        }
+        return "%30"
+    }
 
-                InfoRow(label: "Meslek Alanı", value: job.fieldDisplay, icon: "graduationcap")
-                InfoRow(label: "Konum", value: job.locationText, icon: "mappin.and.ellipse")
-                InfoRow(label: "Staj Modeli", value: job.programLabel, icon: "clock")
-                InfoRow(label: "Kontenjan", value: job.quotaText, icon: "person.2")
-                InfoRow(label: "Ücret", value: job.wageText, icon: "wallet.pass")
+    // MARK: - Kısa açıklama (ilk 2-3 cümle)
 
-                HStack(spacing: AppSpacing.lg) {
-                    if job.hasShuttle == true {
-                        IconLabel(systemName: "bus.fill", text: "Servis var", tint: AppColor.primary)
-                    } else {
-                        IconLabel(systemName: "bus", text: "Servis yok", tint: AppColor.textFaint)
-                    }
-                    if job.hasLunch == true {
-                        IconLabel(systemName: "fork.knife", text: "Yemek var", tint: AppColor.primary)
-                    } else {
-                        IconLabel(systemName: "fork.knife", text: "Yemek yok", tint: AppColor.textFaint)
-                    }
-                }
-                .padding(.top, AppSpacing.xs)
+    private var shortDescriptionSection: some View {
+        Text(shortDescription)
+            .fontBody()
+            .foregroundColor(AppColor.textMuted)
+            .lineSpacing(4)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, AppSpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(shortDescription)
+    }
+
+    private var shortDescription: String {
+        guard let text = job.description?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty else {
+            return "Bu ilan için açıklama girilmemiş."
+        }
+        return Self.firstSentences(of: text, count: 3)
+    }
+
+    private var fullDescription: String {
+        let text = job.description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return text.isEmpty ? "Bu ilan için açıklama girilmemiş." : text
+    }
+
+    /// Metnin ilk `count` cümlesi (uzun açıklama kademeli açılımda gizlenir).
+    private static func firstSentences(of text: String, count: Int) -> String {
+        var result = ""
+        var sentenceCount = 0
+        for character in text {
+            result.append(character)
+            if character == "." || character == "!" || character == "?" {
+                sentenceCount += 1
+                if sentenceCount >= count { break }
             }
+        }
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: - Kademeli açılım (uzun açıklama)
+
+    private var cultureSection: some View {
+        CollapsibleSection(title: "İşletme kültürü, izin ve çalışma saatleri",
+                           systemImage: "text.alignleft") {
+            Text(fullDescription)
+                .fontBody()
+                .foregroundColor(AppColor.textStrong)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AppSpacing.xxs)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    // MARK: - Açıklama
+    // MARK: - İşletme / Usta öğretici
 
-    private var descriptionCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                Text("İlan Açıklaması")
-                    .fontSectionTitle()
-                    .foregroundColor(AppColor.navy)
-
-                Text(job.description?.isEmpty == false ? (job.description ?? "") : "Bu ilan için açıklama girilmemiş.")
-                    .fontBody()
-                    .foregroundColor(AppColor.textStrong)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+    private struct CompanyInfoItem: Identifiable {
+        let id = UUID()
+        let icon: String
+        let iconColor: Color
+        let iconBackground: Color
+        let title: String
+        let value: String
     }
 
-    // MARK: - Güven skoru (RPC)
+    private var companyInfoItems: [CompanyInfoItem] {
+        var items: [CompanyInfoItem] = []
 
-    private var trustScoreCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                HStack(spacing: AppSpacing.sm) {
-                    Image(systemName: "shield.lefthalf.filled")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(AppColor.primary)
-                    Text("İşletme Güven Skoru")
-                        .fontSectionTitle()
-                        .foregroundColor(AppColor.navy)
-                }
+        if job.companyDetails?.hasMasterTrainer == true {
+            items.append(CompanyInfoItem(icon: "checkmark.seal.fill",
+                                         iconColor: AppColor.success,
+                                         iconBackground: AppColor.success.opacity(0.14),
+                                         title: "Usta öğretici",
+                                         value: "Mevcut"))
+        }
+        if job.hasShuttle == true {
+            items.append(CompanyInfoItem(icon: "bus.fill",
+                                         iconColor: AppColor.primary,
+                                         iconBackground: AppColor.primarySoft,
+                                         title: "Servis imkânı",
+                                         value: "Var"))
+        }
+        if job.hasLunch == true {
+            items.append(CompanyInfoItem(icon: "fork.knife",
+                                         iconColor: AppColor.primary,
+                                         iconBackground: AppColor.primarySoft,
+                                         title: "Yemek",
+                                         value: "Var"))
+        }
+        if let responseTimeValue = responseTimeValue {
+            items.append(CompanyInfoItem(icon: "clock",
+                                         iconColor: AppColor.accent,
+                                         iconBackground: AppColor.accentSoft,
+                                         title: "Yanıt süresi",
+                                         value: responseTimeValue))
+        }
+        if let trustValue = trustValue {
+            items.append(CompanyInfoItem(icon: "star",
+                                         iconColor: AppColor.primary,
+                                         iconBackground: AppColor.primarySoft,
+                                         title: "Değerlendirme",
+                                         value: trustValue))
+        }
+        return items
+    }
 
-                if viewModel.trustScores.isEmpty {
-                    Text("Bu işletme için henüz güven skoru verisi bulunmuyor.")
-                        .fontBody()
-                        .foregroundColor(AppColor.textSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(Array(viewModel.trustScores.enumerated()), id: \.offset) { _, score in
-                        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                            ForEach(Array(score.displayRows.enumerated()), id: \.offset) { _, row in
-                                InfoRow(label: row.label, value: row.value)
-                            }
+    /// rpc/get_company_response_time → "Ortalama X saat".
+    private var responseTimeValue: String? {
+        guard let avgHours = viewModel.responseTime.first?.avgHours else { return nil }
+        if avgHours < 24 {
+            return "Ortalama \(Int(avgHours.rounded())) saat"
+        }
+        return "Ortalama \(Int((avgHours / 24).rounded())) gün"
+    }
+
+    /// rpc/get_company_trust_scores → özet rozet metni.
+    private var trustValue: String? {
+        viewModel.trustScores.first?.summaryBadge
+    }
+
+    private var companySection: some View {
+        Group {
+            if !companyInfoItems.isEmpty {
+                ListGroup(header: "İşletme / Usta öğretici") {
+                    ForEach(companyInfoItems) { item in
+                        ListRow(icon: item.icon,
+                                iconColor: item.iconColor,
+                                iconBackground: item.iconBackground,
+                                title: item.title,
+                                value: item.value,
+                                showsChevron: false)
+                        if item.id != companyInfoItems.last?.id {
+                            ListDivider()
                         }
                     }
                 }
-
-                Text("Güven skoru; başvuru yanıtlama oranı, onaylanan başvuru sayısı ve işletme doğrulama durumundan hesaplanır.")
-                    .fontMeta()
-                    .foregroundColor(AppColor.textFaint)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -233,41 +353,46 @@ struct JobDetailView: View {
                 }
             }
         }
+        .padding(.horizontal, AppSpacing.md)
     }
 
-    // MARK: - Alt butonlar
+    // MARK: - Alt sabit eylem çubuğu: Paylaş · Kaydet · Başvur
 
     private var bottomBar: some View {
-        HStack(spacing: AppSpacing.md) {
-            Button {
+        BottomActionBar {
+            BarIconButton(icon: "square.and.arrow.up") {
+                showShareSheet = true
+            }
+            .accessibilityLabel("Paylaş")
+
+            BarIconButton(icon: viewModel.isFavorite ? "heart.fill" : "heart",
+                          isActive: viewModel.isFavorite) {
                 Task { await viewModel.toggleFavorite() }
-            } label: {
-                Image(systemName: viewModel.isFavorite ? "heart.fill" : "heart")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(viewModel.isFavorite ? AppColor.accent : AppColor.textMuted)
-                    .frame(width: 52, height: 48)
-                    .background(AppColor.surface)
-                    .cornerRadius(AppRadius.md)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                            .stroke(AppColor.border, lineWidth: 1)
-                    )
             }
             .accessibilityLabel(viewModel.isFavorite ? "Favorilerden çıkar" : "Favorilere ekle")
 
-            AccentButton(title: "Başvur") {
+            BarPrimaryButton(title: "Başvur") {
                 viewModel.showApply = true
             }
         }
-        .padding(AppSpacing.screen)
-        .background(AppColor.surface)
-        .overlay(
-            Rectangle()
-                .fill(AppColor.border)
-                .frame(height: 1),
-            alignment: .top
-        )
     }
+
+    private var shareText: String {
+        "\(job.title) — \(job.companyName ?? AppConstants.brandName)\n\(AppConstants.webBase)/ilan/\(job.id)"
+    }
+}
+
+// MARK: - Paylaşım sheet'i
+
+/// iOS aktivite denetleyicisi (Paylaş ikonu → paylaşım sheet'i).
+private struct ActivityView: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 struct JobDetailView_Previews: PreviewProvider {

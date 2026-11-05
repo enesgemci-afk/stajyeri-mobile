@@ -2,27 +2,61 @@
 //  MainTabView.swift
 //  Stajyeri
 //
-//  Alt sekme yapısı: Ana Sayfa / İlanlar / Favoriler / Başvurular / Profil
-//  Bottom bar: beyaz zemin, üst 1px border, aktif ikon primary, pasif textFaint.
+//  Alt sekme yapısı — YER SABİTLİĞİ SÖZLEŞMESİ §1 (DEĞİŞMEYECEK):
+//    Ana Sayfa (house) · İlanlar (briefcase) · Başvurular (doc.text) · Profil (person)
+//  Favoriler ayrı sekme DEĞİLDİR — Başvurular ekranının içinde bölümdür.
+//  Aktif sekme AppColor.primary, pasif AppColor.textSoft.
+//  Tab bar: ultraThinMaterial zemin, ~78pt (49pt çubuk + güvenli alan).
 //
 
 import SwiftUI
+import UIKit
+
+// MARK: - Uygulama yönlendirici
+
+/// Sekeme göre yönlendirme (ör. Ana Sayfa araması → İlanlar sekmesi).
+/// Yer sabitliği: arama TEK yerde yapılır, İlanlar sekmesine götürür.
+@MainActor
+final class AppRouter: ObservableObject {
+
+    /// İlanlar sekmesine iletilen arama isteği (her dokunuşta yeni kimlik).
+    struct JobQueryRequest: Equatable {
+        let id = UUID()
+        let query: String
+    }
+
+    @Published var selectedTab: MainTabView.Tab = .home
+    @Published var jobsQuery: JobQueryRequest? = nil
+
+    /// İlanlar sekmesini açar (arama odaklı).
+    func openJobs(search: String = "") {
+        jobsQuery = JobQueryRequest(query: search)
+        selectedTab = .jobs
+    }
+
+    /// Profil sekmesini açar (özgeçmiş gücü kartının oku).
+    func openProfile() {
+        selectedTab = .profile
+    }
+}
+
+// MARK: - Ana sekmeler
 
 struct MainTabView: View {
 
     enum Tab: Hashable {
-        case home, jobs, favorites, applications, profile
+        case home, jobs, applications, profile
     }
 
     @EnvironmentObject private var session: SessionManager
-    @State private var selection: Tab = .home
+    @StateObject private var router = AppRouter()
 
     init() {
         configureTabBarAppearance()
     }
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: $router.selectedTab) {
             HomeView()
                 .tabItem {
                     Label("Ana Sayfa", systemImage: "house")
@@ -34,12 +68,6 @@ struct MainTabView: View {
                     Label("İlanlar", systemImage: "briefcase")
                 }
                 .tag(Tab.jobs)
-
-            FavoritesView()
-                .tabItem {
-                    Label("Favoriler", systemImage: "heart")
-                }
-                .tag(Tab.favorites)
 
             ApplicationsView()
                 .tabItem {
@@ -53,26 +81,28 @@ struct MainTabView: View {
                 }
                 .tag(Tab.profile)
         }
+        .environmentObject(router)
         .tint(AppColor.primary)
         .onAppear {
             session.refreshUnreadCount()
         }
-        .onChange(of: selection) { _ in
+        .onChange(of: router.selectedTab) { _ in
             session.refreshUnreadCount()
         }
     }
 
-    /// iOS tab bar görünümü (DESIGN_TOKENS.md → Bottom bar).
+    /// iOS tab bar görünümü: ultraThinMaterial zemin, seçili teal, pasif gri.
     private func configureTabBarAppearance() {
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(AppColor.surface)
+        appearance.configureWithDefaultBackground()
+        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        appearance.backgroundColor = UIColor(AppColor.surface).withAlphaComponent(0.75)
         appearance.shadowColor = UIColor(AppColor.border)
 
         let itemAppearance = UITabBarItemAppearance()
-        itemAppearance.normal.iconColor = UIColor(AppColor.textFaint)
+        itemAppearance.normal.iconColor = UIColor(AppColor.textSoft)
         itemAppearance.normal.titleTextAttributes = [
-            .foregroundColor: UIColor(AppColor.textFaint)
+            .foregroundColor: UIColor(AppColor.textSoft)
         ]
         itemAppearance.selected.iconColor = UIColor(AppColor.primary)
         itemAppearance.selected.titleTextAttributes = [

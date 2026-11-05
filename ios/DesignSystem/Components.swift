@@ -114,12 +114,8 @@ struct SecondaryButton: View {
     }
 }
 
-private extension View {
-    /// Buton metni tipografisi (14pt, 700).
-    func fontAppButton() -> some View {
-        appFont(size: 14, weight: .bold, relativeTo: .headline)
-    }
-}
+// Not: fontAppButton() tanımı DesignSystem/Theme.swift içindedir ve
+// tüm projeye açıktır. Burada tekrar tanımlamayın (invalid redeclaration).
 
 // MARK: - Rozet / Chip
 

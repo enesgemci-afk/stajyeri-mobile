@@ -13,7 +13,8 @@ final class JobService {
     private let client = SupabaseClient.shared
 
     /// Liste sorgusu (API_CONTRACT.md §4.1) — web ile birebir.
-    static let listSelect = "id,title,field_name,program_type,city,district,quota,has_lunch,has_shuttle,wage_info,created_at,company_details(company_name,logo_url,logo_color)"
+    /// has_master_trainer liste satırlarındaki TrustBadge rozeti için eklenmiştir.
+    static let listSelect = "id,title,field_name,program_type,city,district,quota,has_lunch,has_shuttle,wage_info,created_at,company_details(company_name,has_master_trainer,logo_url,logo_color)"
 
     /// Detay sorgusu (API_CONTRACT.md §4.2).
     static let detailSelect = "*,company_details(company_name,has_master_trainer,logo_url,logo_color)"

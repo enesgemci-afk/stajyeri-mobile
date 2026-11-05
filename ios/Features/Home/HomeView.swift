@@ -2,8 +2,15 @@
 //  HomeView.swift
 //  Stajyeri
 //
-//  Ana Sayfa: hero başlık, arama alanı, öne çıkan ilanlar (son 6),
-//  araç kartları ve bildirim zili.
+//  Ana Sayfa — YER SABİTLİĞİ SÖZLEŞMESİ §1, §4.
+//  Düzen (kariyernet-arastirma.html "Ana Sayfa" mockup'ı):
+//    a) Üst alan: avatar (sol üst) + bildirim zili (sağ üst, rozetli)
+//    b) Large Title "Merhaba, {ad}" + "Alanına uygun X yeni ilan var."
+//    c) Arama — TEK alan; tıklayınca İlanlar sekmesine gider
+//    d) Özgeçmiş gücü — ProgressRing + eksik alan ipucu → Profil sekmesi
+//    e) Sana özel — son 6 ilan (JobRowView: hızlı başvuru + rozetler)
+//    f) Araçlar — 2 kart (Staj Ücretleri, Alan Seçim Testi)
+//  Aksiyonlar: Ara · İlan aç · Hızlı başvur · Araç seç (fazlası yok).
 //
 
 import SwiftUI
@@ -11,139 +18,201 @@ import SwiftUI
 struct HomeView: View {
 
     @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
     @StateObject private var viewModel = HomeViewModel()
 
-    @State private var searchText = ""
-    @State private var showSearchResults = false
+    // MARK: - Özgeçmiş gücü
+
+    @State private var cvProgress: Double = 0
+    @State private var cvHint = "Özgeçmişini oluşturunca hızlı başvuru açılır."
+
+    // MARK: - Alanına uygun yeni ilan sayısı (son 30 gün)
+
+    @State private var matchingNewCount = 0
+    @State private var didLoadInsights = false
+
+    // MARK: - Hızlı başvuru
+
+    @State private var applyJob: JobPost?
+    @State private var showLoginAlert = false
+
+    private let cvService = CVService()
+    private let jobService = JobService()
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: AppSpacing.xxl) {
-                    heroSection
+                VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                    topBar
+                    titleBlock
+                    searchButton
+                    cvPowerSection
                     featuredSection
                     toolsSection
                 }
-                .padding(AppSpacing.screen)
-                .padding(.bottom, AppSpacing.xxxl)
+                .padding(.top, AppSpacing.sm)
+                .padding(.bottom, AppSpacing.bottomBar)
             }
             .background(AppColor.bg.ignoresSafeArea())
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    bellButton
-                }
-            }
-            .navigationDestination(isPresented: $showSearchResults) {
-                JobSearchResultView(initialQuery: searchText)
-            }
             .navigationDestination(for: JobPost.self) { job in
                 JobDetailView(job: job)
             }
+            .sheet(item: $applyJob) { job in
+                ApplyView(job: job)
+            }
+            .alert("Giriş Gerekli", isPresented: $showLoginAlert) {
+                Button("Tamam", role: .cancel) {}
+            } message: {
+                Text("Hızlı başvuru yapabilmek için hesabınla giriş yapmalısın.")
+            }
             .task {
                 await viewModel.loadIfNeeded()
+                await loadInsights()
             }
         }
     }
 
-    // MARK: - Bildirim zili
+    // MARK: - a) Üst alan: avatar + bildirim zili
 
-    private var bellButton: some View {
-        NavigationLink {
-            NotificationsView()
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: "bell")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(AppColor.navy)
-                    .frame(minWidth: 44, minHeight: 44)
+    private var topBar: some View {
+        HStack(spacing: AppSpacing.md) {
+            Button {
+                router.openProfile()
+            } label: {
+                CompanyLogoView(logoUrl: nil,
+                                name: session.profile?.fullName,
+                                size: 42,
+                                cornerRadius: 21)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profil sekmesini aç")
 
-                if session.unreadNotificationCount > 0 {
-                    Text(session.unreadNotificationCount > 9 ? "9+" : "\(session.unreadNotificationCount)")
-                        .fontBadge()
-                        .foregroundColor(.white)
-                        .frame(minWidth: 18, minHeight: 18)
-                        .background(AppColor.accent)
-                        .clipShape(Circle())
-                        .offset(x: 8, y: 2)
+            Spacer()
+
+            NavigationLink {
+                NotificationsView()
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "bell")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(AppColor.textStrong)
+                        .frame(minWidth: 44, minHeight: 44)
+
+                    if session.unreadNotificationCount > 0 {
+                        Text(session.unreadNotificationCount > 9 ? "9+" : "\(session.unreadNotificationCount)")
+                            .fontTag()
+                            .foregroundColor(.white)
+                            .frame(minWidth: 18, minHeight: 18)
+                            .background(AppColor.accent)
+                            .clipShape(Circle())
+                            .offset(x: 8, y: 2)
+                    }
                 }
             }
+            .accessibilityLabel(session.unreadNotificationCount > 0
+                                ? "Bildirimler, \(session.unreadNotificationCount) okunmamış"
+                                : "Bildirimler")
         }
-        .accessibilityLabel(session.unreadNotificationCount > 0
-                            ? "Bildirimler, \(session.unreadNotificationCount) okunmamış"
-                            : "Bildirimler")
+        .padding(.horizontal, AppSpacing.screen)
     }
 
-    // MARK: - Hero
+    // MARK: - b) Large Title + karşılama
 
-    private var heroSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.lg) {
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text(greeting)
-                    .fontBody()
-                    .foregroundColor(.white.opacity(0.85))
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text(greeting)
+                .fontScreenTitle()
+                .foregroundColor(AppColor.textStrong)
 
-                Text("Doğru Stajı Keşfet")
-                    .fontHero()
-                    .foregroundColor(.white)
-
-                Text(AppConstants.tagline)
-                    .fontMeta()
-                    .foregroundColor(AppColor.cyan)
-            }
-
-            HStack(spacing: AppSpacing.md) {
-                SearchField(placeholder: "Meslek alanı, şehir veya işletme ara...",
-                            text: $searchText) {
-                    showSearchResults = true
-                }
-
-                Button {
-                    showSearchResults = true
-                } label: {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(AppColor.navy)
-                        .frame(width: 48, height: 48)
-                        .background(AppColor.cyan)
-                        .cornerRadius(AppRadius.md)
-                }
-                .accessibilityLabel("Ara")
-            }
+            Text(newJobsLine)
+                .fontBody()
+                .foregroundColor(AppColor.textSoft)
         }
-        .padding(AppSpacing.xl)
-        .background(
-            LinearGradient(colors: [AppColor.navy, AppColor.primaryDark],
-                           startPoint: .topLeading,
-                           endPoint: .bottomTrailing)
-        )
-        .cornerRadius(AppRadius.xl)
-        .heroShadow()
+        .padding(.horizontal, AppSpacing.screen)
     }
 
     private var greeting: String {
         if let name = session.profile?.fullName, !name.isEmpty {
             let firstName = name.split(separator: " ").first.map(String.init) ?? name
-            return "Merhaba \(firstName) 👋"
+            return "Merhaba, \(firstName)"
         }
-        return "Merhaba 👋"
+        return "Merhaba, Öğrenci"
     }
 
-    // MARK: - Öne çıkan ilanlar (son 6)
+    private var newJobsLine: String {
+        if let field = session.studentProfile?.fieldName, !field.isEmpty {
+            return "Alanına uygun \(matchingNewCount) yeni ilan var."
+        }
+        return "Son 30 günde \(matchingNewCount) yeni ilan var."
+    }
+
+    // MARK: - c) Arama (tek alan → İlanlar sekmesi)
+
+    private var searchButton: some View {
+        Button {
+            router.openJobs()
+        } label: {
+            SearchField(placeholder: "İlan, işletme veya alan ara...",
+                        text: .constant(""))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, AppSpacing.screen)
+        .accessibilityLabel("İlanlarda ara")
+    }
+
+    // MARK: - d) Özgeçmiş gücü
+
+    private var cvPowerSection: some View {
+        ListGroup(header: "Özgeçmiş Gücü") {
+            Button {
+                router.openProfile()
+            } label: {
+                HStack(spacing: AppSpacing.md) {
+                    ProgressRing(progress: cvProgress, size: 66, lineWidth: 8)
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                        Text("Özgeçmişin %\(Int(cvProgress * 100)) dolu")
+                            .fontCardTitle()
+                            .foregroundColor(AppColor.textStrong)
+
+                        Text(cvHint)
+                            .fontMeta()
+                            .foregroundColor(AppColor.textSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: AppSpacing.xs)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(AppColor.textFaint)
+                        .accessibilityHidden(true)
+                }
+                .padding(AppSpacing.md)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Özgeçmişin yüzde \(Int(cvProgress * 100)) dolu. \(cvHint)")
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    // MARK: - e) Sana özel (son 6 ilan)
 
     private var featuredSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            SectionHeader(title: "Öne Çıkan İlanlar", actionTitle: "Tümünü Gör") {
-                showSearchResults = true
-                searchText = ""
-            }
-
+        ListGroup(header: "Sana Özel") {
             switch viewModel.loadState {
             case .idle, .loading:
                 VStack(spacing: AppSpacing.md) {
                     ForEach(0..<2, id: \.self) { _ in
-                        SkeletonBlock(height: 120, cornerRadius: AppRadius.lg)
+                        SkeletonBlock(height: 96, cornerRadius: AppRadius.md)
                     }
                 }
+                .padding(AppSpacing.md)
 
             case .failed(let message):
                 ErrorStateView(title: "İlanlar yüklenemedi", message: message) {
@@ -158,12 +227,17 @@ struct HomeView: View {
                         message: "Yeni staj ilanları eklendiğinde burada göreceksin."
                     )
                 } else {
-                    VStack(spacing: AppSpacing.md) {
-                        ForEach(jobs) { job in
-                            NavigationLink(value: job) {
-                                JobCardView(job: job)
+                    ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
+                        JobRowView(job: job,
+                                   socialProof: JobRowView.socialProof(at: index)) {
+                            if session.userId == nil {
+                                showLoginAlert = true
+                            } else {
+                                applyJob = job
                             }
-                            .buttonStyle(.plain)
+                        }
+                        if index < jobs.count - 1 {
+                            ListDivider()
                         }
                     }
                 }
@@ -171,81 +245,125 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Araç kartları
+    // MARK: - f) Araçlar (2 kart)
 
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            SectionHeader(title: "Araçlar")
+            Text("ARAÇLAR")
+                .fontTag()
+                .foregroundColor(AppColor.textSoft)
+                .padding(.horizontal, AppSpacing.screen)
 
-            NavigationLink {
-                WageCalculatorView()
-            } label: {
-                ToolCard(icon: "wallet.pass",
-                         iconColor: AppColor.accent,
-                         title: "Staj Ücretleri Hesaplayıcı",
-                         subtitle: "3308 sayılı Kanun'a göre yaklaşık aylık ücreti hesapla")
-            }
-            .buttonStyle(.plain)
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: AppSpacing.sm),
+                GridItem(.flexible(), spacing: AppSpacing.sm)
+            ], spacing: AppSpacing.sm) {
+                NavigationLink {
+                    WageCalculatorView()
+                } label: {
+                    ToolTile(icon: "wallet.pass",
+                             title: "Staj Ücretleri",
+                             subtitle: "Ne kadar alırım? Hesapla")
+                }
+                .buttonStyle(.plain)
 
-            NavigationLink {
-                FieldTestView()
-            } label: {
-                ToolCard(icon: "list.clipboard",
-                         iconColor: AppColor.primary,
-                         title: "Alan Seçim Testi",
-                         subtitle: "6 soruda sana uygun meslek alanını keşfet")
+                NavigationLink {
+                    FieldTestView()
+                } label: {
+                    ToolTile(icon: "list.clipboard",
+                             title: "Alan Seçim Testi",
+                             subtitle: "6 soruda sana uygun alanı keşfet")
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, AppSpacing.screen)
+        }
+    }
 
-            NavigationLink {
-                CVView()
-            } label: {
-                ToolCard(icon: "doc.text",
-                         iconColor: AppColor.info,
-                         title: "CV Oluştur",
-                         subtitle: "Özgeçmişini hazırla, başvurularında öne çık")
+    // MARK: - Veri: özgeçmiş tamamlanma + eşleşen ilan sayısı
+
+    @MainActor
+    private func loadInsights() async {
+        guard !didLoadInsights else { return }
+        didLoadInsights = true
+
+        // Son 30 günde, öğrencinin alanına uygun ilan sayısı
+        let field = session.studentProfile?.fieldName
+        matchingNewCount = (try? await jobService.fetchRecentJobs(lastDays: 30,
+                                                                  fieldName: field,
+                                                                  limit: 100))?.count ?? 0
+
+        // Özgeçmiş tamamlanma oranı (student_cvs → 10 alan)
+        if let userId = session.userId,
+           let cv = try? await cvService.fetchCV(profileId: userId) {
+            applyCV(cv)
+        }
+    }
+
+    private func applyCV(_ cv: StudentCV) {
+        var filled = 0
+        var missing: [String] = []
+
+        func check(_ isFilled: Bool, _ label: String) {
+            if isFilled {
+                filled += 1
+            } else {
+                missing.append(label)
             }
-            .buttonStyle(.plain)
+        }
+
+        check(cv.fullName?.isEmpty == false, "Ad Soyad")
+        check(cv.phone?.isEmpty == false, "Telefon")
+        check(cv.email?.isEmpty == false, "E-posta")
+        check(cv.city?.isEmpty == false, "Şehir")
+        check(cv.educationLevel?.isEmpty == false, "Eğitim Seviyesi")
+        check(cv.fieldName?.isEmpty == false, "Alan")
+        check(cv.schoolName?.isEmpty == false, "Okul")
+        check(cv.about?.isEmpty == false, "Hakkımda")
+        check(!(cv.skills ?? []).isEmpty, "Yetenekler")
+        check(!(cv.experiences ?? []).isEmpty, "Deneyimler")
+
+        cvProgress = Double(filled) / 10.0
+
+        if missing.isEmpty {
+            cvHint = "Özgeçmişin tamamlandı — hızlı başvuru açık."
+        } else if missing.contains("Deneyimler") {
+            cvHint = "\(missing.count) alan eksik. Deneyim alanını doldurunca hızlı başvuru açılır."
+        } else {
+            cvHint = "\(missing.count) alan eksik: \(missing.joined(separator: ", "))"
         }
     }
 }
 
-// MARK: - Araç kartı
+// MARK: - Araç kartı (2 sütunlu ızgara)
 
-private struct ToolCard: View {
+private struct ToolTile: View {
     let icon: String
-    let iconColor: Color
     let title: String
     let subtitle: String
 
     var body: some View {
-        CardView(padding: AppSpacing.lg) {
-            HStack(spacing: AppSpacing.md) {
+        CardView(padding: AppSpacing.md) {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 ZStack {
                     RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                        .fill(iconColor.opacity(0.15))
-                        .frame(width: 48, height: 48)
+                        .fill(AppColor.primarySoft)
                     Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(iconColor)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(AppColor.primary)
                 }
+                .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .fontCardTitle()
-                        .foregroundColor(AppColor.navy)
-                    Text(subtitle)
-                        .fontMeta()
-                        .foregroundColor(AppColor.textSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(title)
+                    .fontCardTitle()
+                    .foregroundColor(AppColor.textStrong)
+                    .lineLimit(1)
 
-                Spacer(minLength: 0)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(AppColor.textFaint)
+                Text(subtitle)
+                    .fontMeta()
+                    .foregroundColor(AppColor.textSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -257,5 +375,6 @@ struct HomeView_Previews: PreviewProvider {
     static var previews: some View {
         HomeView()
             .environmentObject(SessionManager.shared)
+            .environmentObject(AppRouter())
     }
 }

@@ -3,31 +3,44 @@
 //  Stajyeri
 //
 //  Favorilerim: favori ilanlar + iş uyarısı + son 30 günün eşleşen ilanları.
+//  Favoriler ayrı sekme DEĞİLDİR (yer sabitliği sözleşmesi §1):
+//  FavoritesContentView, Başvurular sekmesinde "Favorilerim" bölümünde gösterilir.
 //
 
 import SwiftUI
 
+/// Tek başına kullanılan sarmalayıcı (kendi NavigationStack'i ile).
 struct FavoritesView: View {
-
-    @StateObject private var viewModel = FavoritesViewModel()
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-                    favoritesSection
-                    jobAlertSection
-                    matchingSection
-                }
-                .padding(AppSpacing.screen)
-                .padding(.bottom, AppSpacing.xxxl)
+            FavoritesContentView()
+                .background(AppColor.bg.ignoresSafeArea())
+                .navigationTitle("Favorilerim")
+                .jobDetailDestination()
+        }
+    }
+}
+
+/// Favorilerin içeriği — Başvurular sekmesindeki "Favorilerim" bölümünde
+/// mevcut NavigationStack içinde çalışır.
+struct FavoritesContentView: View {
+
+    @StateObject private var viewModel = FavoritesViewModel()
+    @EnvironmentObject private var session: SessionManager
+
+    @State private var applyJob: JobPost?
+    @State private var showLoginAlert = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.xxl) {
+                favoritesSection
+                jobAlertSection
+                matchingSection
             }
-            .background(AppColor.bg.ignoresSafeArea())
-            .navigationTitle("Favorilerim")
-            .jobDetailDestination()
-            .task {
-                await viewModel.loadIfNeeded()
-            }
+            .padding(.vertical, AppSpacing.md)
+            .padding(.bottom, AppSpacing.bottomBar)
             .alert("Bilgi", isPresented: Binding(
                 get: { viewModel.alertMessage != nil },
                 set: { if !$0 { viewModel.alertMessage = nil } }
@@ -37,21 +50,31 @@ struct FavoritesView: View {
                 Text(viewModel.alertMessage ?? "")
             }
         }
+        .sheet(item: $applyJob) { job in
+            ApplyView(job: job)
+        }
+        .alert("Giriş Gerekli", isPresented: $showLoginAlert) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("Hızlı başvuru yapabilmek için hesabınla giriş yapmalısın.")
+        }
+        .task {
+            await viewModel.loadIfNeeded()
+        }
     }
 
     // MARK: - Favori ilanlar
 
     private var favoritesSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            SectionHeader(title: "Favori İlanlarım")
-
+        ListGroup(header: "Favori İlanlarım") {
             switch viewModel.loadState {
             case .idle, .loading:
                 VStack(spacing: AppSpacing.md) {
                     ForEach(0..<2, id: \.self) { _ in
-                        SkeletonBlock(height: 110, cornerRadius: AppRadius.lg)
+                        SkeletonBlock(height: 96, cornerRadius: AppRadius.md)
                     }
                 }
+                .padding(AppSpacing.md)
 
             case .failed(let message):
                 ErrorStateView(message: message) {
@@ -66,19 +89,25 @@ struct FavoritesView: View {
                         message: "Beğendiğin ilanları kalp simgesiyle favorilerine ekle; buradan kolayca takip et."
                     )
                 } else {
-                    VStack(spacing: AppSpacing.md) {
-                        ForEach(jobs) { job in
-                            NavigationLink(value: job) {
-                                JobCardView(job: job)
+                    ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
+                        JobRowView(job: job,
+                                   socialProof: JobRowView.socialProof(at: index)) {
+                            if session.userId == nil {
+                                showLoginAlert = true
+                            } else {
+                                applyJob = job
                             }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                Button(role: .destructive) {
-                                    Task { await viewModel.removeFavorite(job) }
-                                } label: {
-                                    Label("Favorilerden çıkar", systemImage: "heart.slash")
-                                }
+                        }
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                Task { await viewModel.removeFavorite(job) }
+                            } label: {
+                                Label("Favorilerden çıkar", systemImage: "heart.slash")
                             }
+                        }
+
+                        if index < jobs.count - 1 {
+                            ListDivider()
                         }
                     }
                 }
@@ -90,9 +119,12 @@ struct FavoritesView: View {
 
     private var jobAlertSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            SectionHeader(title: "İş Uyarısı")
+            Text("İŞ UYARISI")
+                .fontTag()
+                .foregroundColor(AppColor.textSoft)
+                .padding(.horizontal, AppSpacing.screen)
 
-            CardView(padding: AppSpacing.xl) {
+            CardView(padding: AppSpacing.lg) {
                 VStack(alignment: .leading, spacing: AppSpacing.lg) {
                     Text("İlgilendiğin meslek alanı ve şehri seç; sana uygun yeni ilanlar eklendiğinde haber verelim.")
                         .fontBody()
@@ -117,6 +149,7 @@ struct FavoritesView: View {
                         HStack(spacing: AppSpacing.sm) {
                             Image(systemName: "bell.badge")
                                 .foregroundColor(AppColor.accent)
+                                .accessibilityHidden(true)
                             Text("Uyarı aktif: \(alertSummary)")
                                 .fontMeta()
                                 .foregroundColor(AppColor.textMuted)
@@ -124,6 +157,7 @@ struct FavoritesView: View {
                     }
                 }
             }
+            .padding(.horizontal, AppSpacing.screen)
         }
     }
 
@@ -138,13 +172,17 @@ struct FavoritesView: View {
 
     private var matchingSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            SectionHeader(title: "Sana Uygun Son İlanlar")
+            Text("SANA UYGUN SON İLANLAR")
+                .fontTag()
+                .foregroundColor(AppColor.textSoft)
+                .padding(.horizontal, AppSpacing.screen)
 
             if !viewModel.hasJobAlert {
                 Text("İş uyarısı oluşturduğunda son 30 günün eşleşen ilanları burada listelenir.")
                     .fontBody()
                     .foregroundColor(AppColor.textSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, AppSpacing.screen)
             } else if viewModel.matchingJobs.isEmpty {
                 EmptyStateView(
                     icon: "clock",
@@ -152,12 +190,19 @@ struct FavoritesView: View {
                     message: "Son 30 günde uyarı kriterlerine uyan yeni ilan eklenmedi."
                 )
             } else {
-                VStack(spacing: AppSpacing.md) {
-                    ForEach(viewModel.matchingJobs) { job in
-                        NavigationLink(value: job) {
-                            JobCardView(job: job)
+                ListGroup {
+                    ForEach(Array(viewModel.matchingJobs.enumerated()), id: \.element.id) { index, job in
+                        JobRowView(job: job,
+                                   socialProof: JobRowView.socialProof(at: index)) {
+                            if session.userId == nil {
+                                showLoginAlert = true
+                            } else {
+                                applyJob = job
+                            }
                         }
-                        .buttonStyle(.plain)
+                        if index < viewModel.matchingJobs.count - 1 {
+                            ListDivider()
+                        }
                     }
                 }
             }

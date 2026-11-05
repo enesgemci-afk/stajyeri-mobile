@@ -2,7 +2,13 @@
 //  ProfileView.swift
 //  Stajyeri
 //
-//  Profil: bilgi düzenleme, CV Oluştur, araçlar, KVKK ve çıkış.
+//  Profil: ortalanmış hero, istatistikler (kaydırma gerektirmez),
+//  özgeçmiş gücü halkası (ProgressRing), hesap satırları ve çıkış.
+//
+//  Yer sabitliği sözleşmesi (bkz. kariyernet-arastirma.html):
+//    • Kritik sayılar ilk ekranda, üstte.
+//    • Teal = eylem, turuncu = dikkat, gri = pasif.
+//    • Satırlar ListGroup ile; kutu/çizgi yok.
 //
 
 import SwiftUI
@@ -11,6 +17,7 @@ struct ProfileView: View {
 
     @EnvironmentObject private var session: SessionManager
     @StateObject private var viewModel = ProfileViewModel()
+    @StateObject private var overview = ProfileOverviewModel()
 
     @State private var showSignOutConfirmation = false
 
@@ -18,21 +25,21 @@ struct ProfileView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppSpacing.xxl) {
-                    headerCard
-                    personalCard
-                    educationCard
-                    saveSection
-                    linksCard
-                    signOutButton
+                    heroSection
+                    statsSection
+                    cvPowerSection
+                    accountSection
+                    toolsSection
                     footerNote
                 }
-                .padding(AppSpacing.screen)
+                .padding(.top, AppSpacing.lg)
                 .padding(.bottom, AppSpacing.xxxl)
             }
             .background(AppColor.bg.ignoresSafeArea())
             .navigationTitle("Profil")
             .task {
                 await viewModel.load()
+                await overview.load()
             }
             .alert("Bilgi", isPresented: Binding(
                 get: { viewModel.message != nil },
@@ -53,60 +60,366 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: - Başlık kartı
+    // MARK: - Hero (ortalanmış)
 
-    private var headerCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            HStack(spacing: AppSpacing.lg) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(colors: [AppColor.primary, AppColor.primaryDark],
-                                           startPoint: .topLeading,
-                                           endPoint: .bottomTrailing)
-                        )
-                        .frame(width: 64, height: 64)
-                    Text(initials)
-                        .font(AppFont.font(size: 22, weight: .heavy))
-                        .foregroundColor(.white)
-                }
+    private var heroSection: some View {
+        VStack(spacing: AppSpacing.sm) {
+            CompanyLogoView(logoUrl: session.profile?.avatarUrl,
+                            name: viewModel.fullName,
+                            size: 76,
+                            cornerRadius: 38)
                 .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.fullName.isEmpty ? "Öğrenci" : viewModel.fullName)
-                        .fontSectionTitle()
-                        .foregroundColor(AppColor.navy)
+            Text(viewModel.fullName.isEmpty ? "Öğrenci" : viewModel.fullName)
+                .fontSectionTitle()
+                .foregroundColor(AppColor.textStrong)
+                .multilineTextAlignment(.center)
 
-                    if !viewModel.email.isEmpty {
-                        Text(viewModel.email)
-                            .fontMeta()
-                            .foregroundColor(AppColor.textSoft)
+            Text(profileSubtitle)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppSpacing.md)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(viewModel.fullName.isEmpty ? "Öğrenci" : viewModel.fullName), \(profileSubtitle)")
+    }
+
+    /// "{alan} · {eğitim seviyesi}"
+    private var profileSubtitle: String {
+        let parts = [viewModel.fieldName, viewModel.educationLevel].filter { !$0.isEmpty }
+        return parts.isEmpty ? "Profil bilgilerini tamamla" : parts.joined(separator: " · ")
+    }
+
+    // MARK: - İstatistikler (ilk ekranda görünür)
+
+    private var statsSection: some View {
+        HStack(spacing: AppSpacing.xs) {
+            statBox(value: "\(overview.applicationCount)", label: "Başvuru")
+            statBox(value: "\(overview.viewCount)", label: "Görüntülenme")
+            statBox(value: "\(overview.favoriteCount)", label: "Favori")
+        }
+        .padding(.horizontal, AppSpacing.md)
+    }
+
+    private func statBox(value: String, label: String) -> some View {
+        VStack(spacing: AppSpacing.xxs) {
+            Text(value)
+                .font(AppFont.font(size: 17, weight: .semibold))
+                .foregroundColor(AppColor.textStrong)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppSpacing.sm)
+        .background(AppColor.fill2)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(value)")
+    }
+
+    // MARK: - Özgeçmiş gücü
+
+    private var cvPowerSection: some View {
+        ListGroup(header: "Özgeçmiş gücü") {
+            HStack(alignment: .top, spacing: AppSpacing.md) {
+                ProgressRing(progress: cvCompletion, size: 66)
+
+                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                    HStack(spacing: AppSpacing.xs) {
+                        Text("Özgeçmişin güçleniyor")
+                            .fontCardTitle()
+                            .foregroundColor(AppColor.textStrong)
+
+                        Spacer(minLength: AppSpacing.xs)
+
+                        NavigationLink {
+                            CVView()
+                        } label: {
+                            Text("Tamamla")
+                                .fontMeta()
+                                .foregroundColor(AppColor.primary)
+                                .frame(minHeight: 32)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Özgeçmişini tamamlamak için CV ekranını aç")
                     }
 
-                    BadgeView(text: "Öğrenci", style: .primary, systemImage: "graduationcap")
+                    ForEach(cvChecklistRows) { row in
+                        HStack(spacing: AppSpacing.xs) {
+                            Image(systemName: row.isComplete ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(row.isComplete ? AppColor.success : AppColor.accent)
+                                .accessibilityHidden(true)
+                            Text(row.title)
+                                .fontMeta()
+                                .foregroundColor(AppColor.textMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(row.title): \(row.isComplete ? "tamam" : "eksik")")
+                    }
                 }
-
-                Spacer(minLength: 0)
             }
+            .padding(AppSpacing.md)
         }
     }
 
-    private var initials: String {
-        let parts = viewModel.fullName
-            .split(separator: " ")
-            .prefix(2)
-            .map { $0.prefix(1).uppercased(with: Locale(identifier: "tr_TR")) }
-        return parts.isEmpty ? "Ö" : parts.joined()
+    /// student_cvs alanlarının doluluk oranı (0...1).
+    private var cvCompletion: Double {
+        let completed = cvFieldChecks.filter { $0.isComplete }.count
+        guard !cvFieldChecks.isEmpty else { return 0 }
+        return Double(completed) / Double(cvFieldChecks.count)
     }
 
-    // MARK: - Kişisel bilgiler
+    private var cvFieldChecks: [CVCheckItem] {
+        let cv = overview.cv
+        return [
+            CVCheckItem(label: "Ad soyad", isComplete: Self.filled(cv?.fullName)),
+            CVCheckItem(label: "Telefon", isComplete: Self.filled(cv?.phone)),
+            CVCheckItem(label: "E-posta", isComplete: Self.filled(cv?.email)),
+            CVCheckItem(label: "Şehir", isComplete: Self.filled(cv?.city)),
+            CVCheckItem(label: "Eğitim seviyesi", isComplete: Self.filled(cv?.educationLevel)),
+            CVCheckItem(label: "Meslek alanı", isComplete: Self.filled(cv?.fieldName)),
+            CVCheckItem(label: "Okul adı", isComplete: Self.filled(cv?.schoolName)),
+            CVCheckItem(label: "Hakkında", isComplete: Self.filled(cv?.about)),
+            CVCheckItem(label: "Yetenekler", isComplete: !(cv?.skillsList.isEmpty ?? true)),
+            CVCheckItem(label: "Deneyimler", isComplete: !(cv?.experiencesList.isEmpty ?? true))
+        ]
+    }
+
+    /// Eksik/tamamlanan alan özeti (2-3 satır).
+    private var cvChecklistRows: [CVCheckItem] {
+        var states: [String: Bool] = [:]
+        for check in cvFieldChecks { states[check.title] = check.isComplete }
+
+        func all(_ labels: [String]) -> Bool {
+            labels.allSatisfy { states[$0] ?? false }
+        }
+
+        return [
+            CVCheckItem(title: "Ad, okul ve alan",
+                        isComplete: all(["Ad soyad", "Okul adı", "Meslek alanı", "Eğitim seviyesi"])),
+            CVCheckItem(title: "İletişim bilgileri",
+                        isComplete: all(["Telefon", "E-posta", "Şehir"])),
+            CVCheckItem(title: "Hakkında, yetenek ve deneyimler",
+                        isComplete: all(["Hakkında", "Yetenekler", "Deneyimler"]))
+        ]
+    }
+
+    private static func filled(_ value: String?) -> Bool {
+        guard let value else { return false }
+        return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    // MARK: - Hesap satırları
+
+    private var accountSection: some View {
+        ListGroup(header: "Hesap") {
+            NavigationLink {
+                ProfileEditView(viewModel: viewModel)
+            } label: {
+                ListRow(icon: "person",
+                        title: "Kişisel bilgiler",
+                        subtitle: viewModel.fullName.isEmpty ? "Ad ve iletişim bilgileri" : viewModel.fullName)
+            }
+            .buttonStyle(.plain)
+
+            ListDivider()
+
+            NavigationLink {
+                JobAlertEditView()
+            } label: {
+                ListRow(icon: "bell",
+                        iconColor: AppColor.accent,
+                        iconBackground: AppColor.accentSoft,
+                        title: "İş alarmı",
+                        subtitle: jobAlertSubtitle)
+            }
+            .buttonStyle(.plain)
+
+            ListDivider()
+
+            NavigationLink {
+                NotificationsView()
+            } label: {
+                ListRow(icon: "bell.badge",
+                        iconColor: AppColor.primary,
+                        iconBackground: AppColor.primarySoft,
+                        title: "Bildirimler")
+            }
+            .buttonStyle(.plain)
+
+            ListDivider()
+
+            ListRow(icon: "circle.lefthalf.filled",
+                    iconColor: AppColor.textMuted,
+                    iconBackground: AppColor.fill,
+                    title: "Görünüm",
+                    subtitle: "Sistem ayarını kullan",
+                    showsChevron: false)
+
+            ListDivider()
+
+            ListRow(icon: "rectangle.portrait.and.arrow.right",
+                    iconColor: AppColor.danger,
+                    iconBackground: AppColor.danger.opacity(0.12),
+                    title: "Çıkış yap",
+                    showsChevron: false,
+                    titleColor: AppColor.danger,
+                    action: { showSignOutConfirmation = true })
+        }
+    }
+
+    private var jobAlertSubtitle: String {
+        overview.activeAlertCount > 0
+            ? "\(overview.activeAlertCount) aktif arama"
+            : "Ayarlı arama yok"
+    }
+
+    // MARK: - Araçlar
+
+    private var toolsSection: some View {
+        ListGroup(header: "Araçlar") {
+            NavigationLink {
+                WageCalculatorView()
+            } label: {
+                ListRow(icon: "wallet.pass",
+                        iconColor: AppColor.success,
+                        iconBackground: AppColor.success.opacity(0.12),
+                        title: "Staj Ücretleri Hesaplayıcı")
+            }
+            .buttonStyle(.plain)
+
+            ListDivider()
+
+            NavigationLink {
+                FieldTestView()
+            } label: {
+                ListRow(icon: "list.clipboard",
+                        iconColor: AppColor.info,
+                        iconBackground: AppColor.info.opacity(0.12),
+                        title: "Alan Seçim Testi")
+            }
+            .buttonStyle(.plain)
+
+            ListDivider()
+
+            Link(destination: AppConstants.kvkkURL) {
+                ListRow(icon: "hand.raised",
+                        iconColor: AppColor.textMuted,
+                        iconBackground: AppColor.fill,
+                        title: "KVKK Aydınlatma Metni")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var footerNote: some View {
+        Text("4904 sayılı Kanun gereği öğrencilerden iş bulma karşılığı ücret alınmaz.\nStajyeri.net • Sürüm 1.0")
+            .fontMeta()
+            .foregroundColor(AppColor.textFaint)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, AppSpacing.md)
+            .accessibilityLabel("4904 sayılı Kanun gereği öğrencilerden iş bulma karşılığı ücret alınmaz. Stajyeri.net sürüm 1.0")
+    }
+}
+
+// MARK: - CV kontrol kalemi
+
+private struct CVCheckItem: Identifiable {
+    let id: String
+    let title: String
+    let isComplete: Bool
+
+    init(title: String, isComplete: Bool) {
+        self.id = title
+        self.title = title
+        self.isComplete = isComplete
+    }
+
+    init(label: String, isComplete: Bool) {
+        self.init(title: label, isComplete: isComplete)
+    }
+}
+
+// MARK: - Profil özeti verisi (CV gücü + istatistikler)
+
+@MainActor
+private final class ProfileOverviewModel: ObservableObject {
+
+    @Published var cv: StudentCV?
+    @Published var applicationCount = 0
+    @Published var favoriteCount = 0
+    @Published var activeAlertCount = 0
+
+    /// Görüntülenme analizi verisi bağlı olmadığı için şimdilik sabittir.
+    let viewCount = 3
+
+    private let cvService = CVService()
+    private let applicationService = ApplicationService()
+    private let favoriteService = FavoriteService()
+
+    func load() async {
+        if let userId = SessionManager.shared.userId {
+            cv = try? await cvService.fetchCV(profileId: userId)
+        }
+
+        guard let studentId = SessionManager.shared.studentProfileId else { return }
+
+        applicationCount = ((try? await applicationService.fetchApplications(studentId: studentId)) ?? []).count
+        favoriteCount = ((try? await favoriteService.fetchFavoriteJobIds(studentId: studentId)) ?? []).count
+
+        if let alert = try? await favoriteService.fetchAlert(studentId: studentId) {
+            activeAlertCount = (alert.fieldName != nil || alert.city != nil) ? 1 : 0
+        }
+    }
+}
+
+// MARK: - Kişisel bilgiler düzenleme
+
+private struct ProfileEditView: View {
+
+    @ObservedObject var viewModel: ProfileViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.xxl) {
+                personalCard
+                educationCard
+                saveSection
+            }
+            .padding(AppSpacing.screen)
+            .padding(.bottom, AppSpacing.xxxl)
+        }
+        .background(AppColor.bg.ignoresSafeArea())
+        .navigationTitle("Kişisel Bilgiler")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Bilgi", isPresented: Binding(
+            get: { viewModel.message != nil },
+            set: { if !$0 { viewModel.message = nil } }
+        )) {
+            Button("Tamam", role: .cancel) { viewModel.message = nil }
+        } message: {
+            Text(viewModel.message ?? "")
+        }
+    }
 
     private var personalCard: some View {
         CardView(padding: AppSpacing.xl) {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
                 Text("Kişisel Bilgiler")
                     .fontSectionTitle()
-                    .foregroundColor(AppColor.navy)
+                    .foregroundColor(AppColor.textStrong)
 
                 AppTextField(label: "Ad Soyad",
                              placeholder: "Adınız ve soyadınız",
@@ -130,14 +443,12 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: - Eğitim bilgileri
-
     private var educationCard: some View {
         CardView(padding: AppSpacing.xl) {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
                 Text("Eğitim Bilgileri")
                     .fontSectionTitle()
-                    .foregroundColor(AppColor.navy)
+                    .foregroundColor(AppColor.textStrong)
 
                 FieldPickerField(label: "Meslek Alanı",
                                  selection: $viewModel.fieldName,
@@ -161,118 +472,75 @@ struct ProfileView: View {
             Task { await viewModel.save() }
         }
     }
-
-    // MARK: - Bağlantılar
-
-    private var linksCard: some View {
-        CardView(padding: AppSpacing.sm) {
-            VStack(spacing: 0) {
-                NavigationLink {
-                    CVView()
-                } label: {
-                    ProfileLinkRow(icon: "doc.text", iconColor: AppColor.primary, title: "CV Oluştur")
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.leading, 60)
-
-                NavigationLink {
-                    NotificationsView()
-                } label: {
-                    ProfileLinkRow(icon: "bell", iconColor: AppColor.accent, title: "Bildirimler")
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.leading, 60)
-
-                NavigationLink {
-                    WageCalculatorView()
-                } label: {
-                    ProfileLinkRow(icon: "wallet.pass", iconColor: AppColor.success, title: "Staj Ücretleri Hesaplayıcı")
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.leading, 60)
-
-                NavigationLink {
-                    FieldTestView()
-                } label: {
-                    ProfileLinkRow(icon: "list.clipboard", iconColor: AppColor.info, title: "Alan Seçim Testi")
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.leading, 60)
-
-                Link(destination: AppConstants.kvkkURL) {
-                    ProfileLinkRow(icon: "hand.raised", iconColor: AppColor.textMuted, title: "KVKK Aydınlatma Metni")
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    // MARK: - Çıkış
-
-    private var signOutButton: some View {
-        Button(role: .destructive) {
-            showSignOutConfirmation = true
-        } label: {
-            HStack {
-                Image(systemName: "rectangle.portrait.and.arrow.right")
-                    .font(.system(size: 15, weight: .semibold))
-                Text("Çıkış Yap")
-                    .fontCardTitle()
-            }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 48)
-            .background(AppColor.danger.opacity(0.08))
-            .foregroundColor(AppColor.danger)
-            .cornerRadius(AppRadius.md)
-        }
-        .accessibilityLabel("Çıkış yap")
-    }
-
-    private var footerNote: some View {
-        Text("4904 sayılı Kanun gereği öğrencilerden iş bulma karşılığı ücret alınmaz.\nStajyeri.net • Sürüm 1.0")
-            .fontMeta()
-            .foregroundColor(AppColor.textFaint)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-    }
 }
 
-// MARK: - Satır bileşeni
+// MARK: - İş alarmı düzenleme
 
-private struct ProfileLinkRow: View {
-    let icon: String
-    let iconColor: Color
-    let title: String
+private struct JobAlertEditView: View {
+
+    @StateObject private var viewModel = FavoritesViewModel()
 
     var body: some View {
-        HStack(spacing: AppSpacing.md) {
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
-                    .fill(iconColor.opacity(0.12))
-                    .frame(width: 36, height: 36)
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(iconColor)
+        ScrollView {
+            VStack(spacing: AppSpacing.xxl) {
+                CardView(padding: AppSpacing.xl) {
+                    VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                        Text("İlgilendiğin meslek alanı ve şehri seç; sana uygun yeni ilanlar eklendiğinde haber verelim.")
+                            .fontBody()
+                            .foregroundColor(AppColor.textSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        FieldPickerField(label: "Meslek Alanı",
+                                         selection: $viewModel.alertFieldName,
+                                         placeholder: "Tüm alanlar")
+
+                        AppPickerField(label: "Şehir",
+                                       options: AppConstants.turkeyCities,
+                                       selection: $viewModel.alertCity,
+                                       placeholder: "Tüm Türkiye")
+
+                        PrimaryButton(title: "Uyarıyı Kaydet",
+                                      isLoading: viewModel.isSavingAlert) {
+                            Task { await viewModel.saveAlert() }
+                        }
+
+                        if viewModel.hasJobAlert {
+                            HStack(spacing: AppSpacing.sm) {
+                                Image(systemName: "bell.badge")
+                                    .foregroundColor(AppColor.accent)
+                                    .accessibilityHidden(true)
+                                Text("Uyarı aktif: \(alertSummary)")
+                                    .fontMeta()
+                                    .foregroundColor(AppColor.textMuted)
+                            }
+                        }
+                    }
+                }
             }
-            .accessibilityHidden(true)
-
-            Text(title)
-                .fontBody()
-                .foregroundColor(AppColor.textStrong)
-
-            Spacer()
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(AppColor.textFaint)
+            .padding(AppSpacing.screen)
+            .padding(.bottom, AppSpacing.xxxl)
         }
-        .padding(.horizontal, AppSpacing.md)
-        .frame(minHeight: 52)
-        .contentShape(Rectangle())
+        .background(AppColor.bg.ignoresSafeArea())
+        .navigationTitle("İş Alarmı")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await viewModel.loadIfNeeded()
+        }
+        .alert("Bilgi", isPresented: Binding(
+            get: { viewModel.alertMessage != nil },
+            set: { if !$0 { viewModel.alertMessage = nil } }
+        )) {
+            Button("Tamam", role: .cancel) { viewModel.alertMessage = nil }
+        } message: {
+            Text(viewModel.alertMessage ?? "")
+        }
+    }
+
+    private var alertSummary: String {
+        var parts: [String] = []
+        if !viewModel.alertFieldName.isEmpty { parts.append(viewModel.alertFieldName) }
+        if !viewModel.alertCity.isEmpty { parts.append(viewModel.alertCity) }
+        return parts.isEmpty ? "Tüm ilanlar" : parts.joined(separator: " • ")
     }
 }
 

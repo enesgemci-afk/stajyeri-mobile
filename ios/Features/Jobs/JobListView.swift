@@ -2,21 +2,62 @@
 //  JobListView.swift
 //  Stajyeri
 //
-//  İlanlar sekmesi: liste + filtre sheet'i + boş/yükleme/hata durumları.
-//  İçerik (JobListContent) Ana Sayfa'daki arama sonuçlarında da kullanılır.
+//  İlanlar sekmesi — YER SABİTLİĞİ SÖZLEŞMESİ §1, §4, §5.
+//  Large Title "İlanlar" · "{N} aktif staj ilanı" · TEK arama alanı ·
+//  aktif filtre çipleri (tek dokunuşla temizlenir) · filtre butonu (sağ üst) ·
+//  sıralama (En Yeni / Çok Başvuru) · ListGroup satırları (JobRowView).
+//
+//  İçerik (JobListContent) Ana Sayfa arama sonuçlarında da kullanılır.
 //
 
 import SwiftUI
 
+// MARK: - Sıralama
+
+enum JobSortMode: String, CaseIterable, Identifiable {
+    case newest = "En Yeni"
+    case mostApplied = "Çok Başvuru"
+
+    var id: String { rawValue }
+
+    /// Sıralamayı uygular.
+    /// Not: Başvuru sayısı şemada tutulmadığı için "Çok Başvuru", ilgi gören
+    /// (kontenjanı yüksek) ve güncel ilanları öne alan yaklaşık bir sıralamadır.
+    func sort(_ jobs: [JobPost]) -> [JobPost] {
+        switch self {
+        case .newest:
+            return jobs.sorted {
+                ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast)
+            }
+        case .mostApplied:
+            return jobs.sorted {
+                let left = ($0.quota ?? 0, $0.createdAt ?? .distantPast)
+                let right = ($1.quota ?? 0, $1.createdAt ?? .distantPast)
+                if left.0 != right.0 { return left.0 > right.0 }
+                return left.1 > right.1
+            }
+        }
+    }
+}
+
+// MARK: - Ekran
+
 struct JobListView: View {
 
     @StateObject private var viewModel = JobListViewModel()
+    @EnvironmentObject private var router: AppRouter
 
     var body: some View {
         NavigationStack {
             JobListContent(viewModel: viewModel)
                 .navigationTitle("İlanlar")
+                .navigationBarTitleDisplayMode(.large)
                 .jobDetailDestination()
+        }
+        .onChange(of: router.jobsQuery) { request in
+            // Ana Sayfa araması → İlanlar sekmesi (arama odaklı).
+            guard let request else { return }
+            viewModel.filter.searchText = request.query
         }
     }
 }
@@ -26,77 +67,145 @@ struct JobListView: View {
 struct JobListContent: View {
 
     @ObservedObject var viewModel: JobListViewModel
+    @EnvironmentObject private var session: SessionManager
+
+    @State private var sortMode: JobSortMode = .newest
+    @State private var applyJob: JobPost?
+    @State private var showLoginAlert = false
 
     var body: some View {
         VStack(spacing: 0) {
-            searchBar
+            header
             content
         }
         .background(AppColor.bg.ignoresSafeArea())
         .sheet(isPresented: $viewModel.showFilterSheet) {
             JobFilterView(filter: $viewModel.filter, jobs: viewModel.allJobs)
         }
+        .sheet(item: $applyJob) { job in
+            ApplyView(job: job)
+        }
+        .alert("Giriş Gerekli", isPresented: $showLoginAlert) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("Hızlı başvuru yapabilmek için hesabınla giriş yapmalısın.")
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                filterButton
+            }
+        }
         .task {
             await viewModel.loadIfNeeded()
         }
     }
 
-    // MARK: - Arama + filtre çubuğu
+    // MARK: - Üst alan: sayaç, arama, filtre çipleri, sıralama
 
-    private var searchBar: some View {
-        VStack(spacing: AppSpacing.md) {
-            HStack(spacing: AppSpacing.md) {
-                SearchField(placeholder: "İlan, meslek veya şehir ara...",
-                            text: Binding(
-                                get: { viewModel.filter.searchText },
-                                set: { viewModel.filter.searchText = $0 }
-                            ))
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text("\(sortedJobs.count) aktif staj ilanı")
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
 
-                Button {
-                    viewModel.showFilterSheet = true
-                } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(AppColor.primary)
-                            .frame(width: 48, height: 48)
-                            .background(AppColor.primarySoft)
-                            .cornerRadius(AppRadius.md)
+            SearchField(placeholder: "İlan, meslek veya şehir ara...",
+                        text: Binding(
+                            get: { viewModel.filter.searchText },
+                            set: { viewModel.filter.searchText = $0 }
+                        ))
 
-                        if viewModel.filter.activeFilterCount > 0 {
-                            Text("\(viewModel.filter.activeFilterCount)")
-                                .fontBadge()
-                                .foregroundColor(.white)
-                                .frame(minWidth: 18, minHeight: 18)
-                                .background(AppColor.accent)
-                                .clipShape(Circle())
-                                .offset(x: 6, y: -4)
-                        }
-                    }
-                }
-                .accessibilityLabel("Filtrele")
-            }
+            filterChips
 
-            if case .loaded = viewModel.loadState {
-                HStack {
-                    Text("\(viewModel.filteredJobs.count) ilan listeleniyor")
-                        .fontMeta()
-                        .foregroundColor(AppColor.textSoft)
-                    Spacer()
-                    if viewModel.filter.hasActiveFilters {
-                        Button("Filtreleri Temizle") {
-                            viewModel.clearFilters()
-                        }
-                        .fontMeta()
-                        .foregroundColor(AppColor.primary)
-                        .frame(minHeight: 44)
-                    }
+            Picker("Sırala", selection: $sortMode) {
+                ForEach(JobSortMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
                 }
             }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Sıralama")
         }
         .padding(.horizontal, AppSpacing.screen)
         .padding(.top, AppSpacing.sm)
         .padding(.bottom, AppSpacing.md)
+    }
+
+    /// Aktif filtreler HER ZAMAN görünür; tek dokunuşla temizlenir (§5).
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppSpacing.xs) {
+                ChipView(title: "Tümü",
+                         isSelected: !viewModel.filter.hasActiveFilters) {
+                    viewModel.clearFilters()
+                }
+
+                ForEach(activeChips) { chip in
+                    ChipView(title: "\(chip.title) ✕", isSelected: true) {
+                        clear(chip.key)
+                    }
+                }
+            }
+            .padding(.vertical, AppSpacing.xxs)
+        }
+    }
+
+    private var activeChips: [ActiveFilterChip] {
+        var chips: [ActiveFilterChip] = []
+
+        for field in viewModel.filter.selectedFields.sorted() {
+            chips.append(ActiveFilterChip(id: "field-\(field)", title: field, key: .field(field)))
+        }
+        if let program = viewModel.filter.programType {
+            let label = AppConstants.programType(for: program)?.shortLabel ?? program
+            chips.append(ActiveFilterChip(id: "program", title: label, key: .program))
+        }
+        if let city = viewModel.filter.city {
+            chips.append(ActiveFilterChip(id: "city", title: city, key: .city))
+        }
+        if let district = viewModel.filter.district {
+            chips.append(ActiveFilterChip(id: "district", title: district, key: .district))
+        }
+        return chips
+    }
+
+    private func clear(_ key: ActiveFilterChip.ClearKey) {
+        switch key {
+        case .field(let field):
+            viewModel.filter.selectedFields.remove(field)
+        case .program:
+            viewModel.filter.programType = nil
+        case .city:
+            viewModel.selectCity(nil)
+        case .district:
+            viewModel.filter.district = nil
+        }
+    }
+
+    // MARK: - Filtre butonu (sağ üst)
+
+    private var filterButton: some View {
+        Button {
+            viewModel.showFilterSheet = true
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(AppColor.primary)
+                    .frame(minWidth: 44, minHeight: 44)
+
+                if viewModel.filter.activeFilterCount > 0 {
+                    Text("\(viewModel.filter.activeFilterCount)")
+                        .fontTag()
+                        .foregroundColor(.white)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(AppColor.accent)
+                        .clipShape(Circle())
+                        .offset(x: 8, y: -2)
+                }
+            }
+        }
+        .accessibilityLabel(viewModel.filter.activeFilterCount > 0
+                            ? "Filtrele, \(viewModel.filter.activeFilterCount) etkin filtre"
+                            : "Filtrele")
     }
 
     // MARK: - İçerik (loading / empty / error)
@@ -137,57 +246,82 @@ struct JobListContent: View {
         }
     }
 
+    private var sortedJobs: [JobPost] {
+        sortMode.sort(viewModel.filteredJobs)
+    }
+
     private var jobList: some View {
         ScrollView {
-            LazyVStack(spacing: AppSpacing.md) {
-                ForEach(viewModel.filteredJobs) { job in
-                    NavigationLink(value: job) {
-                        JobCardView(job: job)
+            ListGroup {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(sortedJobs.enumerated()), id: \.element.id) { index, job in
+                        JobRowView(job: job,
+                                   socialProof: JobRowView.socialProof(at: index)) {
+                            if session.userId == nil {
+                                showLoginAlert = true
+                            } else {
+                                applyJob = job
+                            }
+                        }
+                        if index < sortedJobs.count - 1 {
+                            ListDivider()
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, AppSpacing.screen)
-            .padding(.bottom, AppSpacing.xxxl)
+            .padding(.bottom, AppSpacing.bottomBar)
         }
         .refreshable {
             await viewModel.load()
         }
     }
 
-    /// Skeleton — #E2E8F0 bloklar, 12 radius, hafif shimmer.
+    /// Skeleton — ListGroup satırları, hafif shimmer.
     private var skeletonList: some View {
         ScrollView {
-            LazyVStack(spacing: AppSpacing.md) {
-                ForEach(0..<6, id: \.self) { _ in
-                    VStack(alignment: .leading, spacing: AppSpacing.md) {
-                        HStack(spacing: AppSpacing.md) {
-                            SkeletonBlock(height: 44, cornerRadius: AppRadius.md)
-                                .frame(width: 44)
-                            VStack(alignment: .leading, spacing: 8) {
-                                SkeletonBlock(height: 14)
-                                SkeletonBlock(height: 10)
-                                    .frame(width: 120)
+            ListGroup {
+                VStack(spacing: 0) {
+                    ForEach(0..<4, id: \.self) { index in
+                        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                            HStack(spacing: AppSpacing.sm) {
+                                SkeletonBlock(height: 44, cornerRadius: AppRadius.md)
+                                    .frame(width: 44)
+                                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                                    SkeletonBlock(height: 14)
+                                    SkeletonBlock(height: 10)
+                                        .frame(width: 140)
+                                }
                             }
+                            SkeletonBlock(height: 12)
+                                .frame(width: 180)
                         }
-                        SkeletonBlock(height: 12)
-                        SkeletonBlock(height: 12)
-                            .frame(width: 180)
+                        .padding(AppSpacing.md)
+
+                        if index < 3 {
+                            ListDivider()
+                        }
                     }
-                    .padding(AppSpacing.lg)
-                    .background(AppColor.surface)
-                    .cornerRadius(AppRadius.lg)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
-                            .stroke(AppColor.border, lineWidth: 1)
-                    )
                 }
             }
-            .padding(.horizontal, AppSpacing.screen)
-            .padding(.bottom, AppSpacing.xxxl)
+            .padding(.bottom, AppSpacing.bottomBar)
         }
         .disabled(true)
         .accessibilityLabel("İlanlar yükleniyor")
+    }
+}
+
+// MARK: - Aktif filtre çipi
+
+private struct ActiveFilterChip: Identifiable {
+    let id: String
+    let title: String
+    let key: ClearKey
+
+    enum ClearKey {
+        case field(String)
+        case program
+        case city
+        case district
     }
 }
 
@@ -195,5 +329,6 @@ struct JobListView_Previews: PreviewProvider {
     static var previews: some View {
         JobListView()
             .environmentObject(SessionManager.shared)
+            .environmentObject(AppRouter())
     }
 }

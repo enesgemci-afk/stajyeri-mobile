@@ -2,8 +2,12 @@
 //  ApplicationsView.swift
 //  Stajyeri
 //
-//  Başvurularım — durum rozetleri (API_CONTRACT.md §2):
-//  pending → "İncelemede" (amber), approved → "Olumlu" (emerald),
+//  Başvurular sekmesi — YER SABİTLİĞİ SÖZLEŞMESİ §1:
+//  Favoriler ayrı sekme DEĞİLDİR; bu ekranın içinde bölümdür.
+//  İki sekme: Başvurularım · Favorilerim.
+//
+//  Durum rozetleri (API_CONTRACT.md §2):
+//  pending → "İncelemede" (amber), approved → "Olumlu" (yeşil),
 //  rejected → "Olumsuz" (kırmızı). "fulfilled" YOKTUR.
 //  Onaylı başvurulardan Staj Defteri'ne erişilir.
 //
@@ -13,23 +17,54 @@ import SwiftUI
 struct ApplicationsView: View {
 
     @StateObject private var viewModel = ApplicationsViewModel()
+    @State private var section: Section = .applications
+
+    enum Section: String, CaseIterable, Identifiable {
+        case applications = "Başvurularım"
+        case favorites = "Favorilerim"
+
+        var id: String { rawValue }
+    }
 
     var body: some View {
         NavigationStack {
-            content
-                .background(AppColor.bg.ignoresSafeArea())
-                .navigationTitle("Başvurularım")
-                .jobDetailDestination()
-                .task {
-                    await viewModel.loadIfNeeded()
+            VStack(spacing: 0) {
+                sectionPicker
+
+                switch section {
+                case .applications:
+                    applicationsContent
+                case .favorites:
+                    FavoritesContentView()
                 }
+            }
+            .background(AppColor.bg.ignoresSafeArea())
+            .navigationTitle(section.rawValue)
+            .jobDetailDestination()
+            .task {
+                await viewModel.loadIfNeeded()
+            }
         }
+    }
+
+    // MARK: - Bölüm seçici (Başvurularım / Favorilerim)
+
+    private var sectionPicker: some View {
+        Picker("Bölüm", selection: $section) {
+            ForEach(Section.allCases) { section in
+                Text(section.rawValue).tag(section)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, AppSpacing.screen)
+        .padding(.vertical, AppSpacing.sm)
+        .accessibilityLabel("Başvurularım ve Favorilerim")
     }
 
     // MARK: - İçerik (loading / empty / error)
 
     @ViewBuilder
-    private var content: some View {
+    private var applicationsContent: some View {
         switch viewModel.loadState {
         case .idle, .loading:
             ScrollView {
@@ -67,7 +102,7 @@ struct ApplicationsView: View {
                         }
                     }
                     .padding(AppSpacing.screen)
-                    .padding(.bottom, AppSpacing.xxxl)
+                    .padding(.bottom, AppSpacing.bottomBar)
                 }
                 .refreshable {
                     await viewModel.load()
@@ -85,14 +120,13 @@ struct ApplicationsView: View {
             VStack(alignment: .leading, spacing: AppSpacing.md) {
                 HStack(alignment: .top, spacing: AppSpacing.md) {
                     CompanyLogoView(logoUrl: job?.companyDetails?.logoUrl,
-                                    logoColor: job?.companyDetails?.logoColor,
-                                    initial: job?.companyDetails?.initial ?? "S",
+                                    name: job?.companyName,
                                     size: 44)
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: AppSpacing.xxs) {
                         Text(job?.title ?? "İlan")
                             .fontCardTitle()
-                            .foregroundColor(AppColor.navy)
+                            .foregroundColor(AppColor.textStrong)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
 
@@ -105,15 +139,14 @@ struct ApplicationsView: View {
                 }
 
                 HStack(spacing: AppSpacing.sm) {
-                    BadgeView(text: application.statusText,
-                              style: statusStyle(application.status),
-                              systemImage: statusIcon(application.status))
+                    StatusBadge(text: application.statusText,
+                                color: statusColor(application.status))
 
                     if application.guardianStatus == "pending" {
-                        BadgeView(text: "Veli onayı bekleniyor", style: .warning, systemImage: "person.2")
+                        StatusBadge(text: "Veli onayı bekleniyor", color: AppColor.amber)
                     }
                     if application.isResponded {
-                        BadgeView(text: "İşveren yanıt verdi", style: .success, systemImage: "checkmark.bubble")
+                        StatusBadge(text: "İşveren yanıt verdi", color: AppColor.success)
                     }
                 }
 
@@ -152,7 +185,7 @@ struct ApplicationsView: View {
     }
 
     private func actionLabel(icon: String, text: String, highlighted: Bool = false) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: AppSpacing.xs) {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .semibold))
             Text(text)
@@ -169,21 +202,13 @@ struct ApplicationsView: View {
         .cornerRadius(AppRadius.md)
     }
 
-    // MARK: - Durum stilleri (web → lib/appStatus.ts)
+    // MARK: - Durum renkleri (web → lib/appStatus.ts)
 
-    private func statusStyle(_ status: String?) -> BadgeView.Style {
+    private func statusColor(_ status: String?) -> Color {
         switch status {
-        case "approved": return .success
-        case "rejected": return .danger
-        default: return .warning
-        }
-    }
-
-    private func statusIcon(_ status: String?) -> String {
-        switch status {
-        case "approved": return "checkmark.circle"
-        case "rejected": return "xmark.circle"
-        default: return "clock"
+        case "approved": return AppColor.success
+        case "rejected": return AppColor.danger
+        default: return AppColor.amber
         }
     }
 }

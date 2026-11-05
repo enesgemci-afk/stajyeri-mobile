@@ -70,6 +70,18 @@ final class FavoriteService {
         return alerts.first
     }
 
+    /// Oturumdaki öğrencinin iş uyarısını kaydeder (JobAlertToggle çağırır).
+    /// student_id = SessionManager.shared.studentProfileId.
+    /// 23505 (duplicate) gelirse PATCH /rest/v1/job_alerts?student_id=eq.<id> ile güncellenir.
+    @MainActor
+    @discardableResult
+    func saveAlert(fieldName: String?, city: String?) async throws -> JobAlert? {
+        guard let studentId = SessionManager.shared.studentProfileId else {
+            throw AppError.notLoggedIn
+        }
+        return try await saveAlert(studentId: studentId, fieldName: fieldName, city: city)
+    }
+
     /// Uyarıyı kaydeder (PK = student_id → upsert mantığı).
     /// 1) POST (insert) dener; 23505 gelirse 2) PATCH ile günceller.
     /// Alan ve şehir boşsa kayıt silinir (uyarı kapatılır).
