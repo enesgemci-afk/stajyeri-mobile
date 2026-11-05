@@ -283,6 +283,26 @@ struct CompanyLogoView: View {
     var size: CGFloat = 42
     var cornerRadius: CGFloat = 11
 
+    /// Yeni imza: `CompanyLogoView(logoUrl:name:size:cornerRadius:)`
+    init(logoUrl: String?, name: String?, size: CGFloat = 42, cornerRadius: CGFloat = 11) {
+        self.logoUrl = logoUrl
+        self.name = name
+        self.size = size
+        self.cornerRadius = cornerRadius
+    }
+
+    /// Eski imza (geriye uyumluluk):
+    /// `CompanyLogoView(logoUrl:logoColor:initial:size:)`
+    /// Not: `logoColor` bilinçli olarak yok sayılır — CompanyLogoView,
+    /// adına göre tutarlı bir renk üretir. Böylece koyu/açık modda
+    /// okunabilirlik korunur.
+    init(logoUrl: String?, logoColor: String?, initial: String?, size: CGFloat = 42) {
+        self.init(logoUrl: logoUrl,
+                  name: initial,
+                  size: size,
+                  cornerRadius: max(8, size * 0.26))
+    }
+
     var body: some View {
         let initials = Self.initials(from: name)
         let bg = Self.background(for: name)
@@ -312,18 +332,6 @@ struct CompanyLogoView: View {
                 .font(AppFont.font(size: size * 0.38, weight: .bold))
                 .foregroundColor(.white)
         }
-    }
-
-    /// Eski imza desteği (geriye uyumluluk):
-    /// `CompanyLogoView(logoUrl:logoColor:initial:size:)`
-    init(logoUrl: String?, logoColor: String?, initial: String?, size: CGFloat = 42) {
-        self.init(logoUrl: logoUrl,
-                  name: initial,
-                  size: size,
-                  cornerRadius: size * 0.26)
-        // Not: logoColor bilinçli olarak yok sayılır — CompanyLogoView,
-        // adına göre tutarlı bir renk üretir. Böylece koyu/açık modda
-        // okunabilirlik korunur.
     }
 
     static func initials(from name: String?) -> String {
