@@ -306,7 +306,7 @@ struct BarPrimaryButton: View {
 
 /// Uzun içeriği gizler; "Göster" ile açar.
 /// 3-4 aksiyon kuralını korumak için kullanılır.
-struct CollapsibleSection: View {
+struct CollapsibleSection<Content: View>: View {
     let title: String
     var systemImage: String = "text.alignleft"
     @ViewBuilder var content: Content

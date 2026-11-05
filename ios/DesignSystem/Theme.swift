@@ -16,9 +16,21 @@ import UIKit
 
 // MARK: - Karanlık mod desteği
 
+private extension UIColor {
+    /// Hex'ten UIColor üretir (SwiftUI Color dönüşümü gerektirmez — iOS 16 uyumlu).
+    convenience init(hex: UInt32, alpha: CGFloat = 1.0) {
+        self.init(
+            red:   CGFloat((hex >> 16) & 0xFF) / 255.0,
+            green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+            blue:  CGFloat(hex & 0xFF) / 255.0,
+            alpha: alpha
+        )
+    }
+}
+
 extension Color {
     /// Açık/koyu görünüme göre değişen renk üretir.
-    /// Kullanım: Color(light: .white, dark: Color(hex: 0x1C1C1E))
+    /// Kullanım: Color(light: UIColor(hex: 0xFFFFFF), dark: UIColor(hex: 0x1C1C1E))
     init(light: UIColor, dark: UIColor) {
         self.init(UIColor { trait in
             trait.userInterfaceStyle == .dark ? dark : light
@@ -37,9 +49,11 @@ extension Color {
     }
 
     /// Hex + alpha, açık ve koyu görünüm için ayrı ayrı.
+    /// NOT: iOS 16 uyumluluğu için UIColor(Color) KULLANILMAZ.
     init(lightHex: UInt32, darkHex: UInt32, alpha: Double = 1.0) {
-        self.init(light: UIColor(Color(hex: lightHex, alpha: alpha)),
-                  dark: UIColor(Color(hex: darkHex, alpha: alpha)))
+        let a = CGFloat(alpha)
+        self.init(light: UIColor(hex: lightHex, alpha: a),
+                  dark: UIColor(hex: darkHex, alpha: a))
     }
 }
 
