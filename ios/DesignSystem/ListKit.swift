@@ -398,11 +398,11 @@ struct TrustBadge: View {
             Text(text)
                 .font(.system(size: 11.5, weight: .bold))
         }
-        .foregroundColor(Color(hex: 0x1E7B36))
+        .foregroundColor(AppColor.success)
         .padding(.horizontal, 11)
         .padding(.vertical, 5)
         .background(
-            Capsule().fill(Color(hex: 0x34C759, alpha: 0.14))
+            Capsule().fill(AppColor.success.opacity(0.16))
         )
     }
 }

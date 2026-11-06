@@ -2,10 +2,15 @@
 //  WageCalculatorView.swift
 //  Stajyeri
 //
-//  Staj Ücretleri Hesaplayıcı — 3308 sayılı Kanun:
+//  Staj Ücreti Hesapla — 3308 sayılı Kanun:
 //  çırak/aday çırak net asgari ücretin en az %30'u,
 //  kalfalık yeterliliği kazanmış öğrenci en az %50'si.
 //  Girdi: eğitim seviyesi + il. Değerler yaklaşıktır.
+//
+//  Tasarım sözleşmesi:
+//    • Teal = eylem/vurgu, turuncu = oran/dikkat.
+//    • Kutu/çizgi yerine ListGroup + boşluk.
+//    • Hesap detayı CollapsibleSection ile gizlenir (3-4 aksiyon kuralı).
 //
 
 import SwiftUI
@@ -29,6 +34,10 @@ struct WageCalculatorView: View {
         monthlyWage / 30
     }
 
+    private var yearlyWage: Double {
+        monthlyWage * 12
+    }
+
     private var ratePercentText: String {
         "\(Int(rate * 100))%"
     }
@@ -36,68 +45,62 @@ struct WageCalculatorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-                introCard
-                formCard
+                introSection
+                inputsSection
                 if !educationLevel.isEmpty {
                     resultCard
                 }
+                howSection
                 legalNote
             }
-            .padding(AppSpacing.screen)
+            .padding(.top, AppSpacing.lg)
             .padding(.bottom, AppSpacing.xxxl)
         }
         .background(AppColor.bg.ignoresSafeArea())
-        .navigationTitle("Staj Ücretleri")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Staj Ücreti Hesapla")
+        .navigationBarTitleDisplayMode(.large)
     }
 
-    // MARK: - Giriş
+    // MARK: - Kısa açıklama
 
-    private var introCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                HStack(spacing: AppSpacing.sm) {
-                    Image(systemName: "wallet.pass")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(AppColor.accent)
-                    Text("Ne kadar ücret alırım?")
-                        .fontSectionTitle()
-                        .foregroundColor(AppColor.navy)
-                }
+    private var introSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text("3308 sayılı Kanun'a göre ne kadar alacağını gör.")
+                .fontBody()
+                .foregroundColor(AppColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
 
-                Text("3308 sayılı Mesleki Eğitim Kanunu'na göre çırak ve öğrencilere ödenecek ücret, net asgari ücret üzerinden hesaplanır. Aşağıdan eğitim seviyeni ve ilini seçerek yaklaşık tutarı görebilirsin.")
-                    .fontBody()
-                    .foregroundColor(AppColor.textSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("Çırak %30 · Kalfa %50 — net asgari ücret üzerinden.")
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Girdiler
+
+    private var inputsSection: some View {
+        ListGroup(header: "Girdiler",
+                  footer: "Çırak ve aday çıraklara net asgari ücretin en az %30'u; kalfalık yeterliliği kazanmış öğrencilere en az %50'si ödenir.") {
+            AppPickerField(label: "Eğitim Seviyesi",
+                           options: AppConstants.educationLevels,
+                           selection: $educationLevel,
+                           placeholder: "Seviyenizi seçin")
+                .padding(AppSpacing.md)
+
+            ListDivider()
+
+            AppPickerField(label: "İl",
+                           options: AppConstants.turkeyCities,
+                           selection: $city,
+                           placeholder: "İlinizi seçin")
+                .padding(AppSpacing.md)
         }
     }
 
-    // MARK: - Form
-
-    private var formCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                AppPickerField(label: "Eğitim Seviyesi",
-                               options: AppConstants.educationLevels,
-                               selection: $educationLevel,
-                               placeholder: "Seviyenizi seçin")
-
-                AppPickerField(label: "İl",
-                               options: AppConstants.turkeyCities,
-                               selection: $city,
-                               placeholder: "İlinizi seçin")
-
-                if educationLevel.isEmpty {
-                    Text("Hesaplama için eğitim seviyesi seçmelisiniz.")
-                        .fontMeta()
-                        .foregroundColor(AppColor.textFaint)
-                }
-            }
-        }
-    }
-
-    // MARK: - Sonuç
+    // MARK: - Sonuç kartı
 
     private var resultCard: some View {
         CardView(padding: AppSpacing.xl) {
@@ -105,7 +108,7 @@ struct WageCalculatorView: View {
                 HStack {
                     Text("Yaklaşık Aylık Ücret (net)")
                         .fontCardTitle()
-                        .foregroundColor(AppColor.navy)
+                        .foregroundColor(AppColor.textStrong)
                     Spacer()
                     BadgeView(text: ratePercentText, style: .accent, systemImage: "percent")
                 }
@@ -115,19 +118,21 @@ struct WageCalculatorView: View {
                     .foregroundColor(AppColor.primary)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-
-                Divider()
+                    .accessibilityLabel("Yaklaşık aylık net ücret: \(currency(monthlyWage))")
 
                 VStack(spacing: AppSpacing.sm) {
+                    InfoRow(label: "Aylık (yaklaşık)",
+                            value: currency(monthlyWage),
+                            icon: "banknote")
+                    InfoRow(label: "Yıllık (yaklaşık)",
+                            value: currency(yearlyWage),
+                            icon: "calendar")
                     InfoRow(label: "Günlük (yaklaşık)",
                             value: currency(dailyWage),
-                            icon: "calendar")
+                            icon: "sun.min")
                     InfoRow(label: "Yasal oran",
                             value: rateDescription,
                             icon: "doc.text")
-                    InfoRow(label: "Asgari ücret (net)",
-                            value: currency(AppConstants.netMinimumWageMonthly),
-                            icon: "banknote")
                     if !city.isEmpty {
                         InfoRow(label: "İl",
                                 value: city,
@@ -142,6 +147,7 @@ struct WageCalculatorView: View {
                 )
             }
         }
+        .padding(.horizontal, AppSpacing.md)
     }
 
     private var rateDescription: String {
@@ -152,6 +158,33 @@ struct WageCalculatorView: View {
             return "Stajyer — %30 (yaklaşık referans)"
         }
         return "Çırak / Stajyer — %30 (3308 s. Kanun)"
+    }
+
+    // MARK: - Nasıl hesaplandı?
+
+    private var howSection: some View {
+        CollapsibleSection(title: "Nasıl hesaplandı?",
+                           systemImage: "function") {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                Text("3308 sayılı Mesleki Eğitim Kanunu'na göre stajyerlere ödenecek ücret, net asgari ücret üzerinden hesaplanır:")
+                    .fontBody()
+                    .foregroundColor(AppColor.textStrong)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                InfoRow(label: "Çırak / aday çırak",
+                        value: "Net asgari ücretin en az %30'u",
+                        icon: "person")
+                InfoRow(label: "Kalfa",
+                        value: "Net asgari ücretin en az %50'si",
+                        icon: "checkmark.seal.fill")
+
+                Text("Hesaplama, 2026 net asgari ücreti (\(currency(AppConstants.netMinimumWageMonthly))) baz alınarak yapılmıştır. İl seçimi bilgilendirme amaçlıdır; asgari ücret Türkiye genelinde aynıdır.")
+                    .fontMeta()
+                    .foregroundColor(AppColor.textSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, AppSpacing.xxs)
+        }
     }
 
     // MARK: - Yasal not
@@ -166,6 +199,8 @@ struct WageCalculatorView: View {
                 .foregroundColor(AppColor.textFaint)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Para biçimi

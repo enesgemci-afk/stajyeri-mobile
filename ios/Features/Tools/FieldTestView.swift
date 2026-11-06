@@ -6,6 +6,11 @@
 //  üniversite programları için öneri. Alan listeleri constants.json'daki
 //  mesemFields / universityFields ile birebir uyumludur.
 //
+//  Tasarım sözleşmesi:
+//    • Seçenekler ListGroup içinde; seçili satır teal dolgu + check.
+//    • Sonuç: önerilen alanlar ListGroup satırları + teal eylem butonu.
+//    • Teal = seçili/eylem, yeşil = öneri/onay, gri = pasif.
+//
 
 import SwiftUI
 
@@ -165,7 +170,11 @@ struct FieldTestView: View {
 
     @State private var currentIndex = 0
     @State private var scores: [Int] = Array(repeating: 0, count: fieldGroups.count)
+    @State private var selectedOptions: [Int: String] = [:]
     @State private var isFinished = false
+
+    @State private var showJobResults = false
+    @State private var resultsQuery = ""
 
     var body: some View {
         ScrollView {
@@ -176,12 +185,15 @@ struct FieldTestView: View {
                     questionView
                 }
             }
-            .padding(AppSpacing.screen)
+            .padding(.top, AppSpacing.lg)
             .padding(.bottom, AppSpacing.xxxl)
         }
         .background(AppColor.bg.ignoresSafeArea())
         .navigationTitle("Alan Seçim Testi")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showJobResults) {
+            JobSearchResultView(initialQuery: resultsQuery)
+        }
     }
 
     // MARK: - Soru görünümü
@@ -205,7 +217,7 @@ struct FieldTestView: View {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(AppColor.border)
+                            .fill(AppColor.fill)
                             .frame(height: 8)
                         Capsule()
                             .fill(AppColor.primary)
@@ -216,41 +228,25 @@ struct FieldTestView: View {
                 .frame(height: 8)
                 .accessibilityLabel("İlerleme: \(currentIndex + 1) / \(testQuestions.count)")
             }
+            .padding(.horizontal, AppSpacing.md)
 
             // Soru
             Text(question.text)
                 .fontScreenTitle()
                 .foregroundColor(AppColor.navy)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AppSpacing.md)
 
             // Seçenekler
-            VStack(spacing: AppSpacing.md) {
+            ListGroup(header: "Seçenekler") {
                 ForEach(question.options) { option in
-                    Button {
-                        select(option)
-                    } label: {
-                        HStack(spacing: AppSpacing.md) {
-                            Image(systemName: "circle")
-                                .font(.system(size: 18, weight: .regular))
-                                .foregroundColor(AppColor.textFaint)
-                            Text(option.text)
-                                .fontBody()
-                                .foregroundColor(AppColor.textStrong)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(AppSpacing.lg)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(AppColor.surface)
-                        .cornerRadius(AppRadius.lg)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
-                                .stroke(AppColor.border, lineWidth: 1)
-                        )
+                    OptionRow(text: option.text,
+                              isSelected: selectedOptions[question.id] == option.id) {
+                        select(option, for: question.id)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(option.text)
+                    if option.id != question.options.last?.id {
+                        ListDivider()
+                    }
                 }
             }
 
@@ -260,6 +256,7 @@ struct FieldTestView: View {
                         currentIndex -= 1
                     }
                 }
+                .padding(.horizontal, AppSpacing.md)
             }
         }
     }
@@ -268,7 +265,9 @@ struct FieldTestView: View {
         Double(currentIndex) / Double(testQuestions.count)
     }
 
-    private func select(_ option: TestOption) {
+    private func select(_ option: TestOption, for questionId: Int) {
+        selectedOptions[questionId] = option.id
+
         scores[option.primary] += 2
         if let secondary = option.secondary {
             scores[secondary] += 1
@@ -291,133 +290,150 @@ struct FieldTestView: View {
             .sorted { $0.score > $1.score }
     }
 
-    private var resultView: some View {
-        let top = rankedGroups
-        let first = top[0].group
-        let second = top.count > 1 ? top[1].group : nil
-        let recommendedMesem = Array(first.mesem.prefix(3))
-        let recommendedUniv = Array(first.univ.prefix(2))
+    private var firstGroup: FieldGroup {
+        rankedGroups[0].group
+    }
 
-        return VStack(alignment: .leading, spacing: AppSpacing.xxl) {
+    private var secondGroup: FieldGroup? {
+        rankedGroups.count > 1 ? rankedGroups[1].group : nil
+    }
+
+    private var recommendedMesem: [String] {
+        Array(firstGroup.mesem.prefix(3))
+    }
+
+    private var recommendedUniv: [String] {
+        Array(firstGroup.univ.prefix(2))
+    }
+
+    private var resultView: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xxl) {
+            // Hero
             VStack(alignment: .leading, spacing: AppSpacing.md) {
                 ZStack {
                     Circle()
                         .fill(AppColor.primarySoft)
                         .frame(width: 84, height: 84)
-                    Image(systemName: first.icon)
+                    Image(systemName: firstGroup.icon)
                         .font(.system(size: 32, weight: .regular))
                         .foregroundColor(AppColor.primary)
                 }
+                .accessibilityHidden(true)
 
                 Text("Sana en uygun alan:")
                     .fontBody()
                     .foregroundColor(AppColor.textSoft)
 
-                Text(first.name)
+                Text(firstGroup.name)
                     .fontScreenTitle()
                     .foregroundColor(AppColor.navy)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text("Cevaplarına göre bu alana en yakınsın. Aşağıdaki meslek alanlarına ve üniversite programlarına göz atabilirsin.")
                     .fontBody()
-                    .foregroundColor(AppColor.textSoft)
+                    .foregroundColor(AppColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.horizontal, AppSpacing.md)
 
             // Önerilen MESEM alanları
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                SectionHeader(title: "Önerilen Meslek Alanları (MESEM)")
-                FlowFieldChips(fields: recommendedMesem)
+            ListGroup(header: "Önerilen meslek alanları (MESEM)") {
+                ForEach(recommendedMesem, id: \.self) { field in
+                    ListRow(icon: "checkmark.circle.fill",
+                            iconColor: AppColor.success,
+                            iconBackground: AppColor.success.opacity(0.12),
+                            title: field,
+                            showsChevron: false)
+                    if field != recommendedMesem.last {
+                        ListDivider()
+                    }
+                }
             }
 
-            // Önerilen üniversite alanları
+            // Önerilen üniversite programları
             if !recommendedUniv.isEmpty {
-                VStack(alignment: .leading, spacing: AppSpacing.md) {
-                    SectionHeader(title: "Önerilen Üniversite Programları")
-                    FlowFieldChips(fields: recommendedUniv)
+                ListGroup(header: "Önerilen üniversite programları") {
+                    ForEach(recommendedUniv, id: \.self) { field in
+                        ListRow(icon: "checkmark.circle.fill",
+                                iconColor: AppColor.success,
+                                iconBackground: AppColor.success.opacity(0.12),
+                                title: field,
+                                showsChevron: false)
+                        if field != recommendedUniv.last {
+                            ListDivider()
+                        }
+                    }
                 }
             }
 
             // İkinci grup
-            if let second {
-                CardView(padding: AppSpacing.lg) {
-                    HStack(spacing: AppSpacing.md) {
-                        Image(systemName: second.icon)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(AppColor.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Bir diğer alternatifin:")
-                                .fontMeta()
-                                .foregroundColor(AppColor.textSoft)
-                            Text(second.name)
-                                .fontCardTitle()
-                                .foregroundColor(AppColor.navy)
-                        }
-                        Spacer(minLength: 0)
-                    }
+            if let second = secondGroup {
+                ListGroup(header: "Diğer alternatif") {
+                    ListRow(icon: second.icon,
+                            iconColor: AppColor.accent,
+                            iconBackground: AppColor.accentSoft,
+                            title: second.name,
+                            subtitle: "Bir diğer alternatifin",
+                            showsChevron: false)
                 }
             }
 
             // Aksiyonlar
             VStack(spacing: AppSpacing.md) {
-                NavigationLink {
-                    JobSearchResultView(initialQuery: recommendedMesem.first ?? "")
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "briefcase")
-                        Text("Bu Alandaki İlanları Gör")
-                    }
-                    .fontCardTitle()
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 48)
-                    .background(AppColor.accent)
-                    .foregroundColor(.white)
-                    .cornerRadius(AppRadius.md)
+                BarPrimaryButton(title: "Bu alandaki ilanları gör") {
+                    resultsQuery = recommendedMesem.first ?? ""
+                    showJobResults = true
                 }
-                .buttonStyle(.plain)
-                .accentShadow()
+                .padding(.horizontal, AppSpacing.md)
                 .accessibilityLabel("Bu alandaki ilanları gör")
 
                 SecondaryButton(title: "Testi Tekrarla") {
                     withAnimation {
                         currentIndex = 0
                         scores = Array(repeating: 0, count: fieldGroups.count)
+                        selectedOptions = [:]
                         isFinished = false
                     }
                 }
+                .padding(.horizontal, AppSpacing.md)
             }
         }
     }
 }
 
-// MARK: - Alan chip'leri
+// MARK: - Seçenek satırı
 
-private struct FlowFieldChips: View {
-    let fields: [String]
-
-    private let columns = [
-        GridItem(.adaptive(minimum: 140), spacing: AppSpacing.sm, alignment: .leading)
-    ]
+private struct OptionRow: View {
+    let text: String
+    let isSelected: Bool
+    let action: () -> Void
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: AppSpacing.sm) {
-            ForEach(fields, id: \.self) { field in
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(AppColor.primary)
-                    Text(field)
-                        .fontMeta()
-                        .foregroundColor(AppColor.textStrong)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44, alignment: .leading)
-                .background(AppColor.primarySoft)
-                .cornerRadius(AppRadius.md)
+        Button(action: action) {
+            HStack(spacing: AppSpacing.sm) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(isSelected ? AppColor.primary : AppColor.textFaint)
+                    .accessibilityHidden(true)
+
+                Text(text)
+                    .font(.system(size: 15.5, weight: isSelected ? .semibold : .regular))
+                    .foregroundColor(isSelected ? AppColor.primary : AppColor.textStrong)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: AppSpacing.xs)
             }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
+            .frame(minHeight: 50)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isSelected ? AppColor.primarySoft : Color.clear)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
     }
 }
 

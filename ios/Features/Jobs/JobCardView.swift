@@ -2,7 +2,8 @@
 //  JobCardView.swift
 //  Stajyeri
 //
-//  İlan kartı — Ana Sayfa, İlanlar ve Favoriler'de ortak kullanılır.
+//  Yatay kaydırmalı "benzer ilanlar" kartı (İlan Detayı ekranı).
+//  Tasarım dili: kartsız, boşlukla ayrım; teal = eylem, yeşil = güven.
 //
 
 import SwiftUI
@@ -10,107 +11,94 @@ import SwiftUI
 struct JobCardView: View {
 
     let job: JobPost
-    /// Favori butonu gösterilsin mi?
-    var showsFavorite: Bool = false
-    var isFavorite: Bool = false
-    var onFavoriteToggle: (() -> Void)? = nil
 
     var body: some View {
-        CardView(padding: AppSpacing.lg) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                header
-                badges
-                footer
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    // MARK: - Üst satır
-
-    private var header: some View {
-        HStack(alignment: .top, spacing: AppSpacing.md) {
-            CompanyLogoView(logoUrl: job.companyDetails?.logoUrl,
-                            logoColor: job.companyDetails?.logoColor,
-                            initial: job.companyDetails?.initial ?? "S",
-                            size: 44)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(job.title)
-                    .fontCardTitle()
-                    .foregroundColor(AppColor.navy)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(job.companyName ?? "İşletme")
-                    .fontMeta()
-                    .foregroundColor(AppColor.textSoft)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 0)
-
-            if showsFavorite {
-                Button {
-                    onFavoriteToggle?()
-                } label: {
-                    Image(systemName: isFavorite ? "heart.fill" : "heart")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(isFavorite ? AppColor.accent : AppColor.textFaint)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isFavorite ? "Favorilerden çıkar" : "Favorilere ekle")
-            }
-        }
-    }
-
-    // MARK: - Rozetler
-
-    private var badges: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            // Üst: logo + başlık + işletme
             HStack(spacing: AppSpacing.sm) {
-                BadgeView(text: job.fieldDisplay, style: .primary, systemImage: "graduationcap")
-                if job.companyDetails?.hasMasterTrainer == true {
-                    BadgeView(text: "Usta Öğretici", style: .success, systemImage: "checkmark.seal")
+                CompanyLogoView(
+                    logoUrl: job.companyDetails?.logoUrl,
+                    name: job.companyName,
+                    size: 40,
+                    cornerRadius: 11
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(job.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(AppColor.textStrong)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    Text(job.companyName ?? "Onaylı işletme")
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundColor(AppColor.textSoft)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+            }
+
+            // Meta: konum + program
+            HStack(spacing: 5) {
+                if let city = job.city, !city.isEmpty {
+                    HStack(spacing: 3) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(city)
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    .foregroundColor(AppColor.textSoft)
+                }
+
+                if let program = job.programType, !program.isEmpty {
+                    Text(job.programShortLabel)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(AppColor.textSoft)
+                        .lineLimit(1)
                 }
             }
 
-            HStack(spacing: AppSpacing.sm) {
-                IconLabel(systemName: "mappin.and.ellipse", text: job.locationText)
-                IconLabel(systemName: "clock", text: job.programShortLabel)
+            // Etiketler: en fazla 2 (sözleşme kuralı)
+            HStack(spacing: 5) {
+                if job.companyDetails?.hasMasterTrainer == true {
+                    TrustBadge(text: "Onaylı")
+                }
+
+                if let field = job.fieldName, !field.isEmpty {
+                    Text(field)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(AppColor.primaryDark)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(AppColor.primarySoft))
+                        .lineLimit(1)
+                }
             }
         }
-    }
-
-    // MARK: - Alt satır
-
-    private var footer: some View {
-        HStack(alignment: .center) {
-            if job.hasShuttle == true {
-                IconLabel(systemName: "bus", text: "Servis", tint: AppColor.primary)
-            }
-            if job.hasLunch == true {
-                IconLabel(systemName: "fork.knife", text: "Yemek", tint: AppColor.primary)
-            }
-            Spacer(minLength: 0)
-            Text(job.wageInfo?.isEmpty == false ? job.wageText : job.quotaText)
-                .fontMeta()
-                .foregroundColor(AppColor.textMuted)
-                .lineLimit(1)
-        }
+        .padding(AppSpacing.md)
+        .background(AppColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
+                .stroke(AppColor.border, lineWidth: 0.5)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(job.title), \(job.companyName ?? "")")
     }
 }
+
+// MARK: - Önizleme
 
 struct JobCardView_Previews: PreviewProvider {
     static var previews: some View {
         JobCardView(job: JobPost(id: "1",
-                                title: "Bilişim Teknolojileri Stajyeri",
-                                fieldName: "Bilişim Teknolojileri",
-                                city: "İstanbul",
-                                district: "Kadıköy",
-                                hasShuttle: true,
-                                hasLunch: true))
+                                 title: "MESEM Çırak Stajyeri",
+                                 fieldName: "Motorlu Araçlar Teknolojisi",
+                                 programType: "MESEM_4_1",
+                                 city: "İstanbul",
+                                 district: "Kartal"))
+            .frame(width: 300)
             .padding()
             .background(AppColor.bg)
     }

@@ -2,9 +2,14 @@
 //  StajDefterView.swift
 //  Stajyeri
 //
-//  Staj Defteri: günlük listesi + yeni gün ekle / düzenle / sil.
-//  Başvurularım ekranındaki "Defteri Aç" ile açılır (yalnızca "Olumlu"
-//  başvurular). API_CONTRACT.md §4.9.
+//  Staj Defteri: hero (şirket + durum), günlük ListGroup satırları ve
+//  alt sabit "Yeni Gün Ekle" eylem çubuğu. API_CONTRACT.md §4.9.
+//
+//  Tasarım sözleşmesi:
+//    • Teal = eylem, yeşil = onay, turuncu = dikkat, gri = pasif.
+//    • Kutu/çizgi yerine ListGroup + boşluk.
+//    • Yeni gün formu sheet içinde; UNIQUE(application_id, entry_date)
+//      ihlali için "Bu gün için zaten kayıt var." uyarısı gösterilir.
 //
 
 import SwiftUI
@@ -16,6 +21,8 @@ struct StajDefterView: View {
     @StateObject private var viewModel: StajDefterViewModel
     @Environment(\.dismiss) private var dismiss
 
+    @State private var duplicateWarning: String?
+
     init(application: Application) {
         self.application = application
         _viewModel = StateObject(wrappedValue: StajDefterViewModel(application: application))
@@ -23,30 +30,20 @@ struct StajDefterView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-                summaryCard
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                heroSection
+                statsSection
                 noticeSection
                 entriesSection
             }
-            .padding(AppSpacing.screen)
-            .padding(.bottom, AppSpacing.xxxl)
+            .padding(.top, AppSpacing.lg)
+            .padding(.bottom, AppSpacing.bottomBar)
         }
         .background(AppColor.bg.ignoresSafeArea())
         .navigationTitle("Staj Defteri")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.openNew()
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(viewModel.canAddEntry ? AppColor.primary : AppColor.textFaint)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .disabled(!viewModel.canAddEntry)
-                .accessibilityLabel("Yeni gün ekle")
-            }
+        .safeAreaInset(edge: .bottom) {
+            bottomBar
         }
         .task {
             await viewModel.loadIfNeeded()
@@ -64,49 +61,74 @@ struct StajDefterView: View {
         }
     }
 
-    // MARK: - Özet kartı
+    // MARK: - Hero (şirket + durum)
 
-    private var summaryCard: some View {
-        CardView(padding: AppSpacing.xl) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                HStack(spacing: AppSpacing.md) {
-                    CompanyLogoView(logoUrl: application.jobPosts?.companyDetails?.logoUrl,
-                                    logoColor: application.jobPosts?.companyDetails?.logoColor,
-                                    initial: application.jobPosts?.companyDetails?.initial ?? "S",
-                                    size: 48)
+    private var heroSection: some View {
+        HStack(spacing: AppSpacing.md) {
+            CompanyLogoView(logoUrl: application.jobPosts?.companyDetails?.logoUrl,
+                            name: application.jobPosts?.companyName,
+                            size: 56,
+                            cornerRadius: 14)
+                .accessibilityHidden(true)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(application.jobPosts?.title ?? "Staj")
-                            .fontCardTitle()
-                            .foregroundColor(AppColor.navy)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(application.jobPosts?.companyName ?? "")
-                            .fontMeta()
-                            .foregroundColor(AppColor.textSoft)
-                    }
+            VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                Text(application.jobPosts?.title ?? "Staj")
+                    .fontCardTitle()
+                    .foregroundColor(AppColor.textStrong)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer(minLength: 0)
-                }
+                Text(application.jobPosts?.companyName ?? "İşletme")
+                    .fontMeta()
+                    .foregroundColor(AppColor.textSoft)
 
-                HStack(spacing: AppSpacing.lg) {
-                    summaryItem(value: "\(viewModel.entries.count)", label: "Kayıtlı Gün")
-                    summaryItem(value: "\(viewModel.totalHours)", label: "Toplam Saat")
-                    BadgeView(text: "Onaylı Staj", style: .success, systemImage: "checkmark.seal")
-                }
+                StatusBadge(text: application.statusText, color: statusColor)
+                    .padding(.top, AppSpacing.xxs)
             }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(application.jobPosts?.title ?? "Staj"), \(application.jobPosts?.companyName ?? "İşletme"), durum: \(application.statusText)")
+    }
+
+    private var statusColor: Color {
+        switch application.status {
+        case "approved": return AppColor.success
+        case "rejected": return AppColor.danger
+        default: return AppColor.amber
         }
     }
 
-    private func summaryItem(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    // MARK: - İstatistikler
+
+    private var statsSection: some View {
+        HStack(spacing: AppSpacing.xs) {
+            statBox(value: "\(viewModel.entries.count)", label: "Kayıtlı Gün")
+            statBox(value: "\(viewModel.totalHours)", label: "Toplam Saat")
+            statBox(value: dayMonthText(Date()), label: "Bugün")
+        }
+        .padding(.horizontal, AppSpacing.md)
+    }
+
+    private func statBox(value: String, label: String) -> some View {
+        VStack(spacing: AppSpacing.xxs) {
             Text(value)
-                .fontSectionTitle()
-                .foregroundColor(AppColor.primary)
+                .font(AppFont.font(size: 17, weight: .semibold))
+                .foregroundColor(AppColor.textStrong)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(label)
                 .fontMeta()
                 .foregroundColor(AppColor.textSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppSpacing.sm)
+        .background(AppColor.fill2)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label): \(value)")
     }
@@ -115,62 +137,50 @@ struct StajDefterView: View {
 
     private var noticeSection: some View {
         NoticeBanner(
-            text: "3308 sayılı Kanun gereği staj defterinizi günlük olarak doldurun. Her gün için yapılan işi yazın; aynı güne ikinci kayıt eklenemez.",
+            text: "3308 sayılı Kanun gereği staj defterini günlük olarak doldur. Her gün için yapılan işi yaz; aynı güne ikinci kayıt eklenemez.",
             style: .primary,
             icon: "book.closed"
         )
+        .padding(.horizontal, AppSpacing.md)
     }
 
-    // MARK: - Günlük listesi
+    // MARK: - Günlükler (ListGroup satırları)
 
     @ViewBuilder
     private var entriesSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            HStack {
-                SectionHeader(title: "Günlükler")
-                Spacer()
-                if viewModel.canAddEntry {
-                    Button {
-                        viewModel.openNew()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "plus.circle.fill")
-                            Text("Yeni Gün")
-                        }
-                        .fontMeta()
-                        .foregroundColor(AppColor.primary)
-                    }
-                    .frame(minHeight: 44)
-                    .accessibilityLabel("Yeni gün ekle")
+        switch viewModel.loadState {
+        case .idle, .loading:
+            VStack(spacing: AppSpacing.md) {
+                ForEach(0..<3, id: \.self) { _ in
+                    SkeletonBlock(height: 76, cornerRadius: AppRadius.lg)
                 }
             }
+            .padding(.horizontal, AppSpacing.md)
 
-            switch viewModel.loadState {
-            case .idle, .loading:
-                VStack(spacing: AppSpacing.md) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        SkeletonBlock(height: 84, cornerRadius: AppRadius.lg)
-                    }
-                }
+        case .failed(let message):
+            ErrorStateView(message: message) {
+                Task { await viewModel.load() }
+            }
 
-            case .failed(let message):
-                ErrorStateView(message: message) {
-                    Task { await viewModel.load() }
-                }
-
-            case .loaded(let items):
-                if items.isEmpty {
-                    EmptyStateView(
-                        icon: "book.closed",
-                        title: "Defterin henüz boş",
-                        message: viewModel.canAddEntry
-                            ? "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
-                            : "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
-                    )
-                } else {
-                    VStack(spacing: AppSpacing.md) {
-                        ForEach(items) { entry in
-                            entryCard(entry)
+        case .loaded(let items):
+            if items.isEmpty {
+                EmptyStateView(
+                    icon: "book.closed",
+                    title: "Defterin henüz boş",
+                    message: viewModel.canAddEntry
+                        ? "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
+                        : "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
+                )
+            } else {
+                ListGroup(header: "Günlükler",
+                          footer: "\(items.count) gün kayıtlı · Toplam \(viewModel.totalHours) saat") {
+                    ForEach(items) { entry in
+                        JournalRow(entry: entry,
+                                   isEditable: viewModel.canAddEntry,
+                                   onEdit: { viewModel.openEdit(entry) },
+                                   onDelete: { Task { await viewModel.delete(entry) } })
+                        if entry.id != items.last?.id {
+                            ListDivider()
                         }
                     }
                 }
@@ -178,111 +188,95 @@ struct StajDefterView: View {
         }
     }
 
-    private func entryCard(_ entry: StajEntry) -> some View {
-        CardView(padding: AppSpacing.lg) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.dateText)
-                            .fontCardTitle()
-                            .foregroundColor(AppColor.navy)
-                        if let hours = entry.hours {
-                            IconLabel(systemName: "clock", text: "\(hours) saat", tint: AppColor.textSoft)
-                        }
-                    }
+    // MARK: - Alt sabit eylem çubuğu
 
-                    Spacer(minLength: 0)
-
-                    if viewModel.canAddEntry {
-                        Menu {
-                            Button {
-                                viewModel.openEdit(entry)
-                            } label: {
-                                Label("Düzenle", systemImage: "pencil")
-                            }
-                            Button(role: .destructive) {
-                                Task { await viewModel.delete(entry) }
-                            } label: {
-                                Label("Sil", systemImage: "trash")
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundColor(AppColor.textMuted)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel("Kayıt işlemleri")
-                    }
-                }
-
-                Text(entry.workDone ?? "")
-                    .fontBody()
-                    .foregroundColor(AppColor.textStrong)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var bottomBar: some View {
+        BottomActionBar {
+            BarPrimaryButton(title: "Yeni Gün Ekle",
+                             isEnabled: viewModel.canAddEntry) {
+                duplicateWarning = nil
+                viewModel.openNew()
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(entry.dateText): \(entry.workDone ?? "")")
     }
 
-    // MARK: - Ekle / düzenle formu
+    // MARK: - Yeni gün / düzenle formu (sheet)
 
     private var editorSheet: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                    if let message = viewModel.message {
-                        NoticeBanner(text: message, style: .danger, icon: "exclamationmark.circle")
+                VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                    if let duplicateWarning {
+                        NoticeBanner(text: duplicateWarning,
+                                     style: .warning,
+                                     icon: "exclamationmark.triangle.fill")
+                            .padding(.horizontal, AppSpacing.md)
                     }
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Tarih")
-                            .fontMeta()
-                            .foregroundColor(AppColor.textMuted)
+                    ListGroup(header: "Gün bilgileri",
+                              footer: "Aynı güne ikinci kayıt eklenemez.") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Tarih")
+                                .fontMeta()
+                                .foregroundColor(AppColor.textMuted)
 
-                        DatePicker("Tarih",
-                                   selection: $viewModel.entryDate,
-                                   displayedComponents: .date)
-                            .datePickerStyle(.compact)
-                            .labelsHidden()
-                            .frame(minHeight: 44)
-                            .accessibilityLabel("Tarih seçin")
-                    }
+                            DatePicker("Tarih",
+                                       selection: $viewModel.entryDate,
+                                       displayedComponents: .date)
+                                .datePickerStyle(.compact)
+                                .labelsHidden()
+                                .frame(minHeight: 44)
+                                .accessibilityLabel("Tarih seçin")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppSpacing.md)
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Yapılan İş *")
-                            .fontMeta()
-                            .foregroundColor(AppColor.textMuted)
+                        ListDivider()
 
-                        TextEditor(text: $viewModel.workDone)
-                            .fontBody()
-                            .foregroundColor(AppColor.textStrong)
-                            .frame(minHeight: 140)
-                            .padding(8)
-                            .background(AppColor.bg)
-                            .cornerRadius(AppRadius.md)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                                    .stroke(AppColor.border, lineWidth: 1)
-                            )
-                            .accessibilityLabel("Yapılan iş")
-                    }
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Yapılan İş *")
+                                .fontMeta()
+                                .foregroundColor(AppColor.textMuted)
 
-                    AppTextField(label: "Saat (isteğe bağlı)",
-                                 placeholder: "Örn. 8",
-                                 text: $viewModel.hoursText,
-                                 keyboardType: .numberPad)
+                            TextEditor(text: $viewModel.workDone)
+                                .fontBody()
+                                .foregroundColor(AppColor.textStrong)
+                                .frame(minHeight: 140)
+                                .padding(AppSpacing.xs)
+                                .background(AppColor.bg)
+                                .cornerRadius(AppRadius.md)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
+                                        .stroke(AppColor.border, lineWidth: 1)
+                                )
+                                .accessibilityLabel("Yapılan iş")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppSpacing.md)
 
-                    PrimaryButton(title: viewModel.editingEntry == nil ? "Günü Kaydet" : "Kaydı Güncelle",
-                                  isLoading: viewModel.isSaving) {
-                        Task { await viewModel.save() }
+                        ListDivider()
+
+                        AppTextField(label: "Saat (isteğe bağlı)",
+                                     placeholder: "Örn. 8",
+                                     text: $viewModel.hoursText,
+                                     keyboardType: .numberPad)
+                            .padding(AppSpacing.md)
                     }
                 }
-                .padding(AppSpacing.screen)
+                .padding(.vertical, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.bottomBar)
             }
             .background(AppColor.bg.ignoresSafeArea())
             .navigationTitle(viewModel.editingEntry == nil ? "Yeni Gün" : "Kaydı Düzenle")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                BottomActionBar {
+                    BarPrimaryButton(title: viewModel.editingEntry == nil ? "Günü Kaydet" : "Kaydı Güncelle",
+                                     isLoading: viewModel.isSaving) {
+                        saveTapped()
+                    }
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Kapat") { viewModel.showEditor = false }
@@ -292,6 +286,120 @@ struct StajDefterView: View {
                 }
             }
         }
+    }
+
+    /// Kaydet — aynı güne ikinci kayıt isteğini sunucuya ulaşmadan önce yakalar.
+    private func saveTapped() {
+        if viewModel.editingEntry == nil {
+            let key = StajEntry.dateFormatter.string(from: viewModel.entryDate)
+            if viewModel.entries.contains(where: { $0.entryDate == key }) {
+                duplicateWarning = "Bu gün için zaten kayıt var. Mevcut kaydı düzenleyebilirsin."
+                return
+            }
+        }
+        duplicateWarning = nil
+        Task { await viewModel.save() }
+    }
+
+    // MARK: - Tarih biçimleri
+
+    private func dayMonthText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.dateFormat = "d MMM"
+        return formatter.string(from: date)
+    }
+}
+
+// MARK: - Günlük satırı
+
+private struct JournalRow: View {
+    let entry: StajEntry
+    let isEditable: Bool
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: AppSpacing.sm) {
+            // Sol: gün + ay
+            VStack(spacing: 2) {
+                Text(dayMonthText)
+                    .font(AppFont.font(size: 15, weight: .bold))
+                    .foregroundColor(AppColor.primary)
+                    .lineLimit(1)
+                Text(weekdayText)
+                    .fontTag()
+                    .foregroundColor(AppColor.textSoft)
+                    .lineLimit(1)
+            }
+            .frame(width: 52, alignment: .leading)
+            .accessibilityHidden(true)
+
+            // Orta: "Ne yaptın" özeti
+            Text(entry.workDone ?? "")
+                .font(.system(size: 14, weight: .regular))
+                .foregroundColor(AppColor.textStrong)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: AppSpacing.xs)
+
+            // Sağ: saat
+            Text(hoursText)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .lineLimit(1)
+
+            if isEditable {
+                Menu {
+                    Button {
+                        onEdit()
+                    } label: {
+                        Label("Düzenle", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        onDelete()
+                    } label: {
+                        Label("Sil", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(AppColor.textMuted)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("\(dayMonthText) kaydı işlemleri")
+            }
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(minHeight: 50)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(entry.dateText): \(entry.workDone ?? ""), \(hoursText)")
+    }
+
+    /// "4 Kas"
+    private var dayMonthText: String {
+        guard let date = entry.date else { return entry.entryDate ?? "—" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.dateFormat = "d MMM"
+        return formatter.string(from: date)
+    }
+
+    /// "Çarşamba"
+    private var weekdayText: String {
+        guard let date = entry.date else { return "" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.dateFormat = "EEEE"
+        return formatter.string(from: date)
+    }
+
+    private var hoursText: String {
+        guard let hours = entry.hours else { return "—" }
+        return "\(hours) sa"
     }
 }
 

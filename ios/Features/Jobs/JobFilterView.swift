@@ -2,10 +2,16 @@
 //  JobFilterView.swift
 //  Stajyeri
 //
-//  Filtre sayfası — YER SABİTLİĞİ SÖZLEŞMESİ §5: filtre sayısı AZ (4) →
+//  Filtreler — YER SABİTLİĞİ SÖZLEŞMESİ §5: filtre sayısı AZ (4) →
 //  hata payı düşük. Yalnızca: meslek alanı, staj modeli, şehir, ilçe.
-//  Dibinde "Bu aramayı kaydet" anahtarı (JobAlertToggle → job_alerts).
+//  Her satır ListRow düzeninde: solda ikon, ortada etiket,
+//  sağda seçili değer + ok. Alt sabit çubuk: Temizle · Uygula.
 //  Filtreleme istemci tarafında yapılır (API_CONTRACT.md §4.1).
+//
+//  Tasarım sözleşmesi:
+//    • Teal = eylem/seçili, gri = pasif.
+//    • Kutu/çizgi yerine ListGroup + boşluk.
+//    • İkincil aksiyon (iş uyarısı) CollapsibleSection ile gizlenir.
 //
 
 import SwiftUI
@@ -17,27 +23,25 @@ struct JobFilterView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    private let chipColumns = [
-        GridItem(.adaptive(minimum: 110), spacing: AppSpacing.sm, alignment: .leading)
-    ]
+    @State private var showFieldSheet = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-                    fieldSection
-                    programSection
-                    citySection
-                    districtSection
+                VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                    introSection
+                    filtersSection
                     alertSection
                 }
-                .padding(AppSpacing.screen)
-                .padding(.bottom, AppSpacing.xxxl)
+                .padding(.top, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.bottomBar)
             }
             .background(AppColor.bg.ignoresSafeArea())
-            .safeAreaInset(edge: .bottom) { footer }
-            .navigationTitle("Filtrele")
-            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                bottomBar
+            }
+            .navigationTitle("Filtreler")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
@@ -51,139 +55,206 @@ struct JobFilterView: View {
                     .accessibilityLabel("Kapat")
                 }
             }
-        }
-    }
-
-    // MARK: - 1) Meslek alanı (çoklu seçim, iki sekme: MESEM / Üniversite)
-
-    private var fieldSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            HStack {
-                sectionTitle("Meslek Alanı")
-                Spacer()
-                if !filter.selectedFields.isEmpty {
-                    Button("Temizle") { filter.selectedFields.removeAll() }
-                        .fontMeta()
-                        .foregroundColor(AppColor.primary)
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("Meslek alanı seçimini temizle")
-                }
-            }
-
-            FieldTabChips(selection: Binding(
-                get: { filter.selectedFields },
-                set: { filter.selectedFields = $0 }
-            ))
-
-            if !filter.selectedFields.isEmpty {
-                Text("\(filter.selectedFields.count) alan seçildi")
-                    .fontMeta()
-                    .foregroundColor(AppColor.textSoft)
+            .sheet(isPresented: $showFieldSheet) {
+                fieldSheet
             }
         }
     }
 
-    // MARK: - 2) Staj modeli
+    // MARK: - Kısa açıklama
 
-    private var programSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("Staj Modeli")
-            LazyVGrid(columns: chipColumns, spacing: AppSpacing.sm) {
-                ChipView(title: "Tümü", isSelected: filter.programType == nil) {
-                    filter.programType = nil
-                }
+    private var introSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+            Text("4 filtre")
+                .fontTag()
+                .foregroundColor(AppColor.textSoft)
+
+            Text("Meslek alanı, staj modeli, şehir ve ilçe ile listeyi daralt. Şu an \(resultCount) ilan listeleniyor.")
+                .fontBody()
+                .foregroundColor(AppColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Filtre satırları
+
+    private var filtersSection: some View {
+        ListGroup(header: "Filtreler",
+                  footer: filter.city == nil
+                    ? "İlçe listesi şehir seçtikten sonra görünür."
+                    : nil) {
+            // 1) Meslek alanı — MESEM / Üniversite sekmeleri (çoklu seçim)
+            Button {
+                showFieldSheet = true
+            } label: {
+                ListRow(icon: "square.grid.2x2",
+                        iconColor: AppColor.primary,
+                        iconBackground: AppColor.primarySoft,
+                        title: "Meslek Alanı",
+                        subtitle: "MESEM / Üniversite",
+                        value: fieldValueText)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Meslek alanı seç")
+            .accessibilityValue(fieldValueText)
+
+            ListDivider()
+
+            // 2) Staj modeli — 5 program tipi
+            Menu {
+                Button("Tümü") { filter.programType = nil }
                 ForEach(AppConstants.programTypes) { program in
-                    ChipView(title: program.shortLabel,
-                             isSelected: filter.programType == program.value) {
-                        filter.programType = (filter.programType == program.value) ? nil : program.value
-                    }
+                    Button(program.shortLabel) { filter.programType = program.value }
                 }
+            } label: {
+                ListRow(icon: "calendar.badge.clock",
+                        iconColor: AppColor.info,
+                        iconBackground: AppColor.info.opacity(0.12),
+                        title: "Staj Modeli",
+                        subtitle: "5 program tipi",
+                        value: programValueText)
             }
-        }
-    }
+            .accessibilityLabel("Staj modeli seç")
+            .accessibilityValue(programValueText)
 
-    // MARK: - 3) Şehir
+            ListDivider()
 
-    private var citySection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("Şehir")
-
+            // 3) Şehir — 81 il
             Menu {
                 Button("Tümü") { selectCity(nil) }
                 ForEach(AppConstants.turkeyCities, id: \.self) { city in
                     Button(city) { selectCity(city) }
                 }
             } label: {
-                menuLabel(text: filter.city ?? "Tüm şehirler")
+                ListRow(icon: "mappin.and.ellipse",
+                        iconColor: AppColor.accent,
+                        iconBackground: AppColor.accentSoft,
+                        title: "Şehir",
+                        subtitle: "81 il",
+                        value: filter.city ?? "Tümü")
             }
-            .accessibilityLabel("Şehir seçin")
-            .accessibilityValue(filter.city ?? "Tüm şehirler")
-        }
-    }
+            .accessibilityLabel("Şehir seç")
+            .accessibilityValue(filter.city ?? "Tümü")
 
-    // MARK: - 4) İlçe (şehir seçimine göre dinamik)
+            ListDivider()
 
-    private var districtSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("İlçe")
-
+            // 4) İlçe — şehir seçimine göre dinamik
             Menu {
                 Button("Tümü") { filter.district = nil }
                 ForEach(districtOptions, id: \.self) { district in
                     Button(district) { filter.district = district }
                 }
             } label: {
-                menuLabel(text: filter.district ?? "Tüm ilçeler")
+                ListRow(icon: "map",
+                        iconColor: filter.city == nil ? AppColor.textSoft : AppColor.primary,
+                        iconBackground: filter.city == nil ? AppColor.fill : AppColor.primarySoft,
+                        title: "İlçe",
+                        subtitle: filter.city == nil ? "Önce şehir seç" : "\(districtOptions.count) ilçe",
+                        value: filter.district ?? "Tümü",
+                        titleColor: filter.city == nil ? AppColor.textSoft : AppColor.textStrong)
             }
             .disabled(filter.city == nil)
-            .accessibilityLabel("İlçe seçin")
-            .accessibilityValue(filter.district ?? "Tüm ilçeler")
+            .accessibilityLabel("İlçe seç")
+            .accessibilityValue(filter.district ?? "Tümü")
+        }
+    }
 
-            if filter.city == nil {
-                Text("İlçe listesi şehir seçtikten sonra görünür.")
-                    .fontMeta()
-                    .foregroundColor(AppColor.textFaint)
+    // MARK: - Meslek alanı seçim sheet'i (MESEM / Üniversite sekmeleri)
+
+    private var fieldSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    Text("İlgilendiğin alanları seç. Birden fazla alan seçebilirsin.")
+                        .fontBody()
+                        .foregroundColor(AppColor.textSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, AppSpacing.xxs)
+
+                    FieldTabChips(selection: Binding(
+                        get: { filter.selectedFields },
+                        set: { filter.selectedFields = $0 }
+                    ))
+
+                    if !filter.selectedFields.isEmpty {
+                        Text("\(filter.selectedFields.count) alan seçildi")
+                            .fontMeta()
+                            .foregroundColor(AppColor.primary)
+                            .padding(.horizontal, AppSpacing.xxs)
+                    }
+                }
+                .padding(AppSpacing.screen)
+            }
+            .background(AppColor.bg.ignoresSafeArea())
+            .navigationTitle("Meslek Alanı")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Temizle") { filter.selectedFields.removeAll() }
+                        .fontMeta()
+                        .foregroundColor(AppColor.primary)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Meslek alanı seçimini temizle")
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Kapat") { showFieldSheet = false }
+                        .fontMeta()
+                        .foregroundColor(AppColor.textMuted)
+                        .frame(minHeight: 44)
+                }
             }
         }
     }
 
-    // MARK: - İş uyarısı (dip)
+    // MARK: - İş uyarısı (kademeli açılım — 3-4 aksiyon kuralı)
 
     private var alertSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            sectionTitle("İş Uyarısı")
+        CollapsibleSection(title: "İş uyarısı — bu aramayı kaydet",
+                           systemImage: "bell.badge") {
             JobAlertToggle(fieldName: filter.selectedFields.sorted().first,
                            city: filter.city)
         }
     }
 
-    // MARK: - Alt butonlar
+    // MARK: - Alt sabit çubuk: Temizle · Uygula
 
-    private var footer: some View {
-        HStack(spacing: AppSpacing.md) {
-            SecondaryButton(title: "Temizle") {
+    private var bottomBar: some View {
+        BottomActionBar {
+            Button {
                 filter.reset()
+            } label: {
+                Text("Temizle")
+                    .fontAppButton()
+                    .foregroundColor(AppColor.textMuted)
+                    .frame(minWidth: 96, minHeight: 48)
+                    .background(AppColor.fill2)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
             }
-            .frame(maxWidth: 130)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Filtreleri temizle")
 
-            PrimaryButton(title: "Sonuçları Göster (\(resultCount))") {
+            BarPrimaryButton(title: "Uygula") {
                 dismiss()
             }
         }
-        .padding(AppSpacing.screen)
-        .background(AppColor.surface)
-        .overlay(
-            Rectangle()
-                .fill(AppColor.border)
-                .frame(height: 1),
-            alignment: .top
-        )
     }
 
     // MARK: - Yardımcılar
 
     private var resultCount: Int {
         filter.apply(to: jobs).count
+    }
+
+    private var fieldValueText: String {
+        filter.selectedFields.isEmpty ? "Tümü" : "\(filter.selectedFields.count) alan"
+    }
+
+    private var programValueText: String {
+        guard let programType = filter.programType else { return "Tümü" }
+        return AppConstants.programType(for: programType)?.shortLabel ?? "Tümü"
     }
 
     private var districtOptions: [String] {
@@ -194,38 +265,11 @@ struct JobFilterView: View {
         filter.city = city
         filter.district = nil
     }
-
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .fontSectionTitle()
-            .foregroundColor(AppColor.textStrong)
-    }
-
-    private func menuLabel(text: String) -> some View {
-        HStack {
-            Text(text)
-                .fontBody()
-                .foregroundColor(AppColor.textStrong)
-                .lineLimit(1)
-            Spacer()
-            Image(systemName: "chevron.down")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(AppColor.textFaint)
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 48)
-        .background(AppColor.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                .stroke(AppColor.border, lineWidth: 1)
-        )
-        .cornerRadius(AppRadius.md)
-    }
 }
 
 // MARK: - "Bu aramayı kaydet" anahtarı
 
-/// Filtre ekranının dibindeki iş uyarısı anahtarı.
+/// Filtre ekranındaki iş uyarısı anahtarı.
 /// Açınca `job_alerts` tablosuna yazar: POST /rest/v1/job_alerts
 /// { student_id, field_name, city } — student_id = SessionManager.shared.studentProfileId.
 /// 23505 (duplicate) gelirse PATCH /rest/v1/job_alerts?student_id=eq.<id> ile güncellenir.
