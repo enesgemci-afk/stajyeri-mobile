@@ -313,6 +313,18 @@ struct ProfileView: View {
 
             ListDivider()
 
+            NavigationLink {
+                CandyCrushGridView()
+            } label: {
+                ListRow(icon: "gamecontroller",
+                        iconColor: AppColor.accent,
+                        iconBackground: AppColor.accent.opacity(0.12),
+                        title: "Eşleştirme Oyunu")
+            }
+            .buttonStyle(.plain)
+
+            ListDivider()
+
             Link(destination: AppConstants.kvkkURL) {
                 ListRow(icon: "hand.raised",
                         iconColor: AppColor.textMuted,
