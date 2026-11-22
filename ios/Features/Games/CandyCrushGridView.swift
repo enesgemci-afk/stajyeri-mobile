@@ -62,11 +62,12 @@ enum CandyKind: Int, CaseIterable {
 struct CandyCrushGridView: View {
 
     /// 4×4 tahta — düz dizi (0...15). row = index / 4, col = index % 4
-    @State private var board: [Int] = []
+    @State private var board: [Int] = Array(repeating: 0, count: 16)
     @State private var selectedIndex: Int? = nil
     @State private var score: Int = 0
     @State private var bestScore: Int = 0
     @State private var isResolving = false
+    @State private var hasStarted = false
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: AppSpacing.sm), count: 4)
 
@@ -88,7 +89,10 @@ struct CandyCrushGridView: View {
         .navigationTitle("Eşleştirme Oyunu")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            if board.isEmpty { startNewGame() }
+            if !hasStarted {
+                hasStarted = true
+                startNewGame()
+            }
         }
     }
 
@@ -124,7 +128,7 @@ struct CandyCrushGridView: View {
     private var boardGrid: some View {
         LazyVGrid(columns: columns, spacing: AppSpacing.sm) {
             ForEach(0..<16, id: \.self) { index in
-                CandyCellView(kind: CandyKind(rawValue: board[index] ?? 0),
+                CandyCellView(kind: CandyKind(rawValue: board[index]) ?? .teal,
                               isSelected: selectedIndex == index)
                     .onTapGesture { handleTap(index) }
                     .accessibilityLabel(cellAccessibilityLabel(index))
@@ -139,7 +143,7 @@ struct CandyCrushGridView: View {
 
     /// Hücre başına erişilebilirlik etiketi.
     private func cellAccessibilityLabel(_ index: Int) -> String {
-        let kind = CandyKind(rawValue: board[index] ?? 0) ?? .teal
+        let kind = CandyKind(rawValue: board[index]) ?? .teal
         let row = index / 4 + 1
         let col = index % 4 + 1
         var label = "\(kind.name), satır \(row) sütun \(col)"
