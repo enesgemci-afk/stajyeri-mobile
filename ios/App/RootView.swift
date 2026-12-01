@@ -2,7 +2,11 @@
 //  RootView.swift
 //  Stajyeri
 //
-//  Oturum yönlendirmesi: token varsa Ana Sayfa (MainTabView), yoksa Giriş.
+//  Oturum yönlendirmesi (site ile aynı akış):
+//    • Giriş yapılmamışsa da uygulama GEZİLEBİLİR (misafir modu) —
+//      ilanlara göz atar, araçları kullanır.
+//    • Başvuru/favori gibi hesap gerektiren işlemlerde giriş istenir
+//      (bkz. AppRouter.presentLogin).
 //
 
 import SwiftUI
@@ -20,7 +24,8 @@ struct RootView: View {
                     LoadingView(message: "Stajyeri.net yükleniyor...")
                 }
             case .signedOut:
-                LoginView()
+                // Misafir modu: uygulamayı giriş yapmadan gezebilir.
+                MainTabView()
             case .signedIn:
                 MainTabView()
             }

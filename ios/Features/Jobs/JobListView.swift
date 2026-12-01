@@ -68,10 +68,10 @@ struct JobListContent: View {
 
     @ObservedObject var viewModel: JobListViewModel
     @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
 
     @State private var sortMode: JobSortMode = .newest
     @State private var applyJob: JobPost?
-    @State private var showLoginAlert = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -84,11 +84,6 @@ struct JobListContent: View {
         }
         .sheet(item: $applyJob) { job in
             ApplyView(job: job)
-        }
-        .alert("Giriş Gerekli", isPresented: $showLoginAlert) {
-            Button("Tamam", role: .cancel) {}
-        } message: {
-            Text("Hızlı başvuru yapabilmek için hesabınla giriş yapmalısın.")
         }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -258,7 +253,7 @@ struct JobListContent: View {
                         JobRowView(job: job,
                                    socialProof: JobRowView.socialProof(at: index)) {
                             if session.userId == nil {
-                                showLoginAlert = true
+                                router.requireLogin()
                             } else {
                                 applyJob = job
                             }

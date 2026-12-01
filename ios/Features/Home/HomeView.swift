@@ -3,13 +3,15 @@
 //  Stajyeri
 //
 //  Ana Sayfa — YER SABİTLİĞİ SÖZLEŞMESİ §1, §4.
-//  Düzen (kariyernet-arastirma.html "Ana Sayfa" mockup'ı):
-//    a) Üst alan: avatar (sol üst) + bildirim zili (sağ üst, rozetli)
-//    b) Large Title "Merhaba, {ad}" + "Alanına uygun X yeni ilan var."
+//  Düzen (stajyeri.net ana sayfası ile aynı yönde):
+//    a) Üst alan: avatar + bildirim zili (üye) / marka + Giriş (misafir)
+//    b) Large Title — üye: "Merhaba, {ad}" / misafir: site hero başlığı
 //    c) Arama — TEK alan; tıklayınca İlanlar sekmesine gider
-//    d) Özgeçmiş gücü — ProgressRing + eksik alan ipucu → Profil sekmesi
-//    e) Sana özel — son 6 ilan (JobRowView: hızlı başvuru + rozetler)
-//    f) Araçlar — 2 kart (Staj Ücretleri, Alan Seçim Testi)
+//    d) Misafir: site istatistik şeridi (41 alan · %30–50 ücret · 4+1)
+//    e) Üye: Özgeçmiş gücü — ProgressRing + eksik alan ipucu
+//    f) Öne Çıkan İlanlar (üye: "Sana Özel") — JobRowView
+//    g) Kariyer Araçları — 3 kart + 4904 ücretsizlik notu (site ile aynı)
+//    h) MESEM rehberi — site içerik kartı (kademeli açılım)
 //  Aksiyonlar: Ara · İlan aç · Hızlı başvur · Araç seç (fazlası yok).
 //
 
@@ -20,6 +22,11 @@ struct HomeView: View {
     @EnvironmentObject private var session: SessionManager
     @EnvironmentObject private var router: AppRouter
     @StateObject private var viewModel = HomeViewModel()
+
+    /// Misafir modu: hesap yok (yalnızca geziyor).
+    private var isGuest: Bool {
+        session.userId == nil
+    }
 
     // MARK: - Özgeçmiş gücü
 
@@ -34,7 +41,6 @@ struct HomeView: View {
     // MARK: - Hızlı başvuru
 
     @State private var applyJob: JobPost?
-    @State private var showLoginAlert = false
 
     private let cvService = CVService()
     private let jobService = JobService()
@@ -46,9 +52,14 @@ struct HomeView: View {
                     topBar
                     titleBlock
                     searchButton
-                    cvPowerSection
+                    if isGuest {
+                        guestStatsSection
+                    } else {
+                        cvPowerSection
+                    }
                     featuredSection
                     toolsSection
+                    mesemSection
                 }
                 .padding(.top, AppSpacing.sm)
                 .padding(.bottom, AppSpacing.bottomBar)
@@ -60,11 +71,6 @@ struct HomeView: View {
             .sheet(item: $applyJob) { job in
                 ApplyView(job: job)
             }
-            .alert("Giriş Gerekli", isPresented: $showLoginAlert) {
-                Button("Tamam", role: .cancel) {}
-            } message: {
-                Text("Hızlı başvuru yapabilmek için hesabınla giriş yapmalısın.")
-            }
             .task {
                 await viewModel.loadIfNeeded()
                 await loadInsights()
@@ -72,46 +78,80 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - a) Üst alan: avatar + bildirim zili
+    // MARK: - a) Üst alan: üye → avatar + zil / misafir → marka + Giriş
 
     private var topBar: some View {
         HStack(spacing: AppSpacing.md) {
-            Button {
-                router.openProfile()
-            } label: {
-                CompanyLogoView(logoUrl: nil,
-                                name: session.profile?.fullName,
-                                size: 42,
-                                cornerRadius: 21)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Profil sekmesini aç")
+            if isGuest {
+                // Misafir: marka + giriş daveti (site üst çubuğu gibi).
+                HStack(spacing: AppSpacing.xs) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+                            .fill(AppColor.primarySoft)
+                        Image(systemName: "graduationcap.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(AppColor.primary)
+                    }
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
 
-            Spacer()
+                    Text(AppConstants.brandName)
+                        .fontTag()
+                        .foregroundColor(AppColor.textSoft)
+                }
 
-            NavigationLink {
-                NotificationsView()
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: "bell")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(AppColor.textStrong)
-                        .frame(minWidth: 44, minHeight: 44)
+                Spacer()
 
-                    if session.unreadNotificationCount > 0 {
-                        Text(session.unreadNotificationCount > 9 ? "9+" : "\(session.unreadNotificationCount)")
-                            .fontTag()
-                            .foregroundColor(.white)
-                            .frame(minWidth: 18, minHeight: 18)
-                            .background(AppColor.accent)
-                            .clipShape(Circle())
-                            .offset(x: 8, y: 2)
+                Button {
+                    router.requireLogin()
+                } label: {
+                    Text("Giriş Yap")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, AppSpacing.lg)
+                        .padding(.vertical, AppSpacing.xs + 2)
+                        .background(AppColor.primary)
+                        .clipShape(Capsule())
+                }
+                .accessibilityLabel("Giriş yap veya hesap oluştur")
+            } else {
+                Button {
+                    router.openProfile()
+                } label: {
+                    CompanyLogoView(logoUrl: nil,
+                                    name: session.profile?.fullName,
+                                    size: 42,
+                                    cornerRadius: 21)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Profil sekmesini aç")
+
+                Spacer()
+
+                NavigationLink {
+                    NotificationsView()
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "bell")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(AppColor.textStrong)
+                            .frame(minWidth: 44, minHeight: 44)
+
+                        if session.unreadNotificationCount > 0 {
+                            Text(session.unreadNotificationCount > 9 ? "9+" : "\(session.unreadNotificationCount)")
+                                .fontTag()
+                                .foregroundColor(.white)
+                                .frame(minWidth: 18, minHeight: 18)
+                                .background(AppColor.accent)
+                                .clipShape(Circle())
+                                .offset(x: 8, y: 2)
+                        }
                     }
                 }
+                .accessibilityLabel(session.unreadNotificationCount > 0
+                                    ? "Bildirimler, \(session.unreadNotificationCount) okunmamış"
+                                    : "Bildirimler")
             }
-            .accessibilityLabel(session.unreadNotificationCount > 0
-                                ? "Bildirimler, \(session.unreadNotificationCount) okunmamış"
-                                : "Bildirimler")
         }
         .padding(.horizontal, AppSpacing.screen)
     }
@@ -131,7 +171,11 @@ struct HomeView: View {
         .padding(.horizontal, AppSpacing.screen)
     }
 
+    /// Site hero'su (misafir) veya kişisel karşılama (üye).
     private var greeting: String {
+        if isGuest {
+            return "Geleceğin mesleğini\nsahada öğren"
+        }
         if let name = session.profile?.fullName, !name.isEmpty {
             let firstName = name.split(separator: " ").first.map(String.init) ?? name
             return "Merhaba, \(firstName)"
@@ -140,6 +184,9 @@ struct HomeView: View {
     }
 
     private var newJobsLine: String {
+        if isGuest {
+            return "3308 sayılı Kanun güvencesiyle onaylı işletmelerde stajını bul."
+        }
         if let field = session.studentProfile?.fieldName, !field.isEmpty {
             return "Alanına uygun \(matchingNewCount) yeni ilan var."
         }
@@ -162,7 +209,19 @@ struct HomeView: View {
         .accessibilityLabel("İlanlarda ara")
     }
 
-    // MARK: - d) Özgeçmiş gücü
+    // MARK: - d) Misafir: site istatistik şeridi
+
+    /// Site hero'sundaki üçlü istatistik (41 alan · %30–50 ücret · 4+1 model).
+    private var guestStatsSection: some View {
+        HStack(spacing: AppSpacing.sm) {
+            GuestStatTile(value: "41", label: "Meslek\nalanı")
+            GuestStatTile(value: "%30–50", label: "Garantili\nöğrenci ücreti")
+            GuestStatTile(value: "4+1", label: "İşletme +\nokul modeli")
+        }
+        .padding(.horizontal, AppSpacing.screen)
+    }
+
+    // MARK: - d) Üye: Özgeçmiş gücü
 
     private var cvPowerSection: some View {
         ListGroup(header: "Özgeçmiş Gücü") {
@@ -201,10 +260,10 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - e) Sana özel (son 6 ilan)
+    // MARK: - e) Öne Çıkan İlanlar (üye: Sana Özel)
 
     private var featuredSection: some View {
-        ListGroup(header: "Sana Özel") {
+        ListGroup(header: isGuest ? "Öne Çıkan İlanlar" : "Sana Özel") {
             switch viewModel.loadState {
             case .idle, .loading:
                 VStack(spacing: AppSpacing.md) {
@@ -230,8 +289,8 @@ struct HomeView: View {
                     ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
                         JobRowView(job: job,
                                    socialProof: JobRowView.socialProof(at: index)) {
-                            if session.userId == nil {
-                                showLoginAlert = true
+                            if isGuest {
+                                router.requireLogin()
                             } else {
                                 applyJob = job
                             }
@@ -245,14 +304,19 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - f) Araçlar (2 kart)
+    // MARK: - f) Kariyer Araçları (site ile aynı: giriş gerektirmez)
 
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("ARAÇLAR")
-                .fontTag()
-                .foregroundColor(AppColor.textSoft)
-                .padding(.horizontal, AppSpacing.screen)
+            VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                Text("KARİYER ARAÇLARI")
+                    .fontTag()
+                    .foregroundColor(AppColor.textSoft)
+                Text("Giriş yapmana gerek yok — hemen dene.")
+                    .fontMeta()
+                    .foregroundColor(AppColor.textFaint)
+            }
+            .padding(.horizontal, AppSpacing.screen)
 
             LazyVGrid(columns: [
                 GridItem(.flexible(), spacing: AppSpacing.sm),
@@ -263,7 +327,7 @@ struct HomeView: View {
                 } label: {
                     ToolTile(icon: "wallet.pass",
                              title: "Staj Ücretleri",
-                             subtitle: "Ne kadar alırım? Hesapla")
+                             subtitle: "3308 haklarını hesapla")
                 }
                 .buttonStyle(.plain)
 
@@ -275,7 +339,70 @@ struct HomeView: View {
                              subtitle: "6 soruda sana uygun alanı keşfet")
                 }
                 .buttonStyle(.plain)
+
+                if isGuest {
+                    // CV hesap gerektirir; misafir için giriş daveti.
+                    Button {
+                        router.requireLogin()
+                    } label: {
+                        ToolTile(icon: "doc.badge.plus",
+                                 title: "CV Oluştur",
+                                 subtitle: "Dakikalar içinde stajyer CV'si")
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    NavigationLink {
+                        CVView()
+                    } label: {
+                        ToolTile(icon: "doc.badge.plus",
+                                 title: "CV Oluştur",
+                                 subtitle: "Dakikalar içinde stajyer CV'si")
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .padding(.horizontal, AppSpacing.screen)
+
+            // Site notu: 4904 — tüm araçlar ücretsiz.
+            Text("4904 sayılı kanun gereğince öğrencilerden iş bulma karşılığında ücret alınmaz — tüm araçlar ücretsizdir.")
+                .fontMeta()
+                .foregroundColor(AppColor.textFaint)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, AppSpacing.screen)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - g) MESEM rehberi (site içerik kartı)
+
+    private var mesemSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            Text("MESEM NEDİR?")
+                .fontTag()
+                .foregroundColor(AppColor.textSoft)
+                .padding(.horizontal, AppSpacing.screen)
+
+            VStack(alignment: .leading, spacing: AppSpacing.md) {
+                HStack(spacing: AppSpacing.md) {
+                    MesemStat(value: "41", label: "Meslek alanı")
+                    MesemStat(value: "4+1", label: "İşletme + okul")
+                    MesemStat(value: "%30–50", label: "Ücret tabanı")
+                    MesemStat(value: "12 ay", label: "Kesintisiz eğitim")
+                }
+
+                CollapsibleSection(title: "MESEM nedir, nasıl başvurulur?",
+                                   systemImage: "book") {
+                    Text("MESEM (Mesleki Eğitim Merkezi), haftada 4 gün işletmede çalışıp 1 gün okula giderek mesleği sahada öğrendiğin, çırak olarak ücret aldığın resmî eğitim modelidir. Kimler başvurabilir, kayıt şartları neler, kalfalık ve ustalık belgesi nasıl alınır — hepsi tek rehberde.")
+                        .fontBody()
+                        .foregroundColor(AppColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, AppSpacing.md)
+                }
+            }
+            .padding(AppSpacing.md)
+            .background(AppColor.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
             .padding(.horizontal, AppSpacing.screen)
         }
     }
@@ -337,8 +464,7 @@ struct HomeView: View {
 
 // MARK: - Araç kartı (2 sütunlu ızgara)
 
-private struct ToolTile: View {
-    let icon: String
+private struct ToolTile: View {    let icon: String
     let title: String
     let subtitle: String
 
@@ -368,6 +494,55 @@ private struct ToolTile: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title). \(subtitle)")
+    }
+}
+
+// MARK: - Misafir istatistik kartı (site hero şeridi)
+
+private struct GuestStatTile: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: AppSpacing.xxs) {
+            Text(value)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundColor(AppColor.primary)
+            Text(label)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppSpacing.sm)
+        .background(AppColor.primarySoft.opacity(0.5))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(value), \(label.replacingOccurrences(of: "\n", with: " "))")
+    }
+}
+
+// MARK: - MESEM rehberi istatistiği (site: 41 · 4+1 · %30–50 · 12 ay)
+
+private struct MesemStat: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(AppColor.textStrong)
+            Text(label)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(value), \(label)")
     }
 }
 

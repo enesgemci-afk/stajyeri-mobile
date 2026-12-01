@@ -17,6 +17,8 @@ import SwiftUI
 struct ApplicationsView: View {
 
     @StateObject private var viewModel = ApplicationsViewModel()
+    @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
     @State private var section: Section = .applications
 
     enum Section: String, CaseIterable, Identifiable {
@@ -26,24 +28,55 @@ struct ApplicationsView: View {
         var id: String { rawValue }
     }
 
+    /// Misafir modu: hesap yok (yalnızca geziyor).
+    private var isGuest: Bool {
+        session.userId == nil
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 sectionPicker
 
-                switch section {
-                case .applications:
-                    applicationsContent
-                case .favorites:
-                    FavoritesContentView()
+                if isGuest {
+                    guestCta
+                } else {
+                    switch section {
+                    case .applications:
+                        applicationsContent
+                    case .favorites:
+                        FavoritesContentView()
+                    }
                 }
             }
             .background(AppColor.bg.ignoresSafeArea())
             .navigationTitle(section.rawValue)
             .jobDetailDestination()
             .task {
+                guard !isGuest else { return }
                 await viewModel.loadIfNeeded()
             }
+        }
+    }
+
+    // MARK: - Misafir: giriş daveti
+
+    /// Site ile aynı akış: göz atmak serbest, başvurular hesapla.
+    private var guestCta: some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.lg) {
+                EmptyStateView(
+                    icon: "person.badge.key",
+                    title: "Başvuruların seni beklesin",
+                    message: "Giriş yaptığında başvurularını ve favori ilanlarını buradan takip edebilirsin."
+                )
+
+                PrimaryButton(title: "Giriş Yap veya Hesap Oluştur") {
+                    router.requireLogin()
+                }
+                .padding(.horizontal, AppSpacing.screen)
+            }
+            .padding(.top, AppSpacing.xxxl)
         }
     }
 

@@ -28,6 +28,15 @@ final class AppRouter: ObservableObject {
     @Published var selectedTab: MainTabView.Tab = .home
     @Published var jobsQuery: JobQueryRequest? = nil
 
+    /// Misafir modunda hesap gerektiren işlem (başvuru, favori, CV...)
+    /// tetiklendiğinde giriş ekranını açar.
+    @Published var presentLogin = false
+
+    /// Hesap gerektiren bir işlemi misafir tetiklediyse giriş ekranını aç.
+    func requireLogin() {
+        presentLogin = true
+    }
+
     /// İlanlar sekmesini açar (arama odaklı).
     func openJobs(search: String = "") {
         jobsQuery = JobQueryRequest(query: search)
@@ -83,6 +92,16 @@ struct MainTabView: View {
         }
         .environmentObject(router)
         .tint(AppColor.primary)
+        // Misafir modu: başvuru/favori gibi işlemler için giriş ekranı.
+        // LoginView kendi NavigationStack'ini içerir.
+        .fullScreenCover(isPresented: $router.presentLogin) {
+            LoginView()
+        }
+        .onChange(of: session.state) { newState in
+            if newState == .signedIn {
+                router.presentLogin = false
+            }
+        }
         .onAppear {
             session.refreshUnreadCount()
         }

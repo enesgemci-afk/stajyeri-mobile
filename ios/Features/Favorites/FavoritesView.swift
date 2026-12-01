@@ -28,9 +28,9 @@ struct FavoritesContentView: View {
 
     @StateObject private var viewModel = FavoritesViewModel()
     @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
 
     @State private var applyJob: JobPost?
-    @State private var showLoginAlert = false
 
     var body: some View {
         ScrollView {
@@ -52,11 +52,6 @@ struct FavoritesContentView: View {
         }
         .sheet(item: $applyJob) { job in
             ApplyView(job: job)
-        }
-        .alert("Giriş Gerekli", isPresented: $showLoginAlert) {
-            Button("Tamam", role: .cancel) {}
-        } message: {
-            Text("Hızlı başvuru yapabilmek için hesabınla giriş yapmalısın.")
         }
         .task {
             await viewModel.loadIfNeeded()
@@ -93,7 +88,7 @@ struct FavoritesContentView: View {
                         JobRowView(job: job,
                                    socialProof: JobRowView.socialProof(at: index)) {
                             if session.userId == nil {
-                                showLoginAlert = true
+                                router.requireLogin()
                             } else {
                                 applyJob = job
                             }
@@ -195,7 +190,7 @@ struct FavoritesContentView: View {
                         JobRowView(job: job,
                                    socialProof: JobRowView.socialProof(at: index)) {
                             if session.userId == nil {
-                                showLoginAlert = true
+                                router.requireLogin()
                             } else {
                                 applyJob = job
                             }

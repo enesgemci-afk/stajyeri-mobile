@@ -20,7 +20,16 @@ struct JobDetailView: View {
     private let initialJob: JobPost
     @StateObject private var viewModel: JobDetailViewModel
 
+    @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
+
     @State private var showShareSheet = false
+    @State private var showLoginPrompt = false
+
+    /// Misafir modu: hesap yok (yalnızca geziyor).
+    private var isGuest: Bool {
+        session.userId == nil
+    }
 
     init(job: JobPost) {
         self.initialJob = job
@@ -62,6 +71,15 @@ struct JobDetailView: View {
         .task {
             await viewModel.load()
         }
+        // Misafir modu: başvuru/favori hesap gerektirir.
+        .alert("Giriş Gerekli", isPresented: $showLoginPrompt) {
+            Button("Giriş Yap") {
+                router.requireLogin()
+            }
+            Button("Vazgeç", role: .cancel) {}
+        } message: {
+            Text("Başvurunu iletebilmek için ücretsiz hesabınla giriş yapmalısın.")
+        }
         .alert("Bilgi", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -76,7 +94,11 @@ struct JobDetailView: View {
 
     private var favoriteButton: some View {
         Button {
-            Task { await viewModel.toggleFavorite() }
+            if isGuest {
+                showLoginPrompt = true
+            } else {
+                Task { await viewModel.toggleFavorite() }
+            }
         } label: {
             ZStack {
                 if viewModel.isFavoriteLoading {
@@ -367,12 +389,20 @@ struct JobDetailView: View {
 
             BarIconButton(icon: viewModel.isFavorite ? "heart.fill" : "heart",
                           isActive: viewModel.isFavorite) {
-                Task { await viewModel.toggleFavorite() }
+                if isGuest {
+                    showLoginPrompt = true
+                } else {
+                    Task { await viewModel.toggleFavorite() }
+                }
             }
             .accessibilityLabel(viewModel.isFavorite ? "Favorilerden çıkar" : "Favorilere ekle")
 
             BarPrimaryButton(title: "Başvur") {
-                viewModel.showApply = true
+                if isGuest {
+                    showLoginPrompt = true
+                } else {
+                    viewModel.showApply = true
+                }
             }
         }
     }

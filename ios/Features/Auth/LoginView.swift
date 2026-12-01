@@ -16,6 +16,7 @@ import UIKit
 struct LoginView: View {
 
     @EnvironmentObject private var session: SessionManager
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = AuthViewModel()
 
     var body: some View {
@@ -55,6 +56,18 @@ struct LoginView: View {
                 .padding(.bottom, AppSpacing.xxxl)
             }
             .background(AppColor.bg.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    // Misafir modu: göz atmaya devam et.
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Vazgeç")
+                            .foregroundColor(AppColor.textSoft)
+                    }
+                    .accessibilityLabel("Girişi kapat, göz atmaya devam et")
+                }
+            }
             .navigationDestination(isPresented: $viewModel.showRegister) {
                 RegisterView()
             }
@@ -89,12 +102,12 @@ struct LoginView: View {
 
     private var titleSection: some View {
         VStack(spacing: AppSpacing.xs) {
-            Text("Tekrar hoş geldin")
+            Text("Hoş geldin")
                 .fontScreenTitle()
                 .foregroundColor(AppColor.textStrong)
                 .multilineTextAlignment(.center)
 
-            Text("Staj yolculuğuna devam et.")
+            Text("Başvuruların, favorilerin ve CV'n tek hesapta. Giriş yaparak devam et.")
                 .fontBody()
                 .foregroundColor(AppColor.textSoft)
                 .multilineTextAlignment(.center)

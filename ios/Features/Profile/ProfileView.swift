@@ -16,6 +16,7 @@ import SwiftUI
 struct ProfileView: View {
 
     @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
     @StateObject private var viewModel = ProfileViewModel()
     @StateObject private var overview = ProfileOverviewModel()
 
@@ -23,21 +24,29 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: AppSpacing.xxl) {
-                    heroSection
-                    statsSection
-                    cvPowerSection
-                    accountSection
-                    toolsSection
-                    footerNote
+            Group {
+                if isGuest {
+                    // Site ile aynı akış: profil hesap gerektirir.
+                    guestProfile
+                } else {
+                    ScrollView {
+                        VStack(spacing: AppSpacing.xxl) {
+                            heroSection
+                            statsSection
+                            cvPowerSection
+                            accountSection
+                            toolsSection
+                            footerNote
+                        }
+                        .padding(.top, AppSpacing.lg)
+                        .padding(.bottom, AppSpacing.xxxl)
+                    }
                 }
-                .padding(.top, AppSpacing.lg)
-                .padding(.bottom, AppSpacing.xxxl)
             }
             .background(AppColor.bg.ignoresSafeArea())
             .navigationTitle("Profil")
             .task {
+                guard !isGuest else { return }
                 await viewModel.load()
                 await overview.load()
             }
@@ -56,6 +65,54 @@ struct ProfileView: View {
                     Task { await session.signOut() }
                 }
                 Button("Vazgeç", role: .cancel) {}
+            }
+        }
+    }
+
+    /// Misafir modu: hesap yok (yalnızca geziyor).
+    private var isGuest: Bool {
+        session.userId == nil
+    }
+
+    // MARK: - Misafir profili (giriş daveti)
+
+    private var guestProfile: some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.xl) {
+                VStack(spacing: AppSpacing.md) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous)
+                            .fill(AppColor.primarySoft)
+                        Image(systemName: "graduationcap.fill")
+                            .font(.system(size: 34, weight: .semibold))
+                            .foregroundColor(AppColor.primary)
+                    }
+                    .frame(width: 84, height: 84)
+                    .accessibilityHidden(true)
+
+                    Text(AppConstants.brandName)
+                        .fontSectionTitle()
+                        .foregroundColor(AppColor.textStrong)
+
+                    Text("CV oluşturmak, ilanlara başvurmak ve başvurularını takip etmek için ücretsiz hesabına ihtiyacın var.")
+                        .fontBody()
+                        .foregroundColor(AppColor.textSoft)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, AppSpacing.xxl)
+
+                PrimaryButton(title: "Giriş Yap") {
+                    router.requireLogin()
+                }
+                .padding(.horizontal, AppSpacing.screen)
+
+                Text("Hesabın yok mu? Kayıt olurken okul ve alan bilgini girersin — dakikalar içinde hazır.")
+                    .fontMeta()
+                    .foregroundColor(AppColor.textFaint)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, AppSpacing.screen)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
