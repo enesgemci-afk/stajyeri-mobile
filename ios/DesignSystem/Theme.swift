@@ -275,6 +275,49 @@ extension View {
     }
 }
 
+// MARK: - Marka logosu
+
+/// Uygulamanın gerçek kelime markası (stajyeri.net logosu).
+/// Açık/koyu görünüm için ideal varyantı asset kataloğu seçer.
+struct BrandWordmark: View {
+    var height: CGFloat = 28
+    var showsAccessibilityLabel: Bool = true
+
+    var body: some View {
+        Image("BrandLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .accessibilityLabel(showsAccessibilityLabel ? AppConstants.brandName : "")
+            .accessibilityHidden(!showsAccessibilityLabel)
+    }
+}
+
+/// Yalnızca amblem (kepler + konum) — dar alanlarda (giriş ekranı, splash).
+struct BrandMark: View {
+    var size: CGFloat = 64
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [AppColor.primary, AppColor.navy],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            Image(systemName: "graduationcap.fill")
+                .font(.system(size: size * 0.38, weight: .semibold))
+                .foregroundColor(.white)
+                .accessibilityHidden(true)
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel(AppConstants.brandName)
+    }
+}
+
 // MARK: - Şirket logosu
 
 struct CompanyLogoView: View {

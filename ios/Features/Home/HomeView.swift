@@ -83,21 +83,10 @@ struct HomeView: View {
     private var topBar: some View {
         HStack(spacing: AppSpacing.md) {
             if isGuest {
-                // Misafir: marka + giriş daveti (site üst çubuğu gibi).
+                // Misafir: gerçek marka logosu + giriş daveti (site üst çubuğu gibi).
                 HStack(spacing: AppSpacing.xs) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
-                            .fill(AppColor.primarySoft)
-                        Image(systemName: "graduationcap.fill")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(AppColor.primary)
-                    }
-                    .frame(width: 30, height: 30)
-                    .accessibilityHidden(true)
-
-                    Text(AppConstants.brandName)
-                        .fontTag()
-                        .foregroundColor(AppColor.textSoft)
+                    BrandMark(size: 32)
+                    BrandWordmark(height: 20)
                 }
 
                 Spacer()

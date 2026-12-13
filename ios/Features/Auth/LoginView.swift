@@ -80,24 +80,31 @@ struct LoginView: View {
     // MARK: - Marka + başlık
 
     private var brandSection: some View {
-        HStack(spacing: AppSpacing.xs) {
+        VStack(spacing: AppSpacing.md) {
+            // Amblem — marka rengiyle yumuşak zemin üzerinde
             ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                    .fill(AppColor.primarySoft)
-                Image(systemName: "graduationcap.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(AppColor.primary)
-            }
-            .frame(width: 34, height: 34)
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [AppColor.primary, AppColor.navy],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 76, height: 76)
+                    .shadow(color: AppColor.primary.opacity(0.28), radius: 16, x: 0, y: 8)
 
-            Text(AppConstants.brandName)
-                .fontTag()
-                .foregroundColor(AppColor.textSoft)
-                .textCase(.uppercase)
+                Image(systemName: "graduationcap.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+            .accessibilityHidden(true)
+
+            // Gerçek kelime markası (açık/koyu modda doğru varyant)
+            BrandWordmark(height: 26)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(AppConstants.brandName)
+        .padding(.top, AppSpacing.sm)
     }
 
     private var titleSection: some View {

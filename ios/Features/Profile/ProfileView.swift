@@ -81,18 +81,23 @@ struct ProfileView: View {
             VStack(spacing: AppSpacing.xl) {
                 VStack(spacing: AppSpacing.md) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous)
-                            .fill(AppColor.primarySoft)
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [AppColor.primary, AppColor.navy],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
                         Image(systemName: "graduationcap.fill")
-                            .font(.system(size: 34, weight: .semibold))
-                            .foregroundColor(AppColor.primary)
+                            .font(.system(size: 36, weight: .semibold))
+                            .foregroundColor(.white)
                     }
                     .frame(width: 84, height: 84)
+                    .shadow(color: AppColor.primary.opacity(0.25), radius: 14, x: 0, y: 7)
                     .accessibilityHidden(true)
 
-                    Text(AppConstants.brandName)
-                        .fontSectionTitle()
-                        .foregroundColor(AppColor.textStrong)
+                    BrandWordmark(height: 24)
 
                     Text("CV oluşturmak, ilanlara başvurmak ve başvurularını takip etmek için ücretsiz hesabına ihtiyacın var.")
                         .fontBody()
