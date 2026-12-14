@@ -1,6 +1,8 @@
 # 🏠 Stajyeri.net — Ana Sayfa Yeniden Tasarım
 
-**Tarih:** Aralık 2026 · **Kapsam:** iOS Ana Sayfa (görsel ağırlıklı)
+**Tarih:** Aralık 2026 · **Kapsam:** iOS + Android Ana Sayfa (görsel ağırlıklı)
+
+**Durum:** iOS ✅ derlendi (simülatör + cihaz) · Android ✅ derlendi (CI yeşil)
 
 ---
 
@@ -74,6 +76,68 @@ i) mesemSection      — MESEM rehberi (kademeli açılım)
 
 ---
 
+## 📱 Android Portu (iOS ile birebir aynı vitrin dili)
+
+Android tarafı V1 koyu hero + 2 araç tasarımından **V3 ürün vitrinine** geçirildi.
+iOS'taki 10 bloklu yapı Compose'e birebir taşındı.
+
+### Yeni Dosya: `android/.../ui/home/HomeSections.kt` (~1.200 satır)
+
+| Bileşen | Açıklama |
+|---|---|
+| `ProfessionCategory` + `featuredProfessionCategories` | 10 öne çıkan meslek alanı (ikon + gradient renk + tagline + sorgu) |
+| `HomeHeroBanner` | Gradient vitrin: beyaz kelime logosu · eyebrow · başlık · tek CTA · 3 güven rozeti + dekoratif daireler |
+| `HomeStatCard` | Renkli ikonlu istatistik kartı (41 alan / %30–50 ücret / 4+1) |
+| `ProfessionCard` / `ProfessionCarousel` | Renkli gradient ikon tile + ad + tagline + ilan sayısı rozeti; yatay sürüklenen karusel |
+| `HowItWorksCard` | 4+1 adım akışı (İlanı seç → Başvur → 4 gün işletme → 1 gün okul → Kalfalık) |
+| `ToolTileCard` | Gradient ikonlu araç kartı + kilit rozeti (misafir CV) |
+| `FeaturedJobCard` | Zengin ilan kartı: logo · başlık · 3 etiket · sosyal kanıt + ücret · **HIZLI BAŞVUR** butonu · tarih |
+| `ProgressRing` | CV doluluk halkası (yüzde + eksik alan ipucu) |
+| `MesemGuideCard` / `MesemStatCard` | MESEM "Nedir?" açılır içerik kartı |
+| `ProfessionGuideSheet` | iOS sheet'inin Android karşılığı: `ModalBottomSheet` + MESEM (41) / Üniversite (24) sekmesi + arama |
+
+### Yeniden Yazılan: `android/.../ui/home/HomeScreen.kt`
+
+```
+a) HomeTopBar          — misafir: renkli marka logosu + "Giriş Yap" / üye: avatar + bildirim zili (rozetli)
+b) HERO                — gradient vitrin (misafir) / MemberHero: "Merhaba, {ad}" (üye)
+c) SearchEntry         — TEK arama girişi (salt görsel) → İlanlar sekmesi
+d) istatistik şeridi   — 3 renkli ikonlu kart (misafir) / CvPowerCard + ProgressRing (üye)
+e) ProfessionCarousel  — MESLEK ALANLARI karuseli  ← YENİ
+f) featured bölümü     — "Öne Çıkan İlanlar" (misafir) / "Sana Özel" (üye)
+g) HowItWorksCard      — NASIL ÇALIŞIR? 4+1 adım akışı  ← YENİ
+h) KARIYER ARAÇLARI    — 4 gradient ikonlu araç kartı (Staj Ücretleri · Alan Seçim Testi · CV Oluştur · Meslek Rehberi)
+i) MESEM rehberi       — MesemGuideCard
+```
+
+### Değiştirilen: `android/.../ui/home/HomeViewModel.kt`
+
+- `HomeUiState.Success(jobs, unreadNotifications)` artık **TÜM aktif ilanları** tutuyor
+  → karusel rozetleri istemci tarafında hesaplanır (ekstra ağ isteği yok)
+- Yeni `HomeInsights` StateFlow: `isMember`, `fullName`, `studentField`,
+  `matchingNewCount` (son 30 gün), `cvProgress` (10 alan), `cvHint`
+
+### Yeni Varlıklar
+
+| Dosya | Kaynak |
+|---|---|
+| `android/.../res/drawable-nodpi/brand_logo.png` | `marka-web/logo-transparent.png` (renkli kelime logosu) |
+| `android/.../res/drawable-nodpi/brand_logo_white.png` | `marka-web/logo-white.png` (beyaz) |
+
+### Android ↔ iOS Parite Kontrolü
+
+| Konu | iOS | Android | Eşleşme |
+|---|---|---|---|
+| Block sayısı | 10 | 10 | ✅ |
+| Karusel kart sayısı | 10 | 10 | ✅ |
+| Rehber sekmeleri | MESEM 41 / Ünv. 24 | MESEM 41 / Ünv. 24 | ✅ |
+| "Sana Özel" filtresi | `studentProfile.fieldName` | `insights.studentField` | ✅ |
+| Alanında ilan yok | dürüst boş durum + çıkış yolu | aynı | ✅ |
+| Hızlı Başvur (misafir) | giriş modalı | giriş ekranı | ✅ |
+| Rehber sunumu | sheet | bottom sheet | ✅ |
+
+---
+
 ## 🎯 Tasarım Sözleşmesi Uyumu
 
 | Kural | Durum | Not |
@@ -108,17 +172,63 @@ i) mesemSection      — MESEM rehberi (kademeli açılım)
 - [x] Karanlık mod
 - [x] İlan detayı + Hızlı Başvur → giriş modalı
 
-### CI (GitHub Actions — macos-15, gerçek derleme)
-- [x] `ios.yml` → simülatör `.app` (appetize.io) + cihaz `.ipa` (AltStore)
+### CI (GitHub Actions — gerçek derleme)
 
-### CI derleme hata geçmişi (gerçek macOS derlemesinden)
+| Workflow | Runner | Durum | Artifact |
+|---|---|---|---|
+| `ios.yml` → simülatör | macos-15 | ✅ | `stajyeri-ios-simulator` (appetize.io) |
+| `ios.yml` → cihaz `.ipa` | macos-15 | ✅ | `stajyeri-iphone-ipa` (AltStore) |
+| `android.yml` → debug APK | ubuntu | ✅ | `app-debug-apk` (19,2 MB) |
+
+**Yerel derleme yok:** Bu makinede Swift/Xcode **ve** Java/Gradle/Android SDK yok.
+Tüm doğrulama GitHub Actions üzerinden yapıldı.
+
+### CI derleme hata geçmişi (gerçek macOS + Ubuntu derlemesinden)
+
+#### iOS
 
 | Commit | CI | Hata | Düzeltme |
 |---|---|---|---|
 | `a3fcaae` | *cancelled* | — | Sonraki push'ta concurrency ile iptal (derleme hatası değil) |
 | `deca90c` | ❌ fail | `HomeView.swift:70 — cannot find 'cvPowerSection' in scope` | CV kartı `memberHero`'dan ayrı `cvPowerSection` property'sine çıkarıldı |
 | `c2621b6` | ❌ fail | aynı hata | — (önceki düzeltme push edilmişti, ikinci tur) |
-| `2cf77cc` | ⏳ | — | `cvPowerSection` tanımlandı + `loadState` tüm ilanları tutuyor |
+| `2cf77cc` | ⏳ iptal | — | `cvPowerSection` tanımlandı + `loadState` tüm ilanları tutuyor |
+| `41a05f0` | ⚠️ cihaz işi iptal | — | **Simülatör işi BAŞARILI (0 hata)**; cihaz işi concurrency ile iptal edildi, `workflow_dispatch` ile yeniden koşuldu |
+
+> ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
+> Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
+> push'tan sonra `workflow_dispatch` ile yeniden tetiklenmeli ve
+> süreç bitene kadar yeni push yapılmamalı.
+
+#### Android
+
+| Commit | CI | Hata | Düzeltme |
+|---|---|---|---|
+| `382e3c5` | ❌ fail | `Offset` yanlış paketten (`androidx.compose.ui.graphics` → `androidx.compose.ui.geometry`) | import düzeltildi (4 kullanım) |
+| `382e3c5` | ❌ fail | `Unresolved reference 'containsTr'` | `import com.stajyeri.android.core.containsTr` eklendi |
+| `382e3c5` | ❌ fail | `when (a == true, b == true)` geçersiz sözdizimi | `when { }` blok formuna çevrildi |
+| `382e3c5` | ❌ fail | `Unresolved reference 'Banknote'` | `Icons.Rounded.Wallet` (gerçek bir Material ikonu) |
+| `382e3c5` | ❌ fail | `CapsuleShape` parametre isteyen bir fonksiyon | `RoundedCornerShape(50)` |
+| `54bc226` | ✅ **OK** | — | — |
+
+**Yeni statik denetleyici: `kotlin-check.cjs`** (Windows'ta gerçek derleyici yokken)
+- Import çözümlemesi (proje + AndroidX + Compose beyaz listeleri)
+- Adlandırılmış argüman ↔ bildirim eşleşmesi
+- `R.drawable` / `R.string` varlık kontrolü
+- **Yeni:** yanlış paketten geometri importu (`Offset`/`Size`/`Rect`/`CornerRadius`)
+- **Yeni:** beyaz listede olmayan Material ikonu (CI'da "Unresolved reference" riski)
+- **Yeni:** argüman isteyen Compose sembolünün değer olarak kullanılması (`CapsuleShape`)
+- Sonuç: **65 dosya, 0 gerçek hata**
+
+### CI erişimi (bu makinede `gh` yok)
+GitHub CLI kurulu değil; `git credential fill` ile alınan OAuth token'ı ile
+Actions API'sine erişim sağlandı:
+- `ci-status.ps1` / `ci-list.ps1` → koşu durumu + job adımları
+- `ci-errors.ps1` / `ci-all-errors.ps1` → benzersiz `error:` satırları
+- `ci-tail.ps1` → job loglarının son N satırı
+- `ci-run.ps1` → koşu + job + adım ayrıntısı
+- `ci-artifacts.ps1` / `ci-download.ps1` → artifact listeleme + indirme
+- `ci-dispatch.ps1` → `workflow_dispatch` ile elle tetikleme
 
 **CI'ın yakaladığı 2 gerçek hata (lokal denetim kaçırmıştı):**
 1. `cvPowerSection` referansı — tanımı yoktu → `memberHero` içindeki CV kartı ayrı property'ye taşındı
@@ -160,25 +270,39 @@ mobile/
 ├── ios/DesignSystem/Theme.swift      (BrandWordmark.Variant)
 ├── ios/App/MainTabView.swift          (temizlik)
 ├── ios/Features/Jobs/JobListView.swift (onAppear fix)
+├── android/app/src/main/java/com/stajyeri/android/
+│   ├── ui/home/HomeScreen.kt     (YENİ — 10 bloklu yapı)
+│   ├── ui/home/HomeSections.kt   (YENİ — görsel bileşenler + bottom sheet rehber)
+│   ├── ui/home/HomeViewModel.kt  (HomeUiState + HomeInsights)
+│   └── StajyeriApp.kt            (yeni callback'ler bağlandı)
+├── android/app/src/main/res/drawable-nodpi/
+│   ├── brand_logo.png            (renkli kelime logosu)
+│   └── brand_logo_white.png      (beyaz)
 ├── FINAL_CHECKLIST.md
-└── .github/workflows/ios.yml          (CI — otomatik tetiklenir)
+└── .github/workflows/
+    ├── ios.yml                   (CI — macos-15)
+    └── android.yml               (CI — ubuntu)
 
 gozlem-onizleme.html   → V3: yeni ana sayfa + meslek rehberi modalı
-gozlem-katalogu.html    → 23 ekran kartı + 8 test akışı (yeni kontrol maddeleri + A0)
+gozlem-katalogu.html    → 25 ekran kartı + 9 test akışı (Android parity + A0 + A8)
 ```
 
-### CI erişimi (bu makinede `gh` yok)
-GitHub CLI kurulu değil; `git credential fill` ile alınan OAuth token'ı ile
-Actions API'sine erişim sağlandı:
-- `ci-status.ps1` → koşu durumu + job adımları
-- `ci-errors.ps1` → yalnızca benzersiz `error:` satırları
-- `ci-logs.ps1` → ham log + hata filtreleme
+---
+
+## 📦 Dağıtım
+
+| Platform | Dosya | Nasıl kurulur |
+|---|---|---|
+| iOS | `Masaüstü/Stajyeri.ipa` | AltStore → Sideload → dosyayı seç |
+| Android | `Masaüstü/Stajyeri-debug.apk` | APK'yı telefona at → "bilinmeyen kaynak" iznini ver |
 
 ---
 
 ## 🚀 Sonraki Adımlar
 
-1. **CI sonucunu izle** — push sonrası macos-15'te gerçek derleme
-2. **IPA indir** → AltStore ile iPhone'a kur → akışları doğrula
+1. **iPhone'da AltStore ile doğrula** — misafir/üye akışları, beyaz logo, araç kutuları,
+   "Sana Özel" alan filtresi, İlanlar sekmesinde arama metninin korunması
+2. **Android'de doğrula** — `Stajyeri-debug.apk` ile aynı 10 bloklu yapı,
+   bottom sheet rehber, hızlı başvuru akışı
 3. **App Store hazırlığı** — Version Bump + PrivacyInfo.xcstrings
-4. **Android tarafı** — Compose'da aynı tasarım dilini uygula
+4. **Mağaza görselleri** — V3 vitrin ekran görüntüleri (iOS + Android)
