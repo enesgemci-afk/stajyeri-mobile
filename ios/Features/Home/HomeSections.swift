@@ -215,15 +215,17 @@ struct HomeHeroBanner: View {
                 .accessibilityLabel(primaryTitle)
 
                 if !highlights.isEmpty {
-                    HStack(spacing: AppSpacing.sm) {
-                        ForEach(highlights, id: \.self) { item in
-                            HStack(spacing: 5) {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundColor(Color.white.opacity(0.92))
-                                Text(item)
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                    .foregroundColor(Color.white.opacity(0.92))
+                    // Dar ekranlarda (iPhone SE) tek satıra sığmayan rozetler
+                    // alt satıra düşsün — ViewThatFits iOS 16+'da mevcuttur.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppSpacing.sm) {
+                            ForEach(highlights, id: \.self) { item in
+                                highlightChip(item)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(highlights, id: \.self) { item in
+                                highlightChip(item)
                             }
                         }
                     }
@@ -249,6 +251,20 @@ struct HomeHeroBanner: View {
         .shadow(color: AppColor.primary.opacity(0.22), radius: 18, x: 0, y: 10)
         .padding(.horizontal, AppSpacing.screen)
         .accessibilityElement(children: .contain)
+    }
+
+    /// Alt bilgi rozeti (checkmark + metin).
+    private func highlightChip(_ item: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.92))
+            Text(item)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.92))
+                .lineLimit(1)
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -699,9 +715,15 @@ struct ProfessionGuideSheet: View {
                             ) {
                                 // Önce sheet'i kapat, sonra sekmeyi değiştir
                                 // (aksi halde geçiş animasyonu yarım kalır).
+                                //
+                                // NOT: EnvironmentObject'i closure'a doğrudan yakalamak
+                                // yerine yerel bir sabite alıyoruz — Swift 5.9
+                                // strict-concurrency uyarılarını önler.
+                                let appRouter = router
                                 dismiss()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                                    router.openJobs(search: field)
+                                Task { @MainActor in
+                                    try? await Task.sleep(nanoseconds: 350_000_000)
+                                    appRouter.openJobs(search: field)
                                 }
                             }
                         }
@@ -712,7 +734,9 @@ struct ProfessionGuideSheet: View {
             }
             .background(AppColor.bg.ignoresSafeArea())
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                // NOT: iOS 16 hedefi olduğu için `.navigationBarTrailing` kullanılır.
+                // `.topBarTrailing` yalnızca iOS 17+'da mevcuttur.
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Kapat") { dismiss() }
                         .fontMeta()
                         .foregroundColor(AppColor.primary)
