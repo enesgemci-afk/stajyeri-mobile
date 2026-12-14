@@ -259,6 +259,30 @@ Actions API'sine erişim sağlandı:
 
 ---
 
+### Kod denetimi (reviewer ajanı) — Android bulguları
+
+| # | Dosya | Bulgu | Düzeltme |
+|---|---|---|---|
+| 1 | `StajyeriApp.kt:93` | **Giriş sonrası bayat HOME kaydı kalıyordu** — `popUpTo(LOGIN){inclusive}` yalnızca LOGIN'i attığı için yığın `[home(misafir), home(uye)]` oluşuyordu. Geri tuşu bayat ana sayfaya dönüyor, eski ViewModel'da isim/alan/CV oranı güncel değildi ve ikinci bir ağ isteği tetikleniyordu | `onLoginSuccess` → `popUpTo(0)` (yığın tamamen temizlenir) + `launchSingleTop` |
+| 2 | `StajyeriApp.kt:150` | Çift tıklama iki giriş ekranı açıyordu | `onRequireLogin` → `launchSingleTop = true` |
+| 3 | `HomeScreen.kt:307` | **LazyColumn anahtar çakışması → crash** — `JobPostDto.id` varsayılan `""`; iki ilanda id boş/tekrarlı ise *"Key was already used"* exception | `visibleJobs = filter { id.isNotBlank() } + distinctBy { id }` → `itemsIndexed(key = { _, job -> job.id })` |
+| 4 | `HomeScreen.kt:235` | CV gücü kartı iOS'ta **Profil**'i açıyor (`HomeView.swift:213`), Android CV ekranını açıyordu | `onOpenProfile`'a bağlandı (parite) |
+| 5 | `HomeSections.kt:1325` | Rehber satırında ilan sayısı: iOS sayı bilinmiyorsa satırı hiç göstermiyor, 0'da `textFaint` kullanıyor; Android her zaman "Şu an ilan yok" + Primary yazıyordu | `count == null` → satır gizlenir; `count == 0` → `TextFaint` |
+| 6 | `HomeSections.kt:1138` | Alan ikon/tint eşleşmelerinde iOS'taki 7 dal eksikti (çocuk/eğitim, hukuk/adalet, uçak/denizcilik, tarım/hayvan, güzellik, büro, ulaştırma) | `MenuBook · Gavel · Flight · Eco · AutoAwesome · Assignment · DirectionsBus` eklendi; tint `eğitim|çocuk → 0x8B5CF6` |
+
+> **Bilinçli karar:** `onOpenJobs` navigasyonuna `launchSingleTop` **eklenmedi**.
+> Aynı `jobs?query` rotası farklı argümanla açıldığında `launchSingleTop`
+> eski argümanı koruyup **filtreyi güncellemeyebilir** — filtre doğru
+> çalışmanın önceliği, yığın büyümesi ise yalnızca geri tuşu rahatsızlığı.
+
+**Denetçinin "temiz" bulduğu alanlar:** opt-inler (FlowRow / ModalBottomSheet),
+`weight`/`align` kapsamları, `when` kapsayıcılığı, misafir/üye dallanması,
+"Sana Özel" filtreleme, hızlı başvuru, karusel sayaçları, `Routes.apply(jobId)`
+bağlantısı, 9 `HomeScreen` parametresinin tamamı — `!!` yok, sıfıra bölme yok,
+kompozisyon sırasında state yazımı yok.
+
+---
+
 ## 📂 Dosya Haritası
 
 ```
