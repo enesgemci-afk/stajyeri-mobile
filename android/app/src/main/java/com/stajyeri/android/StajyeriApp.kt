@@ -139,6 +139,16 @@ fun StajyeriApp() {
                     onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                     onOpenWageCalculator = { navController.navigate(Routes.WAGE_CALCULATOR) },
                     onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
+                    onOpenCv = { navController.navigate(Routes.CV) },
+                    onOpenProfile = {
+                        navController.navigate(Routes.PROFILE) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onRequireLogin = { navController.navigate(Routes.LOGIN) },
+                    onQuickApply = { jobId -> navController.navigate(Routes.apply(jobId)) },
                 )
             }
 
