@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
@@ -147,6 +148,12 @@ fun HomeScreen(
         if (isGuest || field == null) jobs else jobs.filter { it.fieldName == field }
     }
 
+    // LazyColumn anahtarı çakışması (crash) riskine karşı: id'si boş olan
+    // ilanlar atlanır (detay sayfasına zaten gidilemez), kalanlar tekillestirilir.
+    val visibleJobs = remember(personalJobs) {
+        personalJobs.filter { it.id.isNotBlank() }.distinctBy { it.id }
+    }
+
     Scaffold(
         containerColor = Bg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -234,7 +241,9 @@ fun HomeScreen(
                     CvPowerCard(
                         progress = insights.cvProgress,
                         hint = insights.cvHint,
-                        onClick = onOpenCv,
+                        // iOS ile aynı: CV gücü kartı Profil sekmesini açar
+                        // (Profil ekranında "CV Oluştur" kartı bulunur).
+                        onClick = onOpenProfile,
                     )
                 }
             }
@@ -291,7 +300,7 @@ fun HomeScreen(
                                 onAction = { onOpenJobs("") },
                             )
                         }
-                    } else if (personalJobs.isEmpty()) {
+                    } else if (visibleJobs.isEmpty()) {
                         // Üyenin alanında henüz ilan yok — dürüst boş durum + çıkış yolu.
                         item {
                             EmptyState(
@@ -304,8 +313,10 @@ fun HomeScreen(
                             )
                         }
                     } else {
-                        items(items = personalJobs.take(3), key = { it.id }) { job ->
-                            val index = personalJobs.indexOfFirst { it.id == job.id }
+                        itemsIndexed(
+                            items = visibleJobs.take(3),
+                            key = { _, job -> job.id },
+                        ) { index, job ->
                             FeaturedJobCard(
                                 job = job,
                                 socialProof = socialProofAt(index),

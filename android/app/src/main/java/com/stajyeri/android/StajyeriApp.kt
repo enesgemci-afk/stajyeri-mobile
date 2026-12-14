@@ -91,8 +91,12 @@ fun StajyeriApp() {
             composable(Routes.LOGIN) {
                 LoginScreen(
                     onLoginSuccess = {
+                        // Tüm yığını temizle: eski (misafir) HOME kaydı kalırsa
+                        // geri tuşu bayat bir ana sayfaya döner ve üye bilgileri
+                        // (isim, alan, CV oranı) eski ViewModel'de kalır.
                         navController.navigate(Routes.HOME) {
-                            popUpTo(Routes.LOGIN) { inclusive = true }
+                            popUpTo(0) { inclusive = false }
+                            launchSingleTop = true
                         }
                     },
                     onRegister = { navController.navigate(Routes.REGISTER) },
@@ -147,7 +151,12 @@ fun StajyeriApp() {
                             restoreState = true
                         }
                     },
-                    onRequireLogin = { navController.navigate(Routes.LOGIN) },
+                    onRequireLogin = {
+                        // Çift tıklama iki giriş ekranı açmasın.
+                        navController.navigate(Routes.LOGIN) {
+                            launchSingleTop = true
+                        }
+                    },
                     onQuickApply = { jobId -> navController.navigate(Routes.apply(jobId)) },
                 )
             }

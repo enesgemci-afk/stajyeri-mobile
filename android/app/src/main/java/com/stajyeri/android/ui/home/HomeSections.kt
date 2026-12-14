@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Business
@@ -34,9 +36,11 @@ import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flight
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MedicalServices
@@ -1134,25 +1138,37 @@ fun MesemStatCard(value: String, label: String, modifier: Modifier = Modifier) {
 
 // ---------- Meslek rehberi sheet (tam liste + arama) ----------
 
-/** Alan adından renkli ikon üretir. */
+/** Alan adından renkli ikon üretir (iOS `symbol(for:)` ile aynı dallar). */
 private fun iconForField(field: String): ImageVector {
     val f = field.lowercase()
     return when {
         f.contains("bilişim") || f.contains("yazılım") || f.contains("veri") -> Icons.Rounded.Language
         f.contains("elektrik") || f.contains("enerji") || f.contains("tesisat") -> Icons.Rounded.Bolt
         f.contains("gıda") || f.contains("yiyecek") || f.contains("gastronomi") -> Icons.Rounded.Restaurant
-        f.contains("sağlık") || f.contains("hemşire") || f.contains("hasta") -> Icons.Rounded.MedicalServices
-        f.contains("grafik") || f.contains("fotoğraf") || f.contains("tasarım") -> Icons.Rounded.Palette
-        f.contains("makine") || f.contains("metal") || f.contains("plastik") -> Icons.Rounded.Build
+        f.contains("sağlık") || f.contains("hemşire") || f.contains("hasta") ||
+            f.contains("fizyoterapi") -> Icons.Rounded.MedicalServices
+        f.contains("grafik") || f.contains("fotoğraf") || f.contains("tasarım") ||
+            f.contains("iç mimar") -> Icons.Rounded.Palette
+        f.contains("makine") || f.contains("metal") || f.contains("plastik") ||
+            f.contains("seramik") -> Icons.Rounded.Build
         f.contains("inşaat") || f.contains("mimarlık") -> Icons.Rounded.Construction
-        f.contains("moda") || f.contains("tekstil") -> Icons.Rounded.Checkroom
-        f.contains("muhasebe") || f.contains("finans") || f.contains("banka") -> Icons.Rounded.Calculate
+        f.contains("moda") || f.contains("tekstil") || f.contains("hazır giyim") -> Icons.Rounded.Checkroom
+        f.contains("muhasebe") || f.contains("finans") || f.contains("banka") ||
+            f.contains("iktisat") -> Icons.Rounded.Calculate
         f.contains("turizm") || f.contains("konaklama") || f.contains("seyahat") -> Icons.Rounded.Flight
+        f.contains("çocuk") || f.contains("eğitim") || f.contains("psikoloji") ||
+            f.contains("sosyal") -> Icons.Rounded.MenuBook
+        f.contains("hukuk") || f.contains("adalet") || f.contains("güvenlik") -> Icons.Rounded.Gavel
+        f.contains("uçak") || f.contains("denizcilik") || f.contains("gemi") -> Icons.Rounded.Flight
+        f.contains("ulaştırma") -> Icons.Rounded.DirectionsBus
+        f.contains("tarım") || f.contains("hayvan") -> Icons.Rounded.Eco
+        f.contains("güzellik") || f.contains("kuaför") -> Icons.Rounded.AutoAwesome
+        f.contains("büro") || f.contains("yönetici") -> Icons.Rounded.Assignment
         else -> Icons.Rounded.Work
     }
 }
 
-/** Alan adından gradyan rengi üretir. */
+/** Alan adından gradyan rengi üretir (iOS `tint(for:)` ile aynı dallar). */
 private fun tintForField(field: String): Color {
     val f = field.lowercase()
     return when {
@@ -1166,6 +1182,7 @@ private fun tintForField(field: String): Color {
         f.contains("moda") || f.contains("tekstil") -> Color(0xFFFF375F)
         f.contains("muhasebe") || f.contains("finans") -> Color(0xFF0A1931)
         f.contains("turizm") || f.contains("konaklama") -> Color(0xFF0AA5C9)
+        f.contains("eğitim") || f.contains("çocuk") -> Color(0xFF8B5CF6)
         else -> Color(0xFF64748B)
     }
 }
@@ -1322,15 +1339,14 @@ fun ProfessionGuideSheet(
                                         style = MaterialTheme.typography.titleSmall,
                                         color = TextStrong,
                                     )
-                                    Text(
-                                        text = if (count == null || count == 0) {
-                                            "Şu an ilan yok"
-                                        } else {
-                                            "$count aktif ilan"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Primary,
-                                    )
+                                    // iOS ile aynı: sayı bilinmiyorsa satır hiç gösterilmez.
+                                    if (count != null) {
+                                        Text(
+                                            text = if (count == 0) "Şu an ilan yok" else "$count aktif ilan",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (count == 0) TextFaint else Primary,
+                                        )
+                                    }
                                 }
                                 Icon(
                                     Icons.Rounded.ArrowForward,
