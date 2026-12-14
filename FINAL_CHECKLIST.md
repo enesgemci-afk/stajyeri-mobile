@@ -179,6 +179,13 @@ i) MESEM rehberi       — MesemGuideCard
 | `ios.yml` → simülatör | macos-15 | `54bc226` | 49411880768 | ✅ | `stajyeri-ios-simulator` (8,6 MB) |
 | `ios.yml` → cihaz `.ipa` | macos-15 | `54bc226` | 49411880768 | ✅ | `stajyeri-iphone-ipa` (3,9 MB) |
 | `android.yml` → debug APK | ubuntu | `54bc226` | 49411206433 | ✅ | `app-debug-apk` (19,2 MB) |
+| `android.yml` → debug APK **(güncel)** | ubuntu | `de2dc35` | 49419909921 | ✅ | `app-debug-apk` (19,7 MB) |
+
+> `de2dc35` = reviewer düzeltmelerinin (6 bulgu) derlenmiş hâli.
+> İndirilen APK: `C:\Users\ENES GEMCİ\Desktop\Stajyeri-debug.apk` (19 717 056 bayt,
+> 141 entry, 16 dex). İki marka varlığı APK içinde doğrulandı:
+> `res/drawable-nodpi-v4/brand_logo.png` (1200×301) ve
+> `res/drawable-nodpi-v4/brand_logo_white.png` (1200×301).
 
 **Yerel derleme yok:** Bu makinede Swift/Xcode **ve** Java/Gradle/Android SDK yok.
 Tüm doğrulama GitHub Actions üzerinden yapıldı.
@@ -210,6 +217,27 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `382e3c5` | ❌ fail | `Unresolved reference 'Banknote'` | `Icons.Rounded.Wallet` (gerçek bir Material ikonu) |
 | `382e3c5` | ❌ fail | `CapsuleShape` parametre isteyen bir fonksiyon | `RoundedCornerShape(50)` |
 | `54bc226` | ✅ **OK** | — | — |
+| `de2dc35` | ✅ **OK** | — | reviewer düzeltmeleri (ikon/tint dalları dahil) derlendi |
+
+### `popUpTo(0)` semantiği — kaynak kodla doğrulama
+
+AndroidX Navigation'ın **kaynak kodundan** doğrulandı (aşama:
+`popUpTo(0) { inclusive = false }` yazımının gerçekten yığını temizlediği):
+
+| Kanıt | Kaynak | Sonuç |
+|---|---|---|
+| `NavOptionsBuilder.android.kt` → `popUpTo(@IdRes id: Int, …)` | `navigation-common/src/androidMain/…/NavOptionsBuilder.android.kt` | `popUpTo(0)` **route "0" değil**, **destination id 0** ✓ |
+| `build()` → `else setPopUpTo(popUpToId, inclusive, saveState)` | aynı dosya | `popUpToRoute/Class/Object` null → id yolu kullanılır ✓ |
+| `NavDestinationImpl.route` setter → `if (route == null) id = 0 else id = route.hashCode()` | `navigation-common/…/internal/NavDestinationImpl.kt` | `NavHost` route vermediği için **kök NavGraph id = 0** ✓ |
+| `NavControllerImpl.popBackStackInternal(id, inclusive, saveState)` | `navigation-runtime/…/internal/NavControllerImpl.kt` | `inclusive=false` → kök grafik hariç her şey `popOperations`'a girer ✓ |
+| `NavigatorState.pop()` → `takeWhile { it != popUpTo }` | `navigation-common/…/NavigatorState.kt` | her `popOperations` girdisi bir kaydı atar (LOGIN, eski HOME) ✓ |
+
+**Sonuç (giriş sonrası):** `[rootGraph, HOME(misafir), LOGIN]`
+→ `popUpTo(0){inclusive=false}` → `[rootGraph]`
+→ `navigate(HOME){launchSingleTop}` → **`[rootGraph, HOME(üye)]`** — bayat kayıt yok ✓
+
+> `popUpTo(0) { inclusive = true }` (çıkış) ise kök grafığı de attığı için
+> yığın tamamen boşalır → `navigate(LOGIN)` → `[rootGraph, LOGIN]` ✓
 
 **Yeni statik denetleyici: `kotlin-check.cjs`** (Windows'ta gerçek derleyici yokken)
 - Import çözümlemesi (proje + AndroidX + Compose beyaz listeleri)
