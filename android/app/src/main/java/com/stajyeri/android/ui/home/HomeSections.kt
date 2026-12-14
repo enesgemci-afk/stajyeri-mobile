@@ -63,9 +63,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stajyeri.android.R
 import com.stajyeri.android.core.AppConstants
+import com.stajyeri.android.core.containsTr
 import com.stajyeri.android.core.formatRelativeDate
 import com.stajyeri.android.data.remote.dto.JobPostDto
 import com.stajyeri.android.ui.components.CompanyLogo
@@ -931,11 +932,15 @@ fun FeaturedJobCard(
 }
 
 /** Servis / yemek etiketlerinden tek bir rozet metni üretir. */
-private fun amenityText(job: JobPostDto): String? = when (job.hasShuttle == true, job.hasLunch == true) {
-    true, true -> "Servis + Yemek"
-    true, false -> "Servis"
-    false, true -> "Yemek"
-    false, false -> null
+private fun amenityText(job: JobPostDto): String? {
+    val shuttle = job.hasShuttle == true
+    val lunch = job.hasLunch == true
+    return when {
+        shuttle && lunch -> "Servis + Yemek"
+        shuttle -> "Servis"
+        lunch -> "Yemek"
+        else -> null
+    }
 }
 
 @Composable

@@ -20,11 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CapsuleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Banknote
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
@@ -33,6 +31,7 @@ import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -217,7 +216,7 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f),
                         )
                         HomeStatCard(
-                            symbol = Icons.Rounded.Banknote,
+                            symbol = Icons.Rounded.Wallet,
                             value = "%30–50",
                             label = "Garantili\nöğrenci ücreti",
                             tint = Color(0xFF34C759),
@@ -341,7 +340,7 @@ fun HomeScreen(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ToolTileCard(
-                            symbol = Icons.Rounded.Banknote,
+                            symbol = Icons.Rounded.Wallet,
                             title = "Staj Ücretleri",
                             subtitle = "3308 haklarını hesapla",
                             tint = Color(0xFF34C759),
@@ -451,7 +450,7 @@ private fun HomeTopBar(
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = Color.White,
                 modifier = Modifier
-                    .clip(CapsuleShape)
+                    .clip(RoundedCornerShape(50))
                     .background(Primary)
                     .clickable { onLogin() }
                     .padding(horizontal = 18.dp, vertical = 9.dp),
