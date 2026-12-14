@@ -128,6 +128,19 @@ i) mesemSection      — MESEM rehberi (kademeli açılım)
 - `HomeHeroBanner` güven rozetleri dar ekranda (iPhone SE) taşıyordu → `ViewThatFits` ile alt satıra sarar
 - `HomeViewModel.loadState` yalnızca 6 ilan tutuyordu → meslek karuselindeki "N ilan" rozetleri gerçek sayımı göstermiyordu; artık tüm aktif ilanlar tutuluyor (`featuredSection` kendi içinde `prefix(3)` uygular)
 
+### Kod denetimi (reviewer ajanı) — bulunan 4 ek gerçek hata
+
+| # | Dosya | Hata | Düzeltme |
+|---|---|---|---|
+| 1 | `Theme.swift:297` + `HomeSections.swift:174` | **`BrandLogoDark` diye bir varlık YOK** — `BrandLogoDark.png`, `BrandLogo.imageset` içindeki karanlık *görünüm varyantıydı*, ayrı bir varlık adı değil. `Image("BrandLogoDark")` boş render ediliyordu → hero'da logo görünmüyordu | Yeni `BrandLogoDark.imageset` oluşturuldu (beyaz logo, 1x/2x/3x + Contents.json). Piksel doğrulaması: `BrandLogo.png` %87 koyu, `BrandLogoDark.png` %75 açık |
+| 2 | `HomeSections.swift` + `HomeView.swift` | **`ToolTileCard` `NavigationLink` etiketi içinde iç içe `Button` barındırıyordu** — en derin kontrol dokunuşu yutuyor, link hiç tetiklenmiyordu. "Staj Ücretleri", "Alan Seçim Testi" ve üye "CV Oluştur" kutuları **ölüydü** | `ToolTileCard.action` opsiyonel yapıldı: `action` verilmezse kart salt görsel (NavigationLink etiketi), verilirse Button. `HomeView`'deki NavigationLink etiketlerinden boş `{}` closure'ları kaldırıldı |
+| 3 | `JobListView.swift:62` | **`.onAppear` bayat sorguyu her sekme görüntülenmesinde yeniden uyguluyordu** — kullanıcının elle yazdığı arama eziliyordu ("ankara" → Ana Sayfa → İlanlar → "Bilişim Teknolojileri"ne dönüyordu) | İstek "tüketildi": `router.jobsQuery = nil`. Başka okuyucu olmadığı doğrulandı (4 referans) |
+| 4 | `HomeView.swift:352` | **"Sana Özel" başlığı kişiselleştirilmemişti** — üye kendi alanının ilanlarını görmüyordu, en yeni 3 ilan gösteriliyordu | Üye için `session.studentProfile?.fieldName` alanına göre filtreleme; alanında ilan yoksa dürüst boş durum + "Tüm İlanları Gör" çıkış yolu |
+
+**Varlık referansı denetimi:** Projede adlandırılmış tek varlık referansı
+`Image("BrandLogo" | "BrandLogoDark")` — ikisi de mevcut ✓
+(Diğer tüm `Image(...)` çağrıları `systemName:` ile SF Symbol kullanıyor.)
+
 ### Yeni statik denetleyici: `swift-undef.cjs`
 - Bracket/parantez dengesi
 - `self.<üye>` referanslarında tanımsız üye taraması
