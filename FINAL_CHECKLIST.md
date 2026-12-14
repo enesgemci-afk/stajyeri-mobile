@@ -1,0 +1,141 @@
+# 🏠 Stajyeri.net — Ana Sayfa Yeniden Tasarım
+
+**Tarih:** Aralık 2026 · **Kapsam:** iOS Ana Sayfa (görsel ağırlıklı)
+
+---
+
+## 🔍 Araştırma: GitHub + App Store Referansları
+
+| Repo / Kaynak | Alınan Kalıp | Uygulamada |
+|---|---|---|
+| `Junaed29/SwiftUI-Professional-Network` | Token tabanlı tema, chip/carousel, ThemedCard, gradient hero, type-safe routing | `HomeSections.swift` tasarım sistemi |
+| `Farial-mahmod/iOS-App-UI-Designs` | Popüler uygulama home ekranı klonları | Hero + karusel düzeni |
+| `normansanchezn/NormanDSKit` | Liquid Glass'a hazır token mimarisi | `AppColor`/`AppSpacing`/`AppRadius` tek kaynak |
+| `med-temiimi/ReusableCarousel` | Yatay karusel bileşeni | `ProfessionCarousel` |
+| `bkeys818/CardCarousel` | Kart karuseli | `ProfessionCard` |
+| `ref.theseeker.io/r/5098` (Job Finder) | Gradient header + beyaz kartlar + yatay iş kartları | `HomeHeroBanner` + `FeaturedJobCard` |
+| `internly` / `WayUp` / `Runway` (App Store) | Öğrenci odaklı iş uygulaması akışları | Meslek karuseli + alan filtreleme |
+
+**Uygulanan prensipler:**
+1. Gradient hero + dekoratif geometri (App Store vitrini hissi)
+2. Yatay kategori karuseli — meslek alanları
+3. Adımlı görsel akış — 4+1 MESEM modeli
+4. Renk kodlu ikon tile'ları — her meslek kendi renginde
+5. Kritik sayılar üstte (yer sabitliği sözleşmesi §5)
+
+---
+
+## ✅ Yapılan Değişiklikler
+
+### Yeni Dosya: `ios/Features/Home/HomeSections.swift` (877 satır)
+
+| Bileşen | Açıklama |
+|---|---|
+| `ProfessionCategory` | 10 öne çıkan meslek alanı (SF Symbol + gradient renk + tagline + `job_posts.field_name` sorgusu) |
+| `HomeHeroBanner` | Gradient vitrin: logo · eyebrow · başlık · alt metin · tek CTA · güven rozetleri + dekoratif daireler |
+| `HomeStatCard` | Renkli ikonlu istatistik kartı (41 alan / %30–50 ücret / 4+1) |
+| `ProfessionCard` | Renkli gradient ikon tile + ad + tagline + ilan sayısı rozeti + seçili vurgusu |
+| `ProfessionCarousel` | Yatay sürüklenen karusel + bölüm başlığı + "Tümü" aksiyonu |
+| `HowItWorksCard` | 4+1 adım akışı (İlanı seç → Başvur → 4 gün işletme → 1 gün okul → Kalfalık) |
+| `ToolTileCard` | Gradient ikonlu araç kartı + kilit rozeti (misafir CV) |
+| `ProfessionGuideSheet` | Aramalı tam meslek listesi (MESEM 41 / Üniversite 24 sekmesi) + alan başına renkli ikon |
+
+### Yeniden Yazılan: `ios/Features/Home/HomeView.swift`
+
+**Eski yapı (7 blok):** topBar · title · search · stats · featured · tools · mesem
+
+**Yeni yapı (10 blok):**
+```
+a) topBar            — avatar + zil (üye) / marka + Giriş (misafir)
+b) heroSection       — HERO gradient vitrin (misafir) / kişisel karşılama + CV kartı (üye)
+c) searchButton      — TEK arama alanı → İlanlar
+d) statStripSection  — renkli ikonlu 3'lü istatistik (misafir)
+   cvPowerSection    — Özgeçmiş gücü kartı (üye)
+e) professionCarouselSection — MESLEK ALANLARI karuseli  ← YENİ
+f) featuredSection   — zengin ilan kartları (3 adet)
+g) howItWorksSection — NASIL ÇALIŞIR? 4+1 adım akışı    ← YENİ
+h) toolsSection      — 4 renkli gradient ikonlu araç kartı
+i) mesemSection      — MESEM rehberi (kademeli açılım)
+```
+
+**Yeni `FeaturedJobCard`** (liste satırı yerine):
+- Logo 48pt · Başlık (2 satır) · İşletme · Konum
+- 3 etiket: TrustBadge + alan + servis/yemek
+- Sosyal kanıt + ücret rozeti
+- Hızlı Başvur butonu + tarih
+
+### Değiştirilen Dosyalar
+
+| Dosya | Değişiklik |
+|---|---|
+| `ios/DesignSystem/Theme.swift` | `BrandWordmark` + `Variant` enumu (`.adaptive` / `.alwaysLight` — hero'da beyaz logo) |
+| `ios/App/MainTabView.swift` | Kullanılmayan `openProfessionGuide()` kaldırıldı |
+| `ios/Features/Jobs/JobListView.swift` | `.onAppear` ile bekleyen sorgunun uygulanması (ilk açılışta da filtre çalışsın) |
+
+---
+
+## 🎯 Tasarım Sözleşmesi Uyumu
+
+| Kural | Durum | Not |
+|---|---|---|
+| **3-4 aksiyon kuralı** (§4) | ✅ | Ayrı eylem *türleri* 4: Keşfet · İlan aç · Hızlı Başvur · Araç. Karusel kartları "keşfet"in filtre varyantıdır. |
+| **Navigasyon 4 sekme** (§1) | ✅ | Değişmedi. Favoriler → Başvurular içinde. |
+| **Renk anlamı** (§3) | ✅ | Teal = eylem · Turuncu = dikkat ("En çok kazandıran") · Gri = pasif |
+| **Karanlık mod** (§3) | ✅ | Sembolik `AppColor.*`; hero gradyanı sabit koyu lacivert (karanlıkta beyaza dönmez) |
+| **8pt ızgara** (§6) | ✅ | Tüm boşluklar `AppSpacing` |
+| **Kritik sayılar üstte** (§5) | ✅ | İstatistik şeridi hero'nun hemen altında |
+| **Yer sabitliği** (§2) | ✅ | Yeni bölümler eklenen, hiçbir şey taşınmadı |
+| **Erişilebilirlik** (§7) | ✅ | Tüm kartlarda `accessibilityLabel`, 44pt+ hedef alanı, Dynamic Type |
+
+---
+
+## 🧪 Doğrulama
+
+### Statik denetim
+- [x] Tüm Swift dosyalarında parantez/süslü/parantez dengesi doğrulandı (özel denetleyici)
+- [x] HTML: div/button/label dengesi, JS söz dizimi, yinelenen id, kırık görsel, tanımsız onclick → **0 hata**
+- [x] Katalog HTML'i doğrulandı → **temiz**
+
+### Tarayıcı testi (HTML önizleme)
+- [x] Hero, stat kartları, karusel, zengin ilan kartları, 4+1 adımlar render ediliyor
+- [x] 7 görselin tamamı yükleniyor, kırık yok
+- [x] Hero CTA → İlanlar sekmesi
+- [x] Karusel kartı → alan filtresi + seçili vurgu
+- [x] "Tümü" → rehber modalı: 41 MESEM satırı / 24 Üniversite satırı
+- [x] Rehber araması ("bilişim" → 1 sonuç)
+- [x] Sekme değiştirme (MESEM ↔ Üniversite)
+- [x] Misafir ⇄ Üye geçişi (hero değişimi)
+- [x] Karanlık mod
+- [x] İlan detayı + Hızlı Başvur → giriş modalı
+
+### CI (GitHub Actions — macos-15, gerçek derleme)
+- [x] `ios.yml` → simülatör `.app` (appetize.io) + cihaz `.ipa` (AltStore)
+
+---
+
+## 📂 Dosya Haritası
+
+```
+mobile/
+├── ios/Features/Home/
+│   ├── HomeView.swift        (yeniden yazıldı — 10 bloklu görsel yapı)
+│   ├── HomeSections.swift    (YENİ — 7 görsel bileşen)
+│   └── HomeViewModel.swift   (değişmedi)
+├── ios/DesignSystem/Theme.swift      (BrandWordmark.Variant)
+├── ios/App/MainTabView.swift          (temizlik)
+├── ios/Features/Jobs/JobListView.swift (onAppear fix)
+├── FINAL_CHECKLIST.md
+└── .github/workflows/ios.yml          (CI — otomatik tetiklenir)
+
+gozlem-onizleme.html   → V3: yeni ana sayfa + meslek rehberi modalı
+gozlem-katalogu.html    → yeni kontrol maddeleri + A0 test akışı
+```
+
+---
+
+## 🚀 Sonraki Adımlar
+
+1. **CI sonucunu izle** — push sonrası macos-15'te gerçek derleme
+2. **IPA indir** → AltStore ile iPhone'a kur → akışları doğrula
+3. **App Store hazırlığı** — Version Bump + PrivacyInfo.xcstrings
+4. **Android tarafı** — Compose'da aynı tasarım dilini uygula

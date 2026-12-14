@@ -280,11 +280,21 @@ extension View {
 /// Uygulamanın gerçek kelime markası (stajyeri.net logosu).
 /// Açık/koyu görünüm için ideal varyantı asset kataloğu seçer.
 struct BrandWordmark: View {
+
+    /// Logo varyantı.
+    enum Variant {
+        /// Görünüm moduna göre değişir (açık → renkli, koyu → beyaz)
+        case adaptive
+        /// Her zaman beyaz (koyu gradient zemin üzerinde — hero alanı)
+        case alwaysLight
+    }
+
     var height: CGFloat = 28
+    var variant: Variant = .adaptive
     var showsAccessibilityLabel: Bool = true
 
     var body: some View {
-        Image("BrandLogo")
+        Image(variant == .alwaysLight ? "BrandLogoDark" : "BrandLogo")
             .resizable()
             .scaledToFit()
             .frame(height: height)
