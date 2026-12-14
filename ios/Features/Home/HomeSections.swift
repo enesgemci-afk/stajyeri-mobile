@@ -586,6 +586,10 @@ struct HowItWorksCard: View {
 // MARK: - Araç kartı (renkli gradyan ikon)
 
 /// Kariyer aracı kartı — her araç kendi renginde ikon tile ile.
+///
+/// NOT: `action` opsiyoneldir. `NavigationLink` etiketi içinde kullanıldığında
+/// `action` verilmez; aksi halde iç içe `Button` dokunuşu yutar ve link
+/// hiç tetiklenmez (ölü kart).
 struct ToolTileCard: View {
     let symbol: String
     let title: String
@@ -593,63 +597,80 @@ struct ToolTileCard: View {
     let tint: UInt32
     /// Kilit mi (giriş gerektirir)?
     var isLocked: Bool = false
-    let action: () -> Void
+    /// Tıklanınca çalışacak eylem. `nil` ise kart yalnızca görseldir
+    /// (NavigationLink etiketi olarak kullanılır).
+    var action: (() -> Void)? = nil
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                HStack {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: tint), Color(hex: tint).opacity(0.72)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Image(systemName: symbol)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                    .frame(width: 42, height: 42)
-                    .shadow(color: Color(hex: tint).opacity(0.28), radius: 8, x: 0, y: 4)
-                    .accessibilityHidden(true)
-
-                    Spacer()
-
-                    if isLocked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(AppColor.textFaint)
-                            .accessibilityHidden(true)
-                    }
-                }
-
-                Text(title)
-                    .fontCardTitle()
-                    .foregroundColor(AppColor.textStrong)
-                    .lineLimit(1)
-
-                Text(subtitle)
-                    .fontMeta()
-                    .foregroundColor(AppColor.textSoft)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+        if let action {
+            Button(action: action) {
+                cardContent
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(AppSpacing.md)
-            .background(AppColor.surface)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
-                    .stroke(AppColor.border, lineWidth: 1)
-            )
-            .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 4)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(accessibilityText)
+            .accessibilityAddTraits(.isButton)
+        } else {
+            cardContent
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(accessibilityText)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title). \(subtitle)\(isLocked ? ". Giriş gerekiyor" : "")")
+    }
+
+    private var accessibilityText: String {
+        "\(title). \(subtitle)\(isLocked ? ". Giriş gerekiyor" : "")"
+    }
+
+    private var cardContent: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            HStack {
+                ZStack {
+                    RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: tint), Color(hex: tint).opacity(0.72)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Image(systemName: symbol)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+                .frame(width: 42, height: 42)
+                .shadow(color: Color(hex: tint).opacity(0.28), radius: 8, x: 0, y: 4)
+                .accessibilityHidden(true)
+
+                Spacer()
+
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(AppColor.textFaint)
+                        .accessibilityHidden(true)
+                }
+            }
+
+            Text(title)
+                .fontCardTitle()
+                .foregroundColor(AppColor.textStrong)
+                .lineLimit(1)
+
+            Text(subtitle)
+                .fontMeta()
+                .foregroundColor(AppColor.textSoft)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(AppSpacing.md)
+        .background(AppColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
+                .stroke(AppColor.border, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 4)
     }
 }
 

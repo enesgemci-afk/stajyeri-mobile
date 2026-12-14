@@ -395,9 +395,18 @@ struct HomeView: View {
                         title: "Henüz ilan yok",
                         message: "Yeni staj ilanları eklendiğinde burada göreceksin."
                     )
+                } else if personalJobs.isEmpty {
+                    // Üyenin alanında henüz ilan yok — dürüst boş durum + çıkış yolu.
+                    EmptyStateView(
+                        icon: "magnifyingglass",
+                        title: "\(studentField ?? "Senin alanında") ilanı yok",
+                        message: "Şu an senin alanında açık staj ilanı bulunmuyor. Tüm ilanlara göz atabilirsin.",
+                        buttonTitle: "Tüm İlanları Gör",
+                        action: { router.openJobs() }
+                    )
                 } else {
                     VStack(spacing: AppSpacing.sm) {
-                        ForEach(Array(jobs.prefix(3).enumerated()), id: \.element.id) { index, job in
+                        ForEach(Array(personalJobs.prefix(3).enumerated()), id: \.element.id) { index, job in
                             FeaturedJobCard(job: job,
                                             socialProof: JobRowView.socialProof(at: index)) {
                                 if isGuest {
@@ -412,6 +421,20 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    /// Öğrencinin kendi meslek alanı (yoksa nil).
+    private var studentField: String? {
+        guard let field = session.studentProfile?.fieldName, !field.isEmpty else { return nil }
+        return field
+    }
+
+    /// "Sana Özel" listesi — üye ise yalnızca kendi alanının ilanları.
+    /// Misafirde (veya alanı bilinmeyen üyede) tüm ilanlar döner.
+    private var personalJobs: [JobPost] {
+        guard case .loaded(let jobs) = viewModel.loadState else { return [] }
+        guard !isGuest, let field = studentField else { return jobs }
+        return jobs.filter { $0.fieldName == field }
     }
 
     // MARK: - g) NASIL ÇALIŞIR? (4+1 adım akışı)
@@ -441,13 +464,15 @@ struct HomeView: View {
                 GridItem(.flexible(), spacing: AppSpacing.sm),
                 GridItem(.flexible(), spacing: AppSpacing.sm)
             ], spacing: AppSpacing.sm) {
+                // NOT: NavigationLink etiketi içinde ToolTileCard'a `action`
+                // VERİLMEZ — iç içe Button dokunuşu yutar ve link ölü kalır.
                 NavigationLink {
                     WageCalculatorView()
                 } label: {
                     ToolTileCard(symbol: "banknote.fill",
                                  title: "Staj Ücretleri",
                                  subtitle: "3308 haklarını hesapla",
-                                 tint: 0x34C759) {}
+                                 tint: 0x34C759)
                 }
                 .buttonStyle(.plain)
 
@@ -457,7 +482,7 @@ struct HomeView: View {
                     ToolTileCard(symbol: "list.clipboard.fill",
                                  title: "Alan Seçim Testi",
                                  subtitle: "6 soruda sana uygun alanı keşfet",
-                                 tint: 0xAF52DE) {}
+                                 tint: 0xAF52DE)
                 }
                 .buttonStyle(.plain)
 
@@ -477,7 +502,7 @@ struct HomeView: View {
                         ToolTileCard(symbol: "doc.badge.plus",
                                      title: "CV Oluştur",
                                      subtitle: "Dakikalar içinde stajyer CV'si",
-                                     tint: 0x00A8B5) {}
+                                     tint: 0x00A8B5)
                     }
                     .buttonStyle(.plain)
                 }

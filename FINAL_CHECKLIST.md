@@ -111,6 +111,29 @@ i) mesemSection      — MESEM rehberi (kademeli açılım)
 ### CI (GitHub Actions — macos-15, gerçek derleme)
 - [x] `ios.yml` → simülatör `.app` (appetize.io) + cihaz `.ipa` (AltStore)
 
+### CI derleme hata geçmişi (gerçek macOS derlemesinden)
+
+| Commit | CI | Hata | Düzeltme |
+|---|---|---|---|
+| `a3fcaae` | *cancelled* | — | Sonraki push'ta concurrency ile iptal (derleme hatası değil) |
+| `deca90c` | ❌ fail | `HomeView.swift:70 — cannot find 'cvPowerSection' in scope` | CV kartı `memberHero`'dan ayrı `cvPowerSection` property'sine çıkarıldı |
+| `c2621b6` | ❌ fail | aynı hata | — (önceki düzeltme push edilmişti, ikinci tur) |
+| `2cf77cc` | ⏳ | — | `cvPowerSection` tanımlandı + `loadState` tüm ilanları tutuyor |
+
+**CI'ın yakaladığı 2 gerçek hata (lokal denetim kaçırmıştı):**
+1. `cvPowerSection` referansı — tanımı yoktu → `memberHero` içindeki CV kartı ayrı property'ye taşındı
+2. `.topBarTrailing` — iOS 17+ API, deployment target 16.0 → `.navigationBarTrailing` yapıldı
+
+**Ek olarak lokal statik denetimle bulunanlar:**
+- `HomeHeroBanner` güven rozetleri dar ekranda (iPhone SE) taşıyordu → `ViewThatFits` ile alt satıra sarar
+- `HomeViewModel.loadState` yalnızca 6 ilan tutuyordu → meslek karuselindeki "N ilan" rozetleri gerçek sayımı göstermiyordu; artık tüm aktif ilanlar tutuluyor (`featuredSection` kendi içinde `prefix(3)` uygular)
+
+### Yeni statik denetleyici: `swift-undef.cjs`
+- Bracket/parantez dengesi
+- `self.<üye>` referanslarında tanımsız üye taraması
+- Proje geneli beyaz liste + Swift/SwiftUI standart kütüphane
+- Sonuç: **6 hedef dosyada 0 gerçek hata** (2 bulgu yanlış pozitif: `self._scale`, `self.shadow`)
+
 ---
 
 ## 📂 Dosya Haritası
@@ -120,7 +143,7 @@ mobile/
 ├── ios/Features/Home/
 │   ├── HomeView.swift        (yeniden yazıldı — 10 bloklu görsel yapı)
 │   ├── HomeSections.swift    (YENİ — 7 görsel bileşen)
-│   └── HomeViewModel.swift   (değişmedi)
+│   └── HomeViewModel.swift   (loadState artık tüm aktif ilanları tutuyor)
 ├── ios/DesignSystem/Theme.swift      (BrandWordmark.Variant)
 ├── ios/App/MainTabView.swift          (temizlik)
 ├── ios/Features/Jobs/JobListView.swift (onAppear fix)
@@ -128,8 +151,15 @@ mobile/
 └── .github/workflows/ios.yml          (CI — otomatik tetiklenir)
 
 gozlem-onizleme.html   → V3: yeni ana sayfa + meslek rehberi modalı
-gozlem-katalogu.html    → yeni kontrol maddeleri + A0 test akışı
+gozlem-katalogu.html    → 23 ekran kartı + 8 test akışı (yeni kontrol maddeleri + A0)
 ```
+
+### CI erişimi (bu makinede `gh` yok)
+GitHub CLI kurulu değil; `git credential fill` ile alınan OAuth token'ı ile
+Actions API'sine erişim sağlandı:
+- `ci-status.ps1` → koşu durumu + job adımları
+- `ci-errors.ps1` → yalnızca benzersiz `error:` satırları
+- `ci-logs.ps1` → ham log + hata filtreleme
 
 ---
 

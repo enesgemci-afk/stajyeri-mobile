@@ -56,14 +56,20 @@ struct JobListView: View {
         }
         .onChange(of: router.jobsQuery) { request in
             // Ana Sayfa araması → İlanlar sekmesi (arama odaklı).
+            //
+            // NOT: İstek "tüketilir" (jobsQuery = nil). Aksi halde sekme
+            // her görüntülendiğinde eski sorgu yeniden uygulanır ve
+            // kullanıcının elle yazdığı arama ezilir.
             guard let request else { return }
             viewModel.filter.searchText = request.query
+            router.jobsQuery = nil
         }
         .onAppear {
             // Sekme ilk kez açıldığında bekleyen sorguyu uygula
             // (ana sayfadan gelen arama ilk açılışta da çalışsın).
             if let request = router.jobsQuery, !request.query.isEmpty {
                 viewModel.filter.searchText = request.query
+                router.jobsQuery = nil
             }
         }
     }
