@@ -174,11 +174,11 @@ i) MESEM rehberi       — MesemGuideCard
 
 ### CI (GitHub Actions — gerçek derleme)
 
-| Workflow | Runner | Durum | Artifact |
-|---|---|---|---|
-| `ios.yml` → simülatör | macos-15 | ✅ | `stajyeri-ios-simulator` (appetize.io) |
-| `ios.yml` → cihaz `.ipa` | macos-15 | ✅ | `stajyeri-iphone-ipa` (AltStore) |
-| `android.yml` → debug APK | ubuntu | ✅ | `app-debug-apk` (19,2 MB) |
+| Workflow | Runner | Commit | Koşu ID | Durum | Artifact |
+|---|---|---|---|---|---|
+| `ios.yml` → simülatör | macos-15 | `54bc226` | 49411880768 | ✅ | `stajyeri-ios-simulator` (8,6 MB) |
+| `ios.yml` → cihaz `.ipa` | macos-15 | `54bc226` | 49411880768 | ✅ | `stajyeri-iphone-ipa` (3,9 MB) |
+| `android.yml` → debug APK | ubuntu | `54bc226` | 49411206433 | ✅ | `app-debug-apk` (19,2 MB) |
 
 **Yerel derleme yok:** Bu makinede Swift/Xcode **ve** Java/Gradle/Android SDK yok.
 Tüm doğrulama GitHub Actions üzerinden yapıldı.
@@ -291,10 +291,11 @@ gozlem-katalogu.html    → 25 ekran kartı + 9 test akışı (Android parity + 
 
 ## 📦 Dağıtım
 
-| Platform | Dosya | Nasıl kurulur |
-|---|---|---|
-| iOS | `Masaüstü/Stajyeri.ipa` | AltStore → Sideload → dosyayı seç |
-| Android | `Masaüstü/Stajyeri-debug.apk` | APK'yı telefona at → "bilinmeyen kaynak" iznini ver |
+| Platform | Dosya | Boyut | Nasıl kurulur |
+|---|---|---|---|
+| iOS | `Masaüstü/Stajyeri.ipa` | 3,94 MB | AltStore → Sideload → dosyayı seç |
+| iOS (simülatör) | `Masaüstü/Stajyeri-simulator.zip` | 8,66 MB | appetize.io → sürükle-bırak |
+| Android | `Masaüstü/Stajyeri-debug.apk` | 19,7 MB | APK'yı telefona at → "bilinmeyen kaynak" iznini ver |
 
 ---
 
