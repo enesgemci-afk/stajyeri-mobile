@@ -47,6 +47,12 @@ final class AppRouter: ObservableObject {
     func openProfile() {
         selectedTab = .profile
     }
+
+    /// Meslek seçimi rehberi açar — öğrenciye alan tercihleri gösterir.
+    func openProfessionGuide() {
+        // Profession guide, ana sayfada inline gösterilecek.
+        // Sheet olarak açılacak ana akışta.
+    }
 }
 
 // MARK: - Ana sekmeler

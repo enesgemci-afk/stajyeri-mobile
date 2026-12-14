@@ -38,6 +38,10 @@ struct HomeView: View {
     @State private var matchingNewCount = 0
     @State private var didLoadInsights = false
 
+    // MARK: - Meslek seçimi rehberi sheet'i
+
+    @State private var showProfessionGuide = false
+
     // MARK: - Hızlı başvuru
 
     @State private var applyJob: JobPost?
@@ -79,6 +83,8 @@ struct HomeView: View {
     }
 
     // MARK: - a) Üst alan: üye → avatar + zil / misafir → marka + Giriş
+
+// MARK: - y) Meslek seçimi rehberi (yeni: kartlı özet + kademeli açılım)
 
     private var topBar: some View {
         HStack(spacing: AppSpacing.md) {
@@ -145,13 +151,25 @@ struct HomeView: View {
         .padding(.horizontal, AppSpacing.screen)
     }
 
-    // MARK: - b) Large Title + karşılama
+    // MARK: - b) Large Title + görselKarışkar karşılama
 
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            Text(greeting)
-                .fontScreenTitle()
-                .foregroundColor(AppColor.textStrong)
+            HStack {
+                Text(greeting)
+                    .fontScreenTitle()
+                    .foregroundColor(AppColor.textStrong)
+
+                Spacer()
+
+                // Meslek seviyesi badge (misafir için giriş daveti)
+                if isGuest {
+                    BadgePill(text: "Meslek Seç", background: AppColor.primary) {
+                        router.openProfessionGuide()
+                    }
+                    .accessibilityLabel("Meslek seçimi rehberi aç")
+                }
+            }
 
             Text(newJobsLine)
                 .fontBody()
@@ -198,14 +216,39 @@ struct HomeView: View {
         .accessibilityLabel("İlanlarda ara")
     }
 
-    // MARK: - d) Misafir: site istatistik şeridi
+    // MARK: - d) Misafir: improved statistic bar + profession guide
 
-    /// Site hero'sundaki üçlü istatistik (41 alan · %30–50 ücret · 4+1 model).
+    /// Misafir ekranı için görsel statistic bar + meslek seçimi gateway.
     private var guestStatsSection: some View {
-        HStack(spacing: AppSpacing.sm) {
-            GuestStatTile(value: "41", label: "Meslek\nalanı")
-            GuestStatTile(value: "%30–50", label: "Garantili\nöğrenci ücreti")
-            GuestStatTile(value: "4+1", label: "İşletme +\nokul modeli")
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            // Önceki istatistikler yatay satıra alınıyor (isteğe bağlı).
+            HStack(spacing: AppSpacing.sm) {
+                GuestStatTile(value: "41", label: "Meslek\nalanı")
+                GuestStatTile(value: "%30–50", label: "Garantili\nöğrenci ücreti")
+                GuestStatTile(value: "4+1", label: "İşletme +\nokul modeli")
+            }
+
+            // Meslek seçimi çağrısı — öğrenciye "hangi alanı seçmelisin?" yönlendiriyor.
+            Button {
+                showProfessionGuide = true
+            } label: {
+                HStack(spacing: AppSpacing.sm) {
+                    Image(systemName: "graduationcap.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("Meslek Seçimi Rehberi")
+                        .fontTag()
+                        .foregroundColor(.white)
+                }
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, AppSpacing.xs + 2)
+                .background(AppColor.primary)
+                .clipShape(Capsule())
+            }
+            .accessibilityLabel("Meslek seçimi rehberi — hangi mesleği seçmeliyim")
+            .sheet(isPresented: $showProfessionGuide) {
+                ProfessionGuideView()
+            }
         }
         .padding(.horizontal, AppSpacing.screen)
     }
@@ -535,10 +578,136 @@ private struct MesemStat: View {
     }
 }
 
+// MARK: - Pill etiket (tek satır, renkli)
+
+private struct BadgePill: View {
+    let text: String
+    let background: Color
+    let action: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: AppSpacing.xs) {
+            Text(text)
+                .fontTag()
+                .foregroundColor(.white)
+            if let action = action {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundColor(.white)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.xs + 2)
+        .background(background)
+        .clipShape(Capsule())
+    }
+}
+
 struct HomeView_Previews: PreviewProvider {
     static var previews: some View {
         HomeView()
             .environmentObject(SessionManager.shared)
             .environmentObject(AppRouter())
+    }
+}
+
+// MARK: - Meslek Seçimi Rehberi (inline sheet)
+
+// Seçilen mesleğin yönlendirilmesi için basit model
+struct ProfessionGuideItem: Identifiable {
+    let id = UUID()
+    let title: String
+    let shortLabel: String
+    let systemImage: String
+}
+
+private struct ProfessionGuideView: View {
+    @EnvironmentObject private var session: SessionManager
+    @EnvironmentObject private var router: AppRouter
+    @State private var selected: ProfessionGuideItem? = nil
+
+    let items = [
+        ProfessionGuideItem(title: "Bilişim Teknolojileri", shortLabel: "Bilgisayar", systemImage: "network"),
+        ProfessionGuideItem(title: "Mimarlık ve Tasarım", shortLabel: "Mimari", systemImage: "pencil"),
+        ProfessionGuideItem(title: "Sağlık Hizmetleri", shortLabel: "Doktor", systemImage: "stethoscope"),
+        ProfessionGuideItem(title: "Müfredat ve Finans", shortLabel: "Muhasebe", systemImage: "creditcard"),
+        ProfessionGuideItem(title: "Eğitim ve Öğretim", shortLabel: "Öğretmen", systemImage: "book"),
+        ProfessionGuideItem(title: "Yapı ve İnşaat", shortLabel: "Mimari", systemImage: "hammer"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                // Başlık
+                Text("Hangisi sizin için?")
+                    .fontScreenTitle()
+                    .foregroundColor(AppColor.textStrong)
+                    .padding(.horizontal, AppSpacing.screen)
+
+                // Kartlı seçim listesi
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        ForEach(items) { item in
+                            Button {
+                                selected = item
+                                // Mesleğe göre ilan filtreleme yap
+                                router.openJobs(search: item.shortLabel)
+                                showProfessionGuide = false
+                            } label: {
+                                HStack(spacing: AppSpacing.md) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
+                                            .fill(AppColor.primarySoft)
+                                        Image(systemName: item.systemImage)
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundColor(AppColor.primary)
+                                    }
+                                    .frame(width: 50, height: 50)
+
+                                    VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                                        Text(item.title)
+                                            .fontCardTitle()
+                                            .foregroundColor(AppColor.textStrong)
+                                        Text(item.shortLabel)
+                                            .fontMeta()
+                                            .foregroundColor(AppColor.textSoft)
+                                    }
+
+                                    Spacer()
+
+                                    if selected?.id == item.id {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 14, weight: .bold))
+                                            .foregroundColor(AppColor.primary)
+                                    }
+                                }
+                                .padding(AppSpacing.md)
+                                .background(AppColor.surface)
+                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+                                .accessibilityElement(children: .combine)
+                                .accessibilityLabel(item.title + " seçildi")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.screen)
+                }
+
+                // Kapat butonu
+                Button("Kapat") {
+                    showProfessionGuide = false
+                }
+                .fontAppButton()
+                .foregroundColor(AppColor.primary)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, AppSpacing.screen)
+                .padding(.bottom, AppSpacing.xxl)
+            }
+            .background(AppColor.bg.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .interactiveDismissal()
+            .navigationBarTitleDisplayMode(.inline)
+        }
     }
 }
