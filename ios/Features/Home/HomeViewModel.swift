@@ -30,7 +30,11 @@ final class HomeViewModel: ObservableObject {
         do {
             let jobs = try await jobService.fetchJobs()
             featuredJobs = Array(jobs.prefix(6))
-            loadState = .loaded(featuredJobs)
+            // NOT: loadState TÜM aktif ilanları tutar (sadece 6 değil) —
+            // ana sayfadaki meslek karuseli alan bazlı ilan sayısını
+            // buradan hesaplar (istemci tarafı, ekstra ağ isteği yok).
+            // "Öne Çıkan İlanlar" bölümü kendi içinde prefix(3) uygular.
+            loadState = .loaded(jobs)
         } catch {
             loadState = .failed(JobListViewModel.message(for: error))
         }

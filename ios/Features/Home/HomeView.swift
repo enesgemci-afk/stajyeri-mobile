@@ -184,69 +184,70 @@ struct HomeView: View {
         }
     }
 
-    /// Üye hero'su — karşılama + kişisel eşleşme rozeti.
+    /// Üye hero'su — karşılama + kişisel alan başlığı.
+    /// (CV gücü kartı ayrı `cvPowerSection` olarak, hero'nun hemen altında gelir.)
     private var memberHero: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: AppSpacing.xxs) {
-                Text(greeting.uppercased())
-                    .fontTag()
-                    .foregroundColor(AppColor.textSoft)
-                    .padding(.horizontal, AppSpacing.screen)
+        VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+            Text(greeting.uppercased())
+                .fontTag()
+                .foregroundColor(AppColor.textSoft)
+                .padding(.horizontal, AppSpacing.screen)
 
-                Text(memberHeadline)
-                    .fontScreenTitle()
-                    .foregroundColor(AppColor.textStrong)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, AppSpacing.screen)
+            Text(memberHeadline)
+                .fontScreenTitle()
+                .foregroundColor(AppColor.textStrong)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AppSpacing.screen)
 
-                Text(newJobsLine)
-                    .fontBody()
-                    .foregroundColor(AppColor.textSoft)
-                    .padding(.horizontal, AppSpacing.screen)
-            }
-
-            // Kişisel eşleşme kartı
-            Button {
-                router.openProfile()
-            } label: {
-                HStack(spacing: AppSpacing.md) {
-                    ProgressRing(progress: cvProgress, size: 58, lineWidth: 7)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: AppSpacing.xxs) {
-                        Text("Özgeçmişin %\(Int(cvProgress * 100)) dolu")
-                            .fontCardTitle()
-                            .foregroundColor(AppColor.textStrong)
-
-                        Text(cvHint)
-                            .fontMeta()
-                            .foregroundColor(AppColor.textSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: AppSpacing.xs)
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(AppColor.textFaint)
-                        .accessibilityHidden(true)
-                }
-                .padding(AppSpacing.md)
-                .background(AppColor.surface)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
-                        .stroke(AppColor.border, lineWidth: 1)
-                )
-                .shadow(color: AppColor.primary.opacity(0.14), radius: 14, x: 0, y: 6)
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, AppSpacing.screen)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Özgeçmişin yüzde \(Int(cvProgress * 100)) dolu. \(cvHint)")
-            .accessibilityAddTraits(.isButton)
+            Text(newJobsLine)
+                .fontBody()
+                .foregroundColor(AppColor.textSoft)
+                .padding(.horizontal, AppSpacing.screen)
         }
+    }
+
+    /// Özgeçmiş gücü kartı (yalnızca üye görür — misafirde gizlidir).
+    private var cvPowerSection: some View {
+        Button {
+            router.openProfile()
+        } label: {
+            HStack(spacing: AppSpacing.md) {
+                ProgressRing(progress: cvProgress, size: 58, lineWidth: 7)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                    Text("Özgeçmişin %\(Int(cvProgress * 100)) dolu")
+                        .fontCardTitle()
+                        .foregroundColor(AppColor.textStrong)
+
+                    Text(cvHint)
+                        .fontMeta()
+                        .foregroundColor(AppColor.textSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: AppSpacing.xs)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AppColor.textFaint)
+                    .accessibilityHidden(true)
+            }
+            .padding(AppSpacing.md)
+            .background(AppColor.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
+                    .stroke(AppColor.border, lineWidth: 1)
+            )
+            .shadow(color: AppColor.primary.opacity(0.14), radius: 14, x: 0, y: 6)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, AppSpacing.screen)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Özgeçmişin yüzde \(Int(cvProgress * 100)) dolu. \(cvHint)")
+        .accessibilityAddTraits(.isButton)
     }
 
     /// Site hero'su (misafir) veya kişisel karşılama (üye).
