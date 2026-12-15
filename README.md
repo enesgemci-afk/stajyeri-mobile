@@ -40,7 +40,7 @@ Web'deki 8 aracın **tamamı** mobilde var; 4'ü (`Staj Patikası`, `Mülakat So
 | Araç | Web kaynağı | Android | iOS |
 |---|---|---|---|
 | Staj Ücretleri | `lib/` | `WageCalculatorScreen` | `WageCalculatorView` |
-| Alan Seçim Testi | `lib/` | `FieldTestScreen` | `FieldTestView` |
+| Alan Seçim Testi | `lib/fieldQuiz.ts` | `FieldTestScreen` | `FieldTestView` |
 | CV Oluştur | — | `CVScreen` | `CVView` |
 | Meslek Rehberi | `lib/` | bottom sheet | sheet |
 | Staj Patikası | `lib/stajPatikasi.ts` | `PatikaScreen` | `PatikaView` |
@@ -50,6 +50,13 @@ Web'deki 8 aracın **tamamı** mobilde var; 4'ü (`Staj Patikası`, `Mülakat So
 | (hub ekranı) | — | `ToolsHubScreen` | `ToolsHubView` |
 
 Ana sayfadaki araç ızgarası 6 karttır; Profil ekranında ayrıca "Kariyer Araçları" satırı vardır.
+
+**Alan Seçim Testi paritesi:** Test motoru web'in `/alan-secim` sayfasıyla
+**birebir aynıdır** — 6 grup (teknik · dijital · ofis · sağlık · üretim · açık alan),
+6 soru × 6 seçenek, her seçenekte birincil grup **+2** / ikincil grup **+1** puan.
+Soru metinleri, seçenek metinleri, grup açıklamaları ve alan listeleri yazım
+farkı olmadan aktarılmıştır; sonuçta ilk 3 grup ve önerilen MESEM alanları çıkar.
+Bunu doğrulayan denetleyici: `compare-fieldtest.cjs` (web = Android = iOS).
 
 ## Teknoloji
 

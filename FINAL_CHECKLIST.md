@@ -159,6 +159,33 @@ i) MESEM rehberi       — MesemGuideCard
 - [x] Tüm Swift dosyalarında parantez/süslü/parantez dengesi doğrulandı (özel denetleyici)
 - [x] HTML: div/button/label dengesi, JS söz dizimi, yinelenen id, kırık görsel, tanımsız onclick → **0 hata**
 - [x] Katalog HTML'i doğrulandı → **temiz**
+- [x] Kotlin 85 dosya → 0 gerçek hata · ikon beyaz listesi → 0 ihlal
+- [x] Alan Seçim Testi paritesi: `compare-fieldtest.cjs` → web = Android = iOS
+      (6 soru · 6 grup · 36 puan ağırlığı birebir aynı)
+
+### Bağımsız kod incelemesi (`ecb644d`) — 15 bulgunun tamamı giderildi
+
+İki platformun yeni araçları (Alan Seçim Testi · Staj Patikası · Mülakat · Ön Yazı · Blog),
+boş durum bileşeni ve navigasyon bağımsız olarak incelendi:
+**0 BLOKER · 4 MAJOR · 10 MINOR · 1 NIT → 15/15 düzeltildi.**
+
+| # | Önem | Bulgu | Düzeltme |
+|---|---|---|---|
+| 1 | MAJOR | Alan Seçim Testi Android'de farklı sorular/skorlama kullanıyordu; iOS da web'den farklıydı | Üç platform da web'deki `fieldQuiz.ts` ile birebir aynı (6 soru × 6 seçenek, 6 grup, +2/+1 ağırlık) |
+| 2 | MAJOR | iOS'ta cevap değiştirilince eski puan kalıyordu | Skorlar her seçimde cevaplardan yeniden hesaplanıyor |
+| 3 | MAJOR | Android Patika "İlanları Gör" seçili alanı filtreye taşımıyordu | `jobs?query=<alan>` ile filtreli ilan ekranı (iOS ile aynı) |
+| 4 | MAJOR | Ücret hesaplayıcısında üniversite Android'de %50, iOS'ta %30 uyguluyordu | İki platform da 3308 kapsamı dışı → "Serbest pazarlık" + web'deki hukuki metin |
+| 5 | MINOR | Android boş pazaryerinde Patika/Mülakat satırları hub'a gidiyordu | Doğrudan hedef ekranlara bağlandı |
+| 6 | MINOR | iOS blog kategori filtresi öne çıkan yazıyı değiştirmiyordu | `filteredPosts.first` kullanılıyor |
+| 7 | MINOR | Android Patika "Kopyalandı" durumu yeniden kurulumda kalıyordu | State ViewModel'a taşındı, `restart()` sıfırlıyor |
+| 8 | MINOR | iOS kopyalama zamanlayıcısı yeni kopyayı erken sıfırlıyordu | Önceki `Task` iptal ediliyor |
+| 9 | MINOR | iOS "İMEP nedir?" yazısı etkisizdi | Tıklanabilir `Link` → `/imep` rehberi |
+| 10 | MINOR | Android blog "Alan Rehberleri" Alan Seçim Testi'ni açıyordu | Web'deki `/meslek` rehberi (iOS ile aynı) |
+| 11 | MINOR | Android "Filtreleri Temizle" arama metnini temizlemiyordu | Tüm filtreler sıfırlanıyor (iOS `reset()` ile aynı) |
+| 12 | MINOR | Android ücret hesaplayıcıda ekran döndürme seçimleri siliyordu | `rememberSaveable` |
+| 13 | MINOR | Android Alan Seçim Testi sonucunda ilan CTA'sı yoktu | "Bu alandaki ilanları gör" eylemi eklendi (iOS ile aynı) |
+| 14 | MINOR | iOS "Çok Başvuru" sıralaması aslında kontenjana göre sıralıyordu | "En Eski" sıralaması (API_CONTRACT + Android ile uyumlu) |
+| 15 | NIT | Android mülakat provası kartı dokunulabilir değildi | Tıklanabilir → `/rehber/mulakat-provasi` |
 
 ### Tarayıcı testi (HTML önizleme)
 - [x] Hero, stat kartları, karusel, zengin ilan kartları, 4+1 adımlar render ediliyor
@@ -191,6 +218,8 @@ i) MESEM rehberi       — MesemGuideCard
 | `ios.yml` → simülatör + cihaz `.ipa` **(ikon ayrımı)** | macos-15 + macos-latest | `1013852` | 49645517850 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
 | `android.yml` → debug APK **(ikon ayrımı)** | ubuntu | `1013852` | 49645517915 | ✅ | `app-debug-apk` |
 | `ios.yml` → simülatör + cihaz `.ipa` **(CI havuz düzeltmesi)** | macos-15 + macos-latest | `eadec6b` | 49659689147 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) · `stajyeri-ios-simulator` (10,3 MB) |
+| `ios.yml` → simülatör + cihaz `.ipa` **(bağımsız kod incelemesi düzeltmeleri)** | macos-15 + macos-latest | `ecb644d` | 49670905776 | ⏳ | Alan Seçim Testi web paritesi + platform ihlali düzeltmeleri |
+| `android.yml` → debug APK **(bağımsız kod incelemesi düzeltmeleri)** | ubuntu | `ecb644d` | 49670905568 | ⏳ | aynı düzeltmeler |
 
 > `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
 > `31bbcfb` = 3. tur parite düzeltmesi (NASIL ÇALIŞIR? başlığı kartın dışına alındı,
@@ -219,6 +248,7 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `1013852` | ✅ **OK** | — | İkon ayrımı sonrası tekrar yeşil |
 | `44824b8` | ❌ fail | simülatör işi 15 dk "queued" kalıp iptal (3 deneme) | **Deneme 1:** simülatör işi `needs: device` ile cihaz işine bağlandı → cihaz işi bitince simülatör hemen başladı ama yine runner alamadı |
 | `eadec6b` | ✅ **OK** | — | **Deneme 2 (çözüm):** Simülatör işi `macos-latest` havuzuna alındı; iki iş farklı havuzlardan **paralel** çalışıyor → ilk denemede iki iş de yeşil |
+| `ecb644d` | ⏳ | — | Bağımsız kod incelemesi bulgularının düzeltmeleri (Alan Seçim Testi web paritesi, ücret hesaplayıcı platform ihlali, Patika → alan filtreli ilanlar) |
 
 > ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
 > Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
