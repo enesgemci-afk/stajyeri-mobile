@@ -155,8 +155,36 @@ Onay `applications.guardian_status` alanına da yazılır.
 `UNIQUE (application_id, entry_date)` → aynı güne ikinci kayıt `23505`
 ⚠️ INSERT yalnızca başvuru **`status = 'approved'`** iken mümkündür (RLS).
 
-### `trainer_ratings`
-`application_id` (**UNIQUE**), `company_id`, ... — onaylı stajı puanlama, şirket güven skoru hesabında kullanılır.
+### `trainer_ratings` (Staj Kalite Puanı) — yeni
+Canlı API ile doğrulandı (kolon-probe + hata-güdümlü döngü):
+
+| Kolon | Tip | Not |
+|---|---|---|
+| `id` | uuid | PK |
+| `application_id` | uuid | **UNIQUE** — ikinci değerlendirme `23505` |
+| `company_id` | uuid | FK → `company_details.id` |
+| `student_id` | uuid | FK → `student_profiles.id` |
+| `trainer_name` | text | usta öğretici adı |
+| `safety` | int | 1-5 — güvenlik |
+| `education_quality` | int | 1-5 — eğitim kalitesi |
+| `respect` | int | 1-5 — saygı |
+| `wage_order` | int | 1-5 — ücret düzeni (3308 kapsamı) |
+| `would_recommend` | bool | tavsiye |
+| `comment` | text | serbest yorum |
+| `created_at` | timestamptz | |
+
+⚠️ **RLS:** `SELECT` **anon'a kapalı** (`anon → []`). Yalnızca `authenticated` okuyabilir.
+⚠️ **INSERT** yalnızca başvuru **`status = 'approved'`** iken mümkündür; sahte/başkasına ait
+`application_id` ile `42501` döner.
+⚠️ **DELETE** RLS'e takılır — temizlik `company_details` DELETE cascade ile yapılır.
+
+**Dört boyut neden bu?** 3308 sayılı Kanun ekseninde seçildi: güvenlik, öğretim kalitesi,
+saygı ve ücret düzeni. Rakiplerde (StajCep, MEB-İMES, İŞKUR, stajyeri.com.tr) benzeri
+bir puanlama döngüsü yok — hepsi "başvuru" adımında duruyor.
+
+**Gizlilik:** Uygulama hiçbir zaman yorum, öğrenci adı veya usta adını başka öğrencilere
+göstermez. Döküm ekranları yalnızca **sayısal boyutların ortalamasını** toplar:
+`select=id,company_id,safety,education_quality,respect,wage_order,would_recommend`.
 
 ## 3. RPC'ler (tam liste — imzalar SQL'den doğrulandı)
 
@@ -230,8 +258,10 @@ POST /rest/v1/guardian_consents
 ### 4.5 Başvurularım
 ```
 GET /rest/v1/applications?student_id=eq.<id>&order=created_at.desc
-  &select=*,job_posts(id,title,field_name,program_type,city,district,created_at,company_details(company_name))
+  &select=*,job_posts(id,title,field_name,program_type,city,district,created_at,company_details(id,company_name))
 ```
+⚠️ `company_details(id, ...)` **zorunlu** — onaylı başvurudan "Stajı Değerlendir"
+ekranına gitmek için `company_id` gerekir.
 Durum etiketi: **İncelemede / Olumlu / Olumsuz**.
 
 ### 4.6 Favorilerim + iş uyarısı
@@ -268,6 +298,45 @@ POST   /rest/v1/staj_entries  { application_id, student_id, entry_date, work_don
 ```
 ⚠️ Sadece `applications.status = 'approved'` ise insert çalışır.
 
+### 4.10 Staj Kalite Puanı — öğrenci değerlendirme döngüsü
+**Nerede görünür:** Başvurularım → onaylı (`approved`) staj → "Stajı Değerlendir".
+İlan detayındaki "İşletme Güven Skoru" kartı bu puanlardan beslenir.
+
+**1) Boyut dökümü (üye erişimi — RLS: anon kapalı)**
+```
+GET /rest/v1/trainer_ratings?company_id=eq.<companyId>
+  &select=id,company_id,safety,education_quality,respect,wage_order,would_recommend
+```
+⚠️ **Yalnızca sayısal boyutlar seçilir.** `comment`, `trainer_name`, `student_id`
+başka öğrencilere **asla** toplanmaz/görünmez.
+Misafir (`anon`) bu sorguyu boş liste alır → kart yalnızca RPC toplamını gösterir,
+"girişle detaylı döküm" notu çıkar.
+
+**2) Kendi değerlendirmeni kontrol et**
+```
+GET /rest/v1/trainer_ratings?application_id=eq.<applicationId>&select=*
+```
+
+**3) Değerlendirmeyi gönder**
+```
+POST /rest/v1/trainer_ratings
+{ application_id, company_id, student_id,
+  safety, education_quality, respect, wage_order,   // 1-5, dördü de zorunlu
+  trainer_name, comment, would_recommend }
+```
+- `23505` → "Bu staj için zaten bir değerlendirme yaptın."
+- `42501` → "Değerlendirme yapabilmek için stajının onaylanmış (Olumlu) olması gerekir."
+
+**4) Rozet (herkese açık)**
+```
+POST /rest/v1/rpc/get_company_trust_scores { "p_company_id": "<companyId>" }
+→ [{ company_id, trust_score, rating_count, badge }]
+```
+- `trust_score` **0-5** ölçeğindedir (yüzde karşılığı = ×20).
+- `badge`: `none | bronze | silver | gold` — `rating_count >= 3` gerekir.
+- Rozet seviyeleri: Altın = turuncu, Gümüş = mavi, Bronz = açık turuncu, Yok = gri.
+  Rozet **her zaman etiketle birlikte** gösterilir — renk tek başına anlam taşımaz.
+
 ## 5. Hata / Durum Metinleri (web ile birebir)
 
 | Durum | Mesaj |
@@ -302,6 +371,7 @@ Kaynak SQL'de şu politikalar **`using (true)`** — yani anon dahil herkes OKUY
 | `applications` | `for select using (true)` | **Tüm başvurular (telefon, mesaj, doğum yılı) herkese açık** |
 | `favorites` | `for select using (true)` | Favoriler herkese açık |
 | `job_alerts` | `for select using (true)` | İş alarmları herkese açık |
+| `trainer_ratings` | anon **kapalı**, authenticated açık | ✅ Yorum/öğrenci adı/usta adı misafire sızmaz — boyut dökümü üyelere özel |
 
 **Mobil uygulamada bunu kötüye kullanma:**
 - Yalnızca kendi verini oku (`?student_id=eq.<kendi id>` / `?profile_id=eq.<uid>`).
