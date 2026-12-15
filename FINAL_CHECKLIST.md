@@ -180,8 +180,9 @@ i) MESEM rehberi       — MesemGuideCard
 | `ios.yml` → cihaz `.ipa` | macos-15 | `54bc226` | 49411880768 | ✅ | `stajyeri-iphone-ipa` (3,9 MB) |
 | `android.yml` → debug APK | ubuntu | `54bc226` | 49411206433 | ✅ | `app-debug-apk` (19,2 MB) |
 | `android.yml` → debug APK **(güncel)** | ubuntu | `de2dc35` | 49419909921 | ✅ | `app-debug-apk` (19,7 MB) |
+| `android.yml` → debug APK **(en güncel)** | ubuntu | `2858a5a` | 49428785483 | ✅ | `app-debug-apk` (19,7 MB) |
 
-> `de2dc35` = reviewer düzeltmelerinin (6 bulgu) derlenmiş hâli.
+> `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
 > İndirilen APK: `C:\Users\ENES GEMCİ\Desktop\Stajyeri-debug.apk` (19 717 056 bayt,
 > 141 entry, 16 dex). İki marka varlığı APK içinde doğrulandı:
 > `res/drawable-nodpi-v4/brand_logo.png` (1200×301) ve
@@ -218,6 +219,8 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `382e3c5` | ❌ fail | `CapsuleShape` parametre isteyen bir fonksiyon | `RoundedCornerShape(50)` |
 | `54bc226` | ✅ **OK** | — | — |
 | `de2dc35` | ✅ **OK** | — | reviewer düzeltmeleri (ikon/tint dalları dahil) derlendi |
+| `e98ed95` | ❌ fail | `HomeViewModel.kt:77,80 — Unresolved reference 'isActive'` | `CoroutineScope.isActive` bir **extension property** → `import kotlinx.coroutines.isActive` eklendi (`2858a5a`) |
+| `2858a5a` | ✅ **OK** | — | 2. tur düzeltmelerinin tamamı derlendi |
 
 ### `popUpTo(0)` semantiği — kaynak kodla doğrulama
 
@@ -246,6 +249,12 @@ AndroidX Navigation'ın **kaynak kodundan** doğrulandı (aşama:
 - **Yeni:** yanlış paketten geometri importu (`Offset`/`Size`/`Rect`/`CornerRadius`)
 - **Yeni:** beyaz listede olmayan Material ikonu (CI'da "Unresolved reference" riski)
 - **Yeni:** argüman isteyen Compose sembolünün değer olarak kullanılması (`CapsuleShape`)
+- **Yeni:** import gerektiren `kotlinx.coroutines` extension property / fonksiyonları
+  (`isActive`, `isCancelled`, `delay`, `withContext`) — CI koşusu `49428258610`'da
+  `Unresolved reference 'isActive'` çıktı, kural eklendi ve **gerçek hatayı yakaladığı
+  doğrulandı** (import kaldırılan kopya üzerinde test edildi).
+  - Dikkat: `launch` / `async` **CoroutineScope üyesidir** → import gerekmez, listede yok.
+  - `val isActive: T` (deklarasyon) ve `isActive = ...` (adlandırılmış argüman) eşleşmez.
 - Sonuç: **65 dosya, 0 gerçek hata**
 
 ### CI erişimi (bu makinede `gh` yok)
@@ -306,8 +315,39 @@ Actions API'sine erişim sağlandı:
 **Denetçinin "temiz" bulduğu alanlar:** opt-inler (FlowRow / ModalBottomSheet),
 `weight`/`align` kapsamları, `when` kapsayıcılığı, misafir/üye dallanması,
 "Sana Özel" filtreleme, hızlı başvuru, karusel sayaçları, `Routes.apply(jobId)`
-bağlantısı, 9 `HomeScreen` parametresinin tamamı — `!!` yok, sıfıra bölme yok,
+bağlantısı, 9 `HomeScreen` parametrerinin tamamı — `!!` yok, sıfıra bölme yok,
 kompozisyon sırasında state yazımı yok.
+
+---
+
+### Kod denetimi (reviewer ajanı) — 2. tur (HEAD `e98ed95`)
+
+| # | Dosya | Bulgu | Düzeltme |
+|---|---|---|---|
+| 1 | `StajyeriApp.kt:59,149` | **SEKME YIĞINI ŞİŞMESİ (yüksek)** — `popUpTo(graph.findStartDestination().id)` hedefi **SPLASH**'tı, ama splash'ten çıkışta `popUpTo(SPLASH){inclusive=true}` ile yığından **siliniyor**. AndroidX'te hedef stack'te yoksa `popBackStackInternal` *"Ignoring popBackStack…"* loglayıp **pop'u atlar** (`false` döner) ve `navigate` devam eder → **her sekme değişimi yeni kayıt ekliyordu**. Geri tuşu aynı ekranın kopyalarını dolaşıyor, her kopya kendi ViewModel'iyle veriyi baştan yüklüyor | Taban olarak `HOME`: `popUpTo(Routes.HOME) { saveState = true }` + `launchSingleTop` + `restoreState` (kanonik bottom-nav paterni). `findStartDestination` import'u kaldırıldı |
+| 2 | `HomeViewModel.kt` | **İlan hatası üyeyi "misafir" gibi gösteriyordu** — `loadInsights()` yalnızca `jobs.fold`'un `onSuccess` dalında çalışıyordu. iOS: `await loadIfNeeded(); await loadInsights()` → ilan hatası kişiselleştirilmiş hero'yu düşürmüyor | `loadInsights()` `load()` içinde koşulsuz çağrılıyor (iOS parite) |
+| 3 | `HomeViewModel.kt` | İstek yarışı (hızlı çift retry'da yavaş yanıt yeniyi eziyor) + her retry'da insights'ın 3 ek istek tekrarı | `loadJob?.cancel()` + `isActive` koruması (iptal edilen istek hata durumu yazmaz); `didLoadInsights` bayrağı (iOS ile aynı, ömür boyu bir kez) |
+| 4 | `NotificationRepository` · `NotificationsViewModel` · `HomeScreen` | **Bildirim rozeti bayat kalıyordu** — okunmamış sayısı `HomeUiState.Success` içine gömülüydü; bildirimleri okuyup geri dönünce güncellenmiyordu. iOS'ta `session.unreadNotificationCount` **canlı** (`@EnvironmentObject`) | Repository singleton'ında ortak `StateFlow<Int> unreadCount`; `NotificationsViewModel` okuma sonrası `setUnreadCount()` ile günceller, `HomeScreen` doğrudan bu akışı okur |
+| 5 | `HomeSections.kt:1299` | Rehber listesi anahtarı `key = { it }` → veri listelerinde aynı isim tekrar ederse Compose *"Key was already used"* crash'i | `key = { "$selectedTabKey:$it" }` (sekme + alan → daima tekil) |
+| 6 | `HomeSections.kt:623` | **"NASIL ÇALIŞIR?" başlığı eksikti** — iOS `HomeSections.swift:511`'de eyebrow metni var | `HowItWorksCard` içine `labelSmall` + `letterSpacing` ile eyebrow eklendi |
+| 7 | `Routes.kt:25-28` | Rota argümanları encode edilmiyordu (`onOpenJobs` encode ediyordu → tutarsız savunma) | `Uri.encode(...)`; Navigation yol argümanlarını çözer (`NavDeepLink` → `NavUriUtils.decode`) → değer kaybı yok |
+
+**AndroidX kaynak kodundan doğrulanan kritik noktalar (2. tur):**
+
+| Kanıt | Kaynak | Sonuç |
+|---|---|---|
+| `popBackStackInternal` hedefi bulamazsa **pop'u atlar** | `NavControllerImpl.kt` → *"Ignoring popBackStack to destination … as it was not found on the current back stack"* → `return false` | Bulgu 1'in kök nedeni ✓ |
+| `NavDestinationImpl.hasRoute` → `if (this.route == route) return true` | `navigation-common/…/internal/NavDestinationImpl.kt:168` | `popUpTo("home")` HOME'u bulur ✓ |
+| `NavigatorState.pop()` → `takeWhile { it != popUpTo }` | `navigation-common/…/NavigatorState.kt:103` | Her `popOperations` girdisi bir kaydı atar ✓ |
+| `NavDeepLink` yol argümanı → `NavUriUtils.decode(it)` | `navigation-common/…/NavDeepLink.kt:244` | `Uri.encode` güvenli ✓ |
+
+**Bilinçli olarak yapılmayanlar:**
+- `onOpenJobs` → `launchSingleTop` **eklenmedi** (aynı `jobs?query` rotasında farklı argüman
+  filtresini güncellemezdi).
+- `isGuest` → Compose-observable yapılmadı. Bugün güvenli: giriş/çıkış HOME kaydını
+  tamamen yeniden oluşturuyor (`popUpTo(0)`). Token süresi dolma gibi *yerinde* oturum
+  değişimi eklenirse `SessionManager.isLoggedIn`'i `StateFlow`'a taşımak gerekir.
+- Sheet kapanış animasyonu (iOS 350 ms) eklenmedi — görsel değil, davranışsal değil.
 
 ---
 
