@@ -148,6 +148,8 @@ fun StajyeriApp() {
                     onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
                     onOpenCv = { navController.navigate(Routes.CV) },
                     onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
+                    onOpenPatika = { navController.navigate(Routes.PATIKA) },
+                    onOpenInterview = { navController.navigate(Routes.INTERVIEW) },
                 )
             }
 
@@ -163,6 +165,7 @@ fun StajyeriApp() {
                     onOpenCv = { navController.navigate(Routes.CV) },
                     onOpenPatika = { navController.navigate(Routes.PATIKA) },
                     onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
+                    onOpenInterview = { navController.navigate(Routes.INTERVIEW) },
                     onOpenProfile = {
                         // Profil sekmesi — ana sayfadan açılırken de ana sayfa tabanı korunur.
                         navController.navigate(Routes.PROFILE) {
@@ -227,7 +230,17 @@ fun StajyeriApp() {
             }
 
             composable(Routes.FIELD_TEST) {
-                FieldTestScreen(onBack = { navController.popBackStack() })
+                FieldTestScreen(
+                    onBack = { navController.popBackStack() },
+                    // Önerilen MESEM alanıyla ilan ekranı (iOS ile birebir aynı).
+                    onOpenJobs = { query ->
+                        if (query.isBlank()) {
+                            navController.navigate(Routes.JOBS)
+                        } else {
+                            navController.navigate("jobs?query=" + android.net.Uri.encode(query))
+                        }
+                    },
+                )
             }
 
             // ---------- Kariyer Araçları (web pariteliği) ----------
@@ -246,11 +259,25 @@ fun StajyeriApp() {
                 PatikaScreen(
                     onBack = { navController.popBackStack() },
                     onOpenLink = { href -> openContentLink(href, navController, context) },
+                    // Seçili alanla filtrelenmiş ilan ekranı (iOS ile birebir aynı).
+                    onOpenJobs = { query ->
+                        if (query.isBlank()) {
+                            navController.navigate(Routes.JOBS)
+                        } else {
+                            navController.navigate("jobs?query=" + android.net.Uri.encode(query))
+                        }
+                    },
                 )
             }
 
             composable(Routes.INTERVIEW) {
-                InterviewScreen(onBack = { navController.popBackStack() })
+                InterviewScreen(
+                    onBack = { navController.popBackStack() },
+                    // Mülkat provası web'de — mobil karşılığı yok, tarayıcıda açılır.
+                    onOpenPractice = { context ->
+                        openExternal(context, "/rehber/mulakat-provasi")
+                    },
+                )
             }
 
             composable(Routes.ON_YAZI) {
@@ -268,11 +295,12 @@ fun StajyeriApp() {
                 route = Routes.BLOG_POST,
                 arguments = listOf(navArgument("slug") { type = NavType.StringType }),
             ) { entry ->
+                val context = LocalContext.current
                 BlogPostScreen(
                     slug = entry.arguments?.getString("slug").orEmpty(),
                     onBack = { navController.popBackStack() },
                     onOpenPatika = { navController.navigate(Routes.PATIKA) },
-                    onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
+                    onOpenMeslekRehberi = { openExternal(context, "/meslek") },
                     onOpenJobs = { navController.navigate(Routes.JOBS) { launchSingleTop = true } },
                     onOpenPost = { slug -> navController.navigate(Routes.blogPost(slug)) },
                 )

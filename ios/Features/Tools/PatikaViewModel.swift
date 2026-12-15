@@ -25,6 +25,11 @@ final class PatikaViewModel: ObservableObject {
     @Published var selectedField = ""
     @Published private(set) var copiedSummary = false
 
+    /// "Kopyalandı" geri bildirimini sıfırlayan görev.
+    /// Yeni kopyalama yapıldığında iptal edilir; aksi halde eski görev
+    /// yeni kopyayı erken sıfırlar.
+    private var copyResetTask: Task<Void, Never>?
+
     var result: PatikaResult? {
         guard let selectedStatus, let selectedGoal else { return nil }
         return buildPatika(durum: selectedStatus, hedef: selectedGoal)
@@ -76,6 +81,8 @@ final class PatikaViewModel: ObservableObject {
     }
 
     func restart() {
+        copyResetTask?.cancel()
+        copyResetTask = nil
         selectedStatus = nil
         selectedGoal = nil
         selectedField = ""
@@ -90,7 +97,9 @@ final class PatikaViewModel: ObservableObject {
         UIPasteboard.general.string = text
         copiedSummary = true
 
-        Task { [weak self] in
+        // Önceki geri bildirim görevi iptal edilir — yeni kopyayı erken sıfırlamasın.
+        copyResetTask?.cancel()
+        copyResetTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled else { return }
             self?.copiedSummary = false

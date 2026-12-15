@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,12 +54,19 @@ import com.stajyeri.android.ui.theme.TextSoft
 import com.stajyeri.android.ui.theme.TextStrong
 
 @Composable
-fun InterviewScreen(onBack: () -> Unit) {
+fun InterviewScreen(
+    onBack: () -> Unit,
+    /** Kronometreli mülakat provası web'de — mobil karşılığı yok. */
+    onOpenPractice: ((android.content.Context) -> Unit)? = null,
+) {
     val viewModel: InterviewViewModel = viewModel(
         factory = viewModelFactory { initializer { InterviewViewModel() } },
     )
     val state by viewModel.state.collectAsState()
     val fieldQuestions = state.selectedField?.let { InterviewData.getInterviewQuestions(it) }.orEmpty()
+    // LocalContext yalnızca kompozisyon sırasında okunabilir — lambda içinde
+    // doğrudan okunamaz, bu yüzden burada bir kez alınır.
+    val context = LocalContext.current
 
     Scaffold(
         containerColor = Bg,
@@ -112,7 +121,23 @@ fun InterviewScreen(onBack: () -> Unit) {
 
             Spacer(Modifier.height(20.dp))
 
-            StajyeriCard {
+            // Prova kartı — iOS'ta olduğu gibi web'deki provas ekranını açar.
+            StajyeriCard(
+                onClick = {
+                    if (onOpenPractice != null) {
+                        onOpenPractice(context)
+                    } else {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://www.stajyeri.net/rehber/mulakat-provasi"),
+                                ),
+                            )
+                        }
+                    }
+                },
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -128,7 +153,7 @@ fun InterviewScreen(onBack: () -> Unit) {
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Kronometreli Mülakat Provası yap",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -141,6 +166,13 @@ fun InterviewScreen(onBack: () -> Unit) {
                             color = TextSoft,
                         )
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = Primary,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
 

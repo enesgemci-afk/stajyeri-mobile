@@ -25,7 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +58,9 @@ fun WageCalculatorScreen(onBack: () -> Unit) {
     )
     val state by viewModel.uiState.collectAsState()
 
-    var educationLevel by remember { mutableStateOf<String?>(null) }
-    var city by remember { mutableStateOf<String?>(null) }
+    // rememberSaveable: ekran döndürüldüğünde seçimler ve sonuç birlikte korunur.
+    var educationLevel by rememberSaveable { mutableStateOf<String?>(null) }
+    var city by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         containerColor = Bg,
@@ -160,64 +161,78 @@ fun WageCalculatorScreen(onBack: () -> Unit) {
 
                         Spacer(Modifier.height(16.dp))
 
-                        Text(
-                            text = WageCalculatorViewModel.formatMoney(result.netMonthly),
-                            style = MaterialTheme.typography.displayMedium,
-                            color = Primary,
-                        )
-                        Text(
-                            text = "Net aylık (yaklaşık)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSoft,
-                        )
+                        if (result.hasLegalMinimum) {
+                            Text(
+                                text = WageCalculatorViewModel.formatMoney(result.netMonthly),
+                                style = MaterialTheme.typography.displayMedium,
+                                color = Primary,
+                            )
+                            Text(
+                                text = "Net aylık (yaklaşık)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSoft,
+                            )
 
-                        Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(12.dp))
 
-                        LinearProgressIndicator(
-                            progress = { result.ratio.toFloat() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp),
-                            color = Primary,
-                            trackColor = PrimarySoft,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Asgari ücretin ${WageCalculatorViewModel.formatRatio(result.ratio)}'i",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextStrong,
-                        )
+                            LinearProgressIndicator(
+                                progress = { result.ratio.toFloat() },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                                color = Primary,
+                                trackColor = PrimarySoft,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Asgari ücretin ${WageCalculatorViewModel.formatRatio(result.ratio)}'i",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextStrong,
+                            )
 
-                        Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(16.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column {
-                                Text(
-                                    text = WageCalculatorViewModel.formatMoney(result.grossMonthly),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Navy,
-                                )
-                                Text(
-                                    text = "Brüt aylık (yaklaşık)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSoft,
-                                )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column {
+                                    Text(
+                                        text = WageCalculatorViewModel.formatMoney(result.grossMonthly),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Navy,
+                                    )
+                                    Text(
+                                        text = "Brüt aylık (yaklaşık)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSoft,
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "%${(result.ratio * 100).toInt()}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Accent,
+                                    )
+                                    Text(
+                                        text = "Uygulanan oran",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSoft,
+                                    )
+                                }
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "%${(result.ratio * 100).toInt()}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Accent,
-                                )
-                                Text(
-                                    text = "Uygulanan oran",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSoft,
-                                )
-                            }
+                        } else {
+                            // 3308 kapsamı dışı (üniversite stajı) — kanuni taban yok.
+                            Text(
+                                text = "Serbest pazarlık",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Accent,
+                            )
+                            Text(
+                                text = "3308 kapsamı dışı — ücret zorunlu değil",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSoft,
+                            )
                         }
 
                         Spacer(Modifier.height(14.dp))
@@ -231,11 +246,21 @@ fun WageCalculatorScreen(onBack: () -> Unit) {
 
                     Spacer(Modifier.height(12.dp))
 
-                    NoticeCard(
-                        text = "Bu sonuç tahminidir; kesin tutar asgari ücret zamlarına, " +
-                            "işletme uygulamalarına ve yasal kesintilere göre değişebilir.",
-                        icon = Icons.Rounded.Info,
-                    )
+                    if (result.hasLegalMinimum) {
+                        NoticeCard(
+                            text = "Bu sonuç tahminidir; kesin tutar asgari ücret zamlarına, " +
+                                "işletme uygulamalarına ve yasal kesintilere göre değişebilir.",
+                            icon = Icons.Rounded.Info,
+                        )
+                    } else {
+                        NoticeCard(
+                            text = "Üniversite (MYO / Lisans) stajında ücret kanunen zorunlu değildir ve " +
+                                "işletmeyle serbestçe belirlenir. SGK primi ise Genç İstihdam Paketi " +
+                                "kapsamında Hazine tarafından karşılanır. CV'nde \"ücretli staj\" " +
+                                "tercihi güçlü bir sinyaldir.",
+                            icon = Icons.Rounded.Info,
+                        )
+                    }
                 }
             }
 

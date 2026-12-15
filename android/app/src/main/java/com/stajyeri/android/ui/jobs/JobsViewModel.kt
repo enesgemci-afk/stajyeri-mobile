@@ -93,8 +93,15 @@ class JobsViewModel(private val container: AppContainer) : ViewModel() {
         recompute()
     }
 
+    /**
+     * Tüm filtreleri sıfırlar (arama metni dahil).
+     *
+     * Not: Arama metni de temizlenir — "Sonuç bulunamadı" ekranındaki
+     * "Filtreleri Temizle" eylemi aksi halde sonucu değiştirmezdi.
+     * iOS'taki `JobFilter.reset()` ile birebir aynı davranış.
+     */
     fun clearFilters() {
-        _filter.value = JobFilter(query = _filter.value.query)
+        _filter.value = JobFilter()
         recompute()
     }
 

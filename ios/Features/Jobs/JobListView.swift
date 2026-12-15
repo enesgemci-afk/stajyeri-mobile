@@ -16,25 +16,23 @@ import SwiftUI
 
 enum JobSortMode: String, CaseIterable, Identifiable {
     case newest = "En Yeni"
-    case mostApplied = "Çok Başvuru"
+    case oldest = "En Eski"
 
     var id: String { rawValue }
 
     /// Sıralamayı uygular.
-    /// Not: Başvuru sayısı şemada tutulmadığı için "Çok Başvuru", ilgi gören
-    /// (kontenjanı yüksek) ve güncel ilanları öne alan yaklaşık bir sıralamadır.
+    /// Not: Başvuru sayısı şemada tutulmadığı için "Çok Başvuru" gibi bir
+    /// sıralama sunulmaz; API_CONTRACT.md §4.1'e uygun olarak yayın
+    /// tarihine göre sıralanır (Android ile birebir aynı).
     func sort(_ jobs: [JobPost]) -> [JobPost] {
         switch self {
         case .newest:
             return jobs.sorted {
                 ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast)
             }
-        case .mostApplied:
+        case .oldest:
             return jobs.sorted {
-                let left = ($0.quota ?? 0, $0.createdAt ?? .distantPast)
-                let right = ($1.quota ?? 0, $1.createdAt ?? .distantPast)
-                if left.0 != right.0 { return left.0 > right.0 }
-                return left.1 > right.1
+                ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast)
             }
         }
     }

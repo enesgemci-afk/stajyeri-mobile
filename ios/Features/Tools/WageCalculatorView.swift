@@ -20,10 +20,15 @@ struct WageCalculatorView: View {
     @State private var educationLevel = ""
     @State private var city = ""
 
-    /// Oran (0.30 / 0.50)
+    /// Oran (0.30 / 0.50). Üniversite stajı için 0 (kanuni taban yok).
     private var rate: Double {
         guard !educationLevel.isEmpty else { return 0 }
         return AppConstants.wageRate(forEducationLevel: educationLevel)
+    }
+
+    /// 3308 kapsamı dışı mı? (Üniversite MYO / Lisans stajı)
+    private var isUniversityInternship: Bool {
+        AppConstants.isUniversityInternship(educationLevel)
     }
 
     private var monthlyWage: Double {
@@ -39,7 +44,8 @@ struct WageCalculatorView: View {
     }
 
     private var ratePercentText: String {
-        "\(Int(rate * 100))%"
+        if isUniversityInternship { return "Serbest" }
+        return "\(Int(rate * 100))%"
     }
 
     var body: some View {
@@ -106,45 +112,80 @@ struct WageCalculatorView: View {
         CardView(padding: AppSpacing.xl) {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
                 HStack {
-                    Text("Yaklaşık Aylık Ücret (net)")
+                    Text(isUniversityInternship ? "Ücret Durumu" : "Yaklaşık Aylık Ücret (net)")
                         .fontCardTitle()
                         .foregroundColor(AppColor.textStrong)
                     Spacer()
-                    BadgeView(text: ratePercentText, style: .accent, systemImage: "percent")
+                    BadgeView(text: ratePercentText,
+                             style: .accent,
+                             systemImage: isUniversityInternship ? "hand.raised" : "percent")
                 }
 
-                Text(currency(monthlyWage))
-                    .fontHero()
-                    .foregroundColor(AppColor.primary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .accessibilityLabel("Yaklaşık aylık net ücret: \(currency(monthlyWage))")
+                if isUniversityInternship {
+                    // 3308 kapsamı dışı — kanuni taban yok, tutar gösterilmez.
+                    Text("Serbest pazarlık")
+                        .fontHero()
+                        .foregroundColor(AppColor.accent)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                        .accessibilityLabel("Ücret kanunen zorunlu değil, işletmeyle serbestçe belirlenir")
 
-                VStack(spacing: AppSpacing.sm) {
-                    InfoRow(label: "Aylık (yaklaşık)",
-                            value: currency(monthlyWage),
-                            icon: "banknote")
-                    InfoRow(label: "Yıllık (yaklaşık)",
-                            value: currency(yearlyWage),
-                            icon: "calendar")
-                    InfoRow(label: "Günlük (yaklaşık)",
-                            value: currency(dailyWage),
-                            icon: "sun.min")
-                    InfoRow(label: "Yasal oran",
-                            value: rateDescription,
-                            icon: "doc.text")
-                    if !city.isEmpty {
-                        InfoRow(label: "İl",
-                                value: city,
-                                icon: "mappin.and.ellipse")
+                    VStack(spacing: AppSpacing.sm) {
+                        InfoRow(label: "Ücret",
+                                value: "Serbest pazarlık",
+                                icon: "banknote")
+                        InfoRow(label: "Yasal taban",
+                                value: "3308 kapsamı dışı — zorunlu değil",
+                                icon: "doc.text")
+                        InfoRow(label: "SGK primi",
+                                value: "Genç İstihdam Paketi — Hazine karşılar",
+                                icon: "checkmark.seal.fill")
+                        if !city.isEmpty {
+                            InfoRow(label: "İl",
+                                    value: city,
+                                    icon: "mappin.and.ellipse")
+                        }
                     }
-                }
 
-                NoticeBanner(
-                    text: "Bu değerler 2026 net asgari ücretine göre yaklaşıktır. Kesintiler, damga vergisi ve işveren uygulamaları nedeniyle fiili tutar farklılık gösterebilir.",
-                    style: .primary,
-                    icon: "info.circle"
-                )
+                    NoticeBanner(
+                        text: "Üniversite (MYO / Lisans) stajında ücret kanunen zorunlu değildir ve işletmeyle serbestçe belirlenir. SGK primi ise Genç İstihdam Paketi kapsamında Hazine tarafından karşılanır. CV'nde \"ücretli staj\" tercihi güçlü bir sinyaldir.",
+                        style: .primary,
+                        icon: "info.circle"
+                    )
+                } else {
+                    Text(currency(monthlyWage))
+                        .fontHero()
+                        .foregroundColor(AppColor.primary)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                        .accessibilityLabel("Yaklaşık aylık net ücret: \(currency(monthlyWage))")
+
+                    VStack(spacing: AppSpacing.sm) {
+                        InfoRow(label: "Aylık (yaklaşık)",
+                                value: currency(monthlyWage),
+                                icon: "banknote")
+                        InfoRow(label: "Yıllık (yaklaşık)",
+                                value: currency(yearlyWage),
+                                icon: "calendar")
+                        InfoRow(label: "Günlük (yaklaşık)",
+                                value: currency(dailyWage),
+                                icon: "sun.min")
+                        InfoRow(label: "Yasal oran",
+                                value: rateDescription,
+                                icon: "doc.text")
+                        if !city.isEmpty {
+                            InfoRow(label: "İl",
+                                    value: city,
+                                    icon: "mappin.and.ellipse")
+                        }
+                    }
+
+                    NoticeBanner(
+                        text: "Bu değerler 2026 net asgari ücretine göre yaklaşıktır. Kesintiler, damga vergisi ve işveren uygulamaları nedeniyle fiili tutar farklılık gösterebilir.",
+                        style: .primary,
+                        icon: "info.circle"
+                    )
+                }
             }
         }
         .padding(.horizontal, AppSpacing.md)
@@ -153,9 +194,6 @@ struct WageCalculatorView: View {
     private var rateDescription: String {
         if educationLevel.contains("Kalfa") {
             return "Kalfa — %50 (3308 s. Kanun)"
-        }
-        if educationLevel.contains("Üniversite") {
-            return "Stajyer — %30 (yaklaşık referans)"
         }
         return "Çırak / Stajyer — %30 (3308 s. Kanun)"
     }

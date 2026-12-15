@@ -56,7 +56,7 @@ fun BlogPostScreen(
     slug: String,
     onBack: () -> Unit,
     onOpenPatika: () -> Unit,
-    onOpenFieldTest: () -> Unit,
+    onOpenMeslekRehberi: () -> Unit,
     onOpenJobs: () -> Unit,
     onOpenPost: (String) -> Unit,
 ) {
@@ -152,7 +152,8 @@ fun BlogPostScreen(
                     BlogCtaAction(
                         text = "Alan Rehberleri",
                         icon = Icons.Rounded.MenuBook,
-                        onClick = onOpenFieldTest,
+                        // Web'deki /meslek rehberi (iOS ile birebir aynı).
+                        onClick = onOpenMeslekRehberi,
                         modifier = Modifier.weight(1f),
                     )
                     BlogCtaAction(

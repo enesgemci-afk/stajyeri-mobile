@@ -122,6 +122,7 @@ fun HomeScreen(
     onOpenCv: () -> Unit,
     onOpenPatika: () -> Unit,
     onOpenToolsHub: () -> Unit,
+    onOpenInterview: () -> Unit = {},
     onOpenProfile: () -> Unit,
     onRequireLogin: () -> Unit,
     onQuickApply: (String) -> Unit,
@@ -307,6 +308,8 @@ fun HomeScreen(
                                 onOpenFieldTest = onOpenFieldTest,
                                 onOpenCv = onOpenCv,
                                 onOpenToolsHub = onOpenToolsHub,
+                                onOpenPatika = onOpenPatika,
+                                onOpenInterview = onOpenInterview,
                             )
                         }
                     } else if (visibleJobs.isEmpty()) {

@@ -62,6 +62,8 @@ fun JobsScreen(
     onOpenFieldTest: () -> Unit = {},
     onOpenCv: () -> Unit = {},
     onOpenToolsHub: () -> Unit = {},
+    onOpenPatika: () -> Unit = {},
+    onOpenInterview: () -> Unit = {},
 ) {
     val container = rememberAppContainer()
     val viewModel: JobsViewModel = viewModel(
@@ -149,6 +151,8 @@ fun JobsScreen(
                             onOpenFieldTest = onOpenFieldTest,
                             onOpenCv = onOpenCv,
                             onOpenToolsHub = onOpenToolsHub,
+                            onOpenPatika = onOpenPatika,
+                            onOpenInterview = onOpenInterview,
                         )
                     } else if (current.jobs.isEmpty()) {
                         EmptyState(

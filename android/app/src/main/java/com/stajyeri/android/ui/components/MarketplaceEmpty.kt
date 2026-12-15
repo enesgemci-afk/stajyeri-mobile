@@ -57,6 +57,8 @@ fun MarketplaceEmptyState(
     onOpenFieldTest: (() -> Unit)? = null,
     onOpenCv: (() -> Unit)? = null,
     onOpenToolsHub: (() -> Unit)? = null,
+    onOpenPatika: (() -> Unit)? = null,
+    onOpenInterview: (() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     Column(
@@ -119,14 +121,16 @@ fun MarketplaceEmptyState(
                 icon = Icons.Rounded.Work,
                 title = "Staj Patikası",
                 subtitle = "Çıraktan ustaya yol haritanı çıkar.",
-                onClick = onOpenToolsHub,
+                // Doğrudan Patika ekranı; yoksa Kariyer Araçları hub'ı.
+                onClick = onOpenPatika ?: onOpenToolsHub,
             )
             ThinDivider()
             GuidanceRow(
                 icon = Icons.Rounded.MenuBook,
                 title = "Mülakat Soruları",
                 subtitle = "İlk staj mülakatında sorulacak sorular ve cevapları.",
-                onClick = onOpenToolsHub,
+                // Doğrudan Mülakat ekranı; yoksa Kariyer Araçları hub'ı.
+                onClick = onOpenInterview ?: onOpenToolsHub,
             )
         }
 

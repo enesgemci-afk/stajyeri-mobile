@@ -11,6 +11,8 @@ data class PatikaUiState(
     val durum: PatikaDurum? = null,
     val hedef: PatikaHedef? = null,
     val alan: String? = null,
+    /** Patika özeti panoya kopyalandı mı? */
+    val copied: Boolean = false,
 )
 
 class PatikaViewModel : ViewModel() {
@@ -51,7 +53,13 @@ class PatikaViewModel : ViewModel() {
         _state.value = current.copy(step = nextStep)
     }
 
+    /** Patika özeti kopyalandı — buton "Kopyalandı" gösterir. */
+    fun markCopied() {
+        _state.value = _state.value.copy(copied = true)
+    }
+
     fun restart() {
+        // copied de sıfırlanır: yeni patikada "Kopyalandı" yazmamalı.
         _state.value = PatikaUiState()
     }
 }

@@ -309,9 +309,24 @@ struct PatikaView: View {
 
                 wageMilestonesView(result)
 
-                NoticeBanner(text: result.supportNote + " İMEP nedir? →",
+                NoticeBanner(text: result.supportNote,
                              style: .info,
                              icon: "info.circle")
+
+                // "İMEP nedir?" — web'deki /imep rehberini açar.
+                Link(destination: URL(string: "https://www.stajyeri.net/imep")!) {
+                    HStack(spacing: AppSpacing.xs) {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("İMEP nedir? →")
+                            .font(.system(size: 14, weight: .semibold))
+                    }
+                    .foregroundColor(AppColor.primary)
+                    .padding(.horizontal, AppSpacing.xs)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, AppSpacing.md)
 
                 if !viewModel.selectedField.isEmpty {
                     selectedFieldView

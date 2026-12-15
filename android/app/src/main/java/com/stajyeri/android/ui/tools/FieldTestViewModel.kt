@@ -7,9 +7,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class FieldTestState(
     val questionIndex: Int = 0,
-    val answers: List<Int> = emptyList(),
+    /** Soru id → seçilen seçenek indeksi. */
+    val answers: Map<Int, Int> = emptyMap(),
     val finished: Boolean = false,
-    val results: List<FieldTestResult> = emptyList(),
+    val results: List<FieldTestGroupResult> = emptyList(),
 )
 
 class FieldTestViewModel : ViewModel() {
@@ -19,17 +20,24 @@ class FieldTestViewModel : ViewModel() {
     private val _state = MutableStateFlow(FieldTestState())
     val state: StateFlow<FieldTestState> = _state.asStateFlow()
 
-    fun selectAnswer(optionIndex: Int) {
+    /**
+     * Cevabı kaydeder. Geri gidip cevap değiştirildiğinde eski puan
+     * kalmasın diye skorlar her seçimde cevaplardan yeniden hesaplanır.
+     */
+    fun selectAnswer(questionId: Int, optionIndex: Int) {
         val current = _state.value
         if (current.finished) return
-        val answers = current.answers + optionIndex
+
+        val answers = current.answers + (questionId to optionIndex)
+        val scores = FieldTest.score(answers)
         val nextIndex = current.questionIndex + 1
+
         if (nextIndex >= questions.size) {
             _state.value = current.copy(
                 answers = answers,
                 questionIndex = current.questionIndex,
                 finished = true,
-                results = score(answers),
+                results = FieldTest.topGroups(scores),
             )
         } else {
             _state.value = current.copy(answers = answers, questionIndex = nextIndex)
@@ -38,12 +46,10 @@ class FieldTestViewModel : ViewModel() {
 
     fun goBack() {
         val current = _state.value
-        if (current.answers.isEmpty()) return
+        if (current.questionIndex <= 0) return
         _state.value = current.copy(
-            answers = current.answers.dropLast(1),
-            questionIndex = (current.questionIndex - 1).coerceAtLeast(0),
+            questionIndex = current.questionIndex - 1,
             finished = false,
-            results = emptyList(),
         )
     }
 
@@ -51,26 +57,6 @@ class FieldTestViewModel : ViewModel() {
         _state.value = FieldTestState()
     }
 
-    private fun score(answers: List<Int>): List<FieldTestResult> {
-        val totals = mutableMapOf<String, Int>()
-        answers.forEachIndexed { questionIndex, optionIndex ->
-            val option = questions.getOrNull(questionIndex)?.options?.getOrNull(optionIndex)
-            option?.points?.forEach { (field, point) ->
-                totals[field] = (totals[field] ?: 0) + point
-            }
-        }
-        if (totals.isEmpty()) return emptyList()
-        val topScore = totals.values.maxOrNull() ?: 0
-        return totals.entries
-            .sortedByDescending { it.value }
-            .take(3)
-            .map { (field, score) ->
-                FieldTestResult(
-                    field = field,
-                    group = FieldTest.groupOf(field),
-                    score = score,
-                    percent = if (topScore > 0) (score * 100 / topScore) else 0,
-                )
-            }
-    }
+    /** Sonuç ekranında önerilen MESEM alanları (ilk 3). */
+    fun recommendedFields(): List<String> = FieldTest.recommendedFields(_state.value.results)
 }

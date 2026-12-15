@@ -192,8 +192,15 @@ enum AppConstants {
     /// Kalfalık yeterliliği kazanmış öğrenci: net asgari ücretin en az %50'si.
     static let journeymanRate: Double = 0.50
 
+    /// Üniversite (MYO / Lisans) stajı 3308 kapsamı DIŞINDADIR — kanuni taban yok.
+    static func isUniversityInternship(_ level: String) -> Bool {
+        level.contains("Üniversite")
+    }
+
     /// Eğitim seviyesine göre 3308 s. Kanun kapsamında alt sınır oranı.
+    /// Üniversite stajı için 0 döner (kanuni taban yoktur).
     static func wageRate(forEducationLevel level: String) -> Double {
+        if isUniversityInternship(level) { return 0 }
         if level.contains("Kalfa") {
             return journeymanRate
         }

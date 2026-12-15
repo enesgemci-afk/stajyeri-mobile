@@ -36,9 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -76,6 +73,7 @@ import com.stajyeri.android.ui.theme.TextStrong
 fun PatikaScreen(
     onBack: () -> Unit,
     onOpenLink: (String) -> Unit,
+    onOpenJobs: (String) -> Unit = {},
 ) {
     val viewModel: PatikaViewModel = viewModel(
         factory = viewModelFactory { initializer { PatikaViewModel() } },
@@ -83,7 +81,6 @@ fun PatikaScreen(
     val state by viewModel.state.collectAsState()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
-    var copied by remember { mutableStateOf(false) }
 
     val result = state.durum?.let { durum ->
         state.hedef?.let { hedef -> PatikaData.buildPatika(durum, hedef) }
@@ -134,11 +131,12 @@ fun PatikaScreen(
                         result = result,
                         alan = state.alan,
                         onOpenLink = onOpenLink,
+                        onOpenJobs = onOpenJobs,
                         onCopy = {
                             clipboardManager.setText(AnnotatedString(summary))
-                            copied = true
+                            viewModel.markCopied()
                         },
-                        copied = copied,
+                        copied = state.copied,
                         onShare = {
                             val url = "https://wa.me/?text=${Uri.encode(summary)}"
                             // WhatsApp/tarayıcı yoksa ekran çökmesin.
@@ -407,6 +405,7 @@ private fun PatikaResultContent(
     result: PatikaResult,
     alan: String?,
     onOpenLink: (String) -> Unit,
+    onOpenJobs: (String) -> Unit,
     onCopy: () -> Unit,
     copied: Boolean,
     onShare: () -> Unit,
@@ -646,7 +645,8 @@ private fun PatikaResultContent(
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
             text = "İlanları Gör",
-            onClick = { onOpenLink("/ilanlar") },
+            // Seçili alanı ilan ekranına taşı — filtre boşta kalmasın.
+            onClick = { onOpenJobs(alan.orEmpty()) },
             leadingIcon = Icons.Rounded.ChevronRight,
         )
     }

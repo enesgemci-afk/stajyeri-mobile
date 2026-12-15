@@ -26,8 +26,10 @@ final class BlogViewModel: ObservableObject {
         return posts.filter { $0.category == selectedCategory }
     }
 
+    /// Öne çıkan yazı — kategori filtresi varsa filtrelenmiş listenin ilki.
+    /// (Android'deki davranışla birebir aynı.)
     var featuredPost: BlogPostItem {
-        posts[0]
+        filteredPosts.first ?? posts[0]
     }
 
     var totalReadMinutes: Int {

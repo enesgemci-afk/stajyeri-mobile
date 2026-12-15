@@ -14,6 +14,11 @@ final class OnYaziViewModel: ObservableObject {
 
     @Published private(set) var copiedExampleID: String?
 
+    /// "Kopyalandı" geri bildirimini sıfırlayan görev.
+    /// Yeni kopyalama yapıldığında iptal edilir; aksi halde eski görev
+    /// yeni kopyayı erken sıfırlar.
+    private var copyResetTask: Task<Void, Never>?
+
     var examples: [OnYaziExampleItem] {
         OnYaziContent.examples
     }
@@ -26,7 +31,9 @@ final class OnYaziViewModel: ObservableObject {
         UIPasteboard.general.string = example.body
         copiedExampleID = example.id
 
-        Task { [weak self] in
+        // Önceki geri bildirim görevi iptal edilir — yeni kopyayı erken sıfırlamasın.
+        copyResetTask?.cancel()
+        copyResetTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled else { return }
             guard self?.copiedExampleID == example.id else { return }

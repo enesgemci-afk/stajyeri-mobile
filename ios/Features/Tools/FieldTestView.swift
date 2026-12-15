@@ -2,14 +2,22 @@
 //  FieldTestView.swift
 //  Stajyeri
 //
-//  Alan Seçim Testi — 6 soruluk skorlama → meslek alanları (MESEM) ve
-//  üniversite programları için öneri. Alan listeleri constants.json'daki
-//  mesemFields / universityFields ile birebir uyumludur.
+//  Alan Seçim Asistanı (6 soruluk test) — içerik web'deki `/alan-secim`
+//  sayfasının motoruyla BİREBİR aynıdır.
+//
+//  Kaynak: web/lib/fieldQuiz.ts (FIELD_GROUPS + QUIZ_QUESTIONS)
+//  Parite kuralı: soru metinleri, seçenek metinleri, grup adları, grup
+//  açıklamaları (blurb), alan listeleri ve hayat cümleleri (lifeLines)
+//  web'deki gibi aynen aktarılmıştır; yazım/ifade değişikliği yoktur.
+//
+//  Motor: 6 soru × 6 seçenek. Her seçenek birincil gruba +2, ikincil gruba
+//  +1 puan verir. Cevaplardan grup puanları hesaplanır, en yüksek 3 grup
+//  önerilir (web'deki `recommendFields` ile aynı).
 //
 //  Tasarım sözleşmesi:
 //    • Seçenekler ListGroup içinde; seçili satır teal dolgu + check.
-//    • Sonuç: önerilen alanlar ListGroup satırları + teal eylem butonu.
-//    • Teal = seçili/eylem, yeşil = öneri/onay, gri = pasif.
+//    • Sonuç: önerilen gruplar + MESEM alanları + teal eylem butonu.
+//    • Teal = seçili/eylem, turuncu = dikkat, gri = pasif.
 //
 
 import SwiftUI
@@ -24,143 +32,182 @@ private struct TestQuestion: Identifiable {
 
 private struct TestOption: Identifiable {
     let id: String
+    let emoji: String
     let text: String
-    /// Öncelikli grup indeksi (puan +2)
-    let primary: Int
-    /// İkincil grup indeksi (puan +1)
-    let secondary: Int?
+    /// Grup id → puan (+2 birincil, +1 ikincil).
+    let weights: [String: Int]
 }
 
-private struct FieldGroup {
+private struct FieldGroup: Identifiable {
+    let id: String
     let name: String
-    let icon: String
-    let mesem: [String]
-    let univ: [String]
+    let blurb: String
+    let fields: [String]
+    let lifeLines: [String]
+}
+
+/// Puanlanmış grup — sonuç listesinde gösterilir.
+private struct GroupScore: Identifiable {
+    let group: FieldGroup
+    let score: Int
+    var id: String { group.id }
 }
 
 // MARK: - Gruplar
 
 private let fieldGroups: [FieldGroup] = [
-    FieldGroup(name: "Bilişim ve Teknoloji",
-               icon: "laptopcomputer",
-               mesem: ["Bilişim Teknolojileri",
-                       "Endüstriyel Otomasyon Teknolojileri",
-                       "Biyomedikal Cihaz Teknolojileri",
-                       "Yenilenebilir Enerji Teknolojileri",
-                       "Uçak Bakım"],
-               univ: ["Bilgisayar Mühendisliği",
-                      "Yazılım Mühendisliği",
-                      "Veri Bilimi",
-                      "Elektrik-Elektronik Mühendisliği"]),
-    FieldGroup(name: "Sağlık ve Hizmet",
-               icon: "heart.text.square",
-               mesem: ["Hasta ve Yaşlı Hizmetleri",
-                       "Güzellik Hizmetleri",
-                       "Çocuk Gelişimi ve Eğitimi",
-                       "Konaklama ve Seyahat Hizmetleri",
-                       "Yiyecek İçecek Hizmetleri"],
-               univ: ["Hemşirelik",
-                      "Fizyoterapi ve Rehabilitasyon",
-                      "Turizm İşletmeciliği",
-                      "Gastronomi ve Mutfak Sanatları",
-                      "Psikoloji",
-                      "Sosyal Hizmet"]),
-    FieldGroup(name: "Üretim ve Teknik",
-               icon: "wrench.and.screwdriver",
-               mesem: ["Makine ve Tasarım Teknolojisi",
-                       "Metal Teknolojisi",
-                       "Elektrik-Elektronik Teknolojisi",
-                       "Tesisat Teknolojisi ve İklimlendirme",
-                       "Plastik Teknolojisi",
-                       "Gemi Yapımı",
-                       "Motorlu Araçlar Teknolojisi"],
-               univ: ["Makine Mühendisliği",
-                      "Endüstri Mühendisliği",
-                      "İnşaat Mühendisliği"]),
-    FieldGroup(name: "Tasarım ve Sanat",
-               icon: "paintpalette",
-               mesem: ["Grafik ve Fotoğraf",
-                       "Moda Tasarım Teknolojileri",
-                       "El Sanatları Teknolojisi",
-                       "Mobilya ve İç Mekan Tasarımı",
-                       "Seramik ve Cam Teknolojisi",
-                       "Matbaa Teknolojisi",
-                       "Kuyumculuk Teknolojisi",
-                       "Müzik Aletleri Yapımı",
-                       "Tekstil Teknolojisi",
-                       "Ayakkabı ve Saraciye Teknolojisi"],
-               univ: ["Grafik Tasarım",
-                      "Mimarlık",
-                      "İç Mimarlık"]),
-    FieldGroup(name: "Ticaret ve İdari",
-               icon: "briefcase",
-               mesem: ["Büro Yönetimi ve Yönetici Asistanlığı",
-                       "Muhasebe ve Finansman",
-                       "Halkla İlişkiler",
-                       "Adalet",
-                       "Harita-Tapu-Kadastro",
-                       "Ulaştırma Hizmetleri",
-                       "Denizcilik"],
-               univ: ["İşletme",
-                      "İktisat",
-                      "Pazarlama",
-                      "İnsan Kaynakları Yönetimi",
-                      "Uluslararası Ticaret ve Lojistik",
-                      "Bankacılık ve Finans",
-                      "İletişim ve Medya",
-                      "Dijital Pazarlama"])
+    FieldGroup(
+        id: "teknik",
+        name: "Teknik ve Tamir",
+        blurb: "Ellerini kullanarak, makinelere yakın çalışarak öğrenmeyi seviyorsun.",
+        fields: ["Elektrik-Elektronik Teknolojisi",
+                 "Makine ve Tasarım Teknolojisi",
+                 "Motorlu Araçlar Teknolojisi",
+                 "Metal Teknolojisi",
+                 "Endüstriyel Otomasyon Teknolojileri",
+                 "Uçak Bakım",
+                 "Tesisat Teknolojisi ve İklimlendirme",
+                 "Yenilenebilir Enerji Teknolojileri"],
+        lifeLines: ["Sabah işe ilk ben varım; makinelerin sesi beni uyandırıyor.",
+                    "Bir arızayı el yordamıyla bulup dakikalar içinde çözerim.",
+                    "Yaptığım işte \"sağlam\" kelimesinin arkasında dururum."]
+    ),
+    FieldGroup(
+        id: "dijital",
+        name: "Bilişim ve Tasarım",
+        blurb: "Ekranda tasarım, kod ve görsel üretim seni heyecanlandırıyor.",
+        fields: ["Bilişim Teknolojileri",
+                 "Grafik ve Fotoğraf",
+                 "Mobilya ve İç Mekan Tasarımı",
+                 "Moda Tasarım Teknolojileri",
+                 "Matbaa Teknolojisi",
+                 "Kuyumculuk Teknolojisi",
+                 "El Sanatları Teknolojisi"],
+        lifeLines: ["Gün boyu ekranda yeni bir tasarım ya da kod üstünde çalışırım.",
+                    "Yaptığım işi sosyal medyada sergilerim.",
+                    "Yeni bir programı saatler içinde öğrenirim."]
+    ),
+    FieldGroup(
+        id: "ofis",
+        name: "Ofis ve İdari İşler",
+        blurb: "Düzen, planlama, evrak takibi ve iletişim senin gücün.",
+        fields: ["Adalet",
+                 "Muhasebe ve Finansman",
+                 "Büro Yönetimi ve Yönetici Asistanlığı",
+                 "Halkla İlişkiler",
+                 "Aile ve Tüketici Hizmetleri"],
+        lifeLines: ["Günüm takvim ve dosyalarla planlı ilerler.",
+                    "Kimse evrak kaybetmez, çünkü ben kontrol ederim.",
+                    "Telefonu kaldırır, doğru kişiye en kısa yoldan ulaştırırım."]
+    ),
+    FieldGroup(
+        id: "saglik",
+        name: "Sağlık, Bakım ve Eğitim",
+        blurb: "İnsanlara — özellikle çocuklara — yardım etmek seni mutlu ediyor.",
+        fields: ["Çocuk Gelişimi ve Eğitimi",
+                 "Hasta ve Yaşlı Hizmetleri",
+                 "Güzellik Hizmetleri",
+                 "Aile ve Tüketici Hizmetleri"],
+        lifeLines: ["Günüm insanların yüzündeki tebessümle biter.",
+                    "Zor bir günün ardından \"iyi ki varsın\" duyarım.",
+                    "Kiminle konuşsa rahatlar; herkes bana anlatır."]
+    ),
+    FieldGroup(
+        id: "uretim",
+        name: "Üretim, Gıda ve Tarım",
+        blurb: "Somut bir şeyler üretmek — yemek, ürün, deney — sana göre.",
+        fields: ["Gıda Teknolojisi",
+                 "Yiyecek İçecek Hizmetleri",
+                 "Tarım",
+                 "Hayvan Yetiştiriciliği ve Sağlığı",
+                 "Kimya Teknolojisi",
+                 "Laboratuvar Hizmetleri",
+                 "Plastik Teknolojisi",
+                 "Tekstil Teknolojisi",
+                 "Seramik ve Cam Teknolojisi",
+                 "Ayakkabı ve Saraciye Teknolojisi",
+                 "Müzik Aletleri Yapımı"],
+        lifeLines: ["Günün sonunda elimde somut bir ürün olur.",
+                    "Mutfakta ya da atölyede kokular ve sesler beni çalıştırır.",
+                    "Ürettiğim şeyin satıldığını görmek en büyük gururum."]
+    ),
+    FieldGroup(
+        id: "dismekan",
+        name: "Açık Alan ve Ulaştırma",
+        blurb: "Ofise değil; sahaya, denize, şantiyeye ve açık alana uygunsun.",
+        fields: ["Denizcilik",
+                 "Gemi Yapımı",
+                 "Ulaştırma Hizmetleri",
+                 "Harita-Tapu-Kadastro",
+                 "İnşaat Teknolojisi"],
+        lifeLines: ["Ofis koltuğunda değil; sahada ve açık havada çalışırım.",
+                    "Harita, rota ve mesafe benim günlük işimdir.",
+                    "Hava soğuk ya da sıcak olsun, işim açık havada."]
+    ),
 ]
 
 // MARK: - Sorular
 
 private let testQuestions: [TestQuestion] = [
     TestQuestion(id: 1,
-                 text: "Bir projede en çok ne yapmak seni mutlu eder?",
+                 text: "Boş bir cumartesi gününde seni en çok mutlu eden şey hangisi?",
                  options: [
-                    TestOption(id: "1a", text: "Bilgisayar başında kod veya uygulama yazmak", primary: 0, secondary: nil),
-                    TestOption(id: "1b", text: "El aletleriyle bir şey onarmak, üretmek", primary: 2, secondary: 3),
-                    TestOption(id: "1c", text: "İnsanlarla ilgilenmek, onlara yardım etmek", primary: 1, secondary: 4),
-                    TestOption(id: "1d", text: "Bir şey tasarlamak, görsel olarak hazırlamak", primary: 3, secondary: 0)
+                    TestOption(id: "1a", emoji: "🔧", text: "Bozuk bir şeyi söküp tamir etmek", weights: ["teknik": 2, "uretim": 1]),
+                    TestOption(id: "1b", emoji: "💻", text: "Bilgisayarda bir şeyler tasarlamak ya da denemek", weights: ["dijital": 2, "teknik": 1]),
+                    TestOption(id: "1c", emoji: "🍳", text: "Yemek yapmak ya da ellerimle bir şey üretmek", weights: ["uretim": 2, "dijital": 1]),
+                    TestOption(id: "1d", emoji: "🧮", text: "Eşyaları düzenlemek, liste ve plan yapmak", weights: ["ofis": 2, "saglik": 1]),
+                    TestOption(id: "1e", emoji: "🌳", text: "Dışarı çıkmak, sahada bir işe yardım etmek", weights: ["dismekan": 2, "teknik": 1]),
+                    TestOption(id: "1f", emoji: "🤝", text: "Aileme ya da küçük kardeşime yardım etmek", weights: ["saglik": 2, "ofis": 1])
                  ]),
     TestQuestion(id: 2,
-                 text: "Okulda en çok hangi ders türünden keyif alırsın?",
+                 text: "Bir iş/proje aldığında nasıl ilerlersin?",
                  options: [
-                    TestOption(id: "2a", text: "Matematik, fizik, teknoloji", primary: 0, secondary: 2),
-                    TestOption(id: "2b", text: "Atölye, el becerisi, resim", primary: 3, secondary: 2),
-                    TestOption(id: "2c", text: "Biyoloji, sağlık, çocuk gelişimi", primary: 1, secondary: nil),
-                    TestOption(id: "2d", text: "Ekonomi, girişimcilik, sosyal bilimler", primary: 4, secondary: 1)
+                    TestOption(id: "2a", emoji: "🛠️", text: "Hemen elle işe koyulur, deneye deneye çözerim", weights: ["teknik": 2, "uretim": 1]),
+                    TestOption(id: "2b", emoji: "🔍", text: "İnternetten araştırır, ekranda örnekler bulurum", weights: ["dijital": 2, "ofis": 1]),
+                    TestOption(id: "2c", emoji: "📋", text: "Önce plan yapar, adım adım not alırım", weights: ["ofis": 2, "dijital": 1]),
+                    TestOption(id: "2d", emoji: "👥", text: "Kimseyi yalnız bırakmam, ekiple paylaşırım", weights: ["saglik": 2, "ofis": 1]),
+                    TestOption(id: "2e", emoji: "🧪", text: "Malzemeyi hazırlar, pratik yaparak geliştiririm", weights: ["uretim": 2, "saglik": 1]),
+                    TestOption(id: "2f", emoji: "🗺️", text: "Yerini görür, dışarıda yerinde incelerim", weights: ["dismekan": 2, "teknik": 1])
                  ]),
     TestQuestion(id: 3,
-                 text: "Boş bir gününde ne yapmayı tercih edersin?",
+                 text: "Hangi çalışma ortamı sana daha çok uygun?",
                  options: [
-                    TestOption(id: "3a", text: "Yeni bir yazılım veya uygulama fikri denemek", primary: 0, secondary: 4),
-                    TestOption(id: "3b", text: "Bisiklet/motosiklet tamir etmek, makine kurcalamak", primary: 2, secondary: 0),
-                    TestOption(id: "3c", text: "Gönüllü çalışmak, birine ders çalıştırmak", primary: 1, secondary: 4),
-                    TestOption(id: "3d", text: "Poster, video veya fotoğraf tasarlamak", primary: 3, secondary: 4)
+                    TestOption(id: "3a", emoji: "🏭", text: "Atölye / servis — makine ve aletlerin olduğu yer", weights: ["teknik": 2, "dismekan": 1]),
+                    TestOption(id: "3b", emoji: "🖥️", text: "Ekran başı — bilgisayar ve tasarım programları", weights: ["dijital": 2, "ofis": 1]),
+                    TestOption(id: "3c", emoji: "🏢", text: "Ofis — sessiz, düzenli, evraklı bir masa", weights: ["ofis": 2, "saglik": 1]),
+                    TestOption(id: "3d", emoji: "🧒", text: "İnsanların olduğu yer — çocuklar, misafirler, hastalar", weights: ["saglik": 2, "uretim": 1]),
+                    TestOption(id: "3e", emoji: "👨‍🍳", text: "Mutfak / üretim hattı — gürültülü ama verimli", weights: ["uretim": 2, "teknik": 1]),
+                    TestOption(id: "3f", emoji: "🏗️", text: "Açık hava — şantiye, deniz, tarla, saha", weights: ["dismekan": 2, "uretim": 1])
                  ]),
     TestQuestion(id: 4,
-                 text: "Bir işletmede staj yaparken hangi ortam sana daha uygun?",
+                 text: "Öğretmenin seni bir görevle görevlendirse hangisini seçerdin?",
                  options: [
-                    TestOption(id: "4a", text: "Teknoloji ofisi, yazılım ekibi", primary: 0, secondary: nil),
-                    TestOption(id: "4b", text: "Atölye, üretim hattı, saha", primary: 2, secondary: nil),
-                    TestOption(id: "4c", text: "Hastane, klinik, kreş, bakım merkezi", primary: 1, secondary: nil),
-                    TestOption(id: "4d", text: "Ofis, mağaza, banka, lojistik", primary: 4, secondary: nil)
+                    TestOption(id: "4a", emoji: "⚡", text: "Okulun elektrik/teknik düzeneğini kontrol etmek", weights: ["teknik": 2, "dismekan": 1]),
+                    TestOption(id: "4b", emoji: "🎨", text: "Okulun afişlerini ve sosyal medyasını tasarlamak", weights: ["dijital": 2, "uretim": 1]),
+                    TestOption(id: "4c", emoji: "🗄️", text: "Kütüphaneyi kayıt ve düzenle yönetmek", weights: ["ofis": 2, "dijital": 1]),
+                    TestOption(id: "4d", emoji: "❤️", text: "Yeni gelen öğrencilere eşlik edip uyum sağlamak", weights: ["saglik": 2, "ofis": 1]),
+                    TestOption(id: "4e", emoji: "🥘", text: "Okul bahçesine kermes için ürün hazırlamak", weights: ["uretim": 2, "saglik": 1]),
+                    TestOption(id: "4f", emoji: "🧭", text: "Gezi için rota belirleyip yer tespiti yapmak", weights: ["dismekan": 2, "teknik": 1])
                  ]),
     TestQuestion(id: 5,
-                 text: "Hangi konuda daha çok övülürsün?",
+                 text: "Çevrendeki insanların sana en sık söylediği cümle hangisi?",
                  options: [
-                    TestOption(id: "5a", text: "Hızlı öğrenme, problem çözme, analitik düşünme", primary: 0, secondary: 2),
-                    TestOption(id: "5b", text: "El becerisi ve detaylara dikkat", primary: 2, secondary: 3),
-                    TestOption(id: "5c", text: "Empati, sabır, iletişim", primary: 1, secondary: 4),
-                    TestOption(id: "5d", text: "Düzen, sorumluluk, planlama", primary: 4, secondary: 3)
+                    TestOption(id: "5a", emoji: "💪", text: "\"Senin ellerin sağlam, her şeyi tamir edersin\"", weights: ["teknik": 2, "uretim": 1]),
+                    TestOption(id: "5b", emoji: "🖱️", text: "\"Bilgisayarda ne ararsan sen bulursun\"", weights: ["dijital": 2, "ofis": 1]),
+                    TestOption(id: "5c", emoji: "✅", text: "\"Çok düzenlisin, işini planlı yaparsın\"", weights: ["ofis": 2, "saglik": 1]),
+                    TestOption(id: "5d", emoji: "😊", text: "\"Çok iyi anlaşırsın, herkes seni sever\"", weights: ["saglik": 2, "uretim": 1]),
+                    TestOption(id: "5e", emoji: "🍰", text: "\"Yaptığın şeyler çok lezzetli / güzel oluyor\"", weights: ["uretim": 2, "dijital": 1]),
+                    TestOption(id: "5f", emoji: "🚀", text: "\"Çok enerjiksin, hiç oturup duramazsın\"", weights: ["dismekan": 2, "teknik": 1])
                  ]),
     TestQuestion(id: 6,
-                 text: "Gelecekte kendini nerede görüyorsun?",
+                 text: "Beş yıl sonra hangi hedef seni daha çok heyecanlandırır?",
                  options: [
-                    TestOption(id: "6a", text: "Teknoloji şirketi veya kendi girişimim", primary: 0, secondary: 4),
-                    TestOption(id: "6b", text: "Üretim tesisi, teknik ekip, mühendislik", primary: 2, secondary: 0),
-                    TestOption(id: "6c", text: "Sağlık veya eğitim kurumu", primary: 1, secondary: nil),
-                    TestOption(id: "6d", text: "Reklam, medya, ticaret, finans", primary: 4, secondary: 3)
+                    TestOption(id: "6a", emoji: "🔧", text: "Kalfalığımı alıp usta olma yolunda ilerlemek", weights: ["teknik": 2, "dismekan": 1]),
+                    TestOption(id: "6b", emoji: "🖼️", text: "Kendi tasarımlarımı insanlara satmak", weights: ["dijital": 2, "uretim": 1]),
+                    TestOption(id: "6c", emoji: "💼", text: "Düzenli bir ofiste uzman olarak çalışmak", weights: ["ofis": 2, "dijital": 1]),
+                    TestOption(id: "6d", emoji: "🌟", text: "İnsanlara iyi gelen bir işte çalışmak", weights: ["saglik": 2, "ofis": 1]),
+                    TestOption(id: "6e", emoji: "🏪", text: "Kendi ürünümü üretip satan bir işletme kurmak", weights: ["uretim": 2, "teknik": 1]),
+                    TestOption(id: "6f", emoji: "⚓", text: "Denizde, şantiyede ya da yollarda büyük işlerde olmak", weights: ["dismekan": 2, "teknik": 1])
                  ])
 ]
 
@@ -169,7 +216,7 @@ private let testQuestions: [TestQuestion] = [
 struct FieldTestView: View {
 
     @State private var currentIndex = 0
-    @State private var scores: [Int] = Array(repeating: 0, count: fieldGroups.count)
+    /// Soru id → seçilen seçenek id'si.
     @State private var selectedOptions: [Int: String] = [:]
     @State private var isFinished = false
 
@@ -240,7 +287,8 @@ struct FieldTestView: View {
             // Seçenekler
             ListGroup(header: "Seçenekler") {
                 ForEach(question.options) { option in
-                    OptionRow(text: option.text,
+                    OptionRow(emoji: option.emoji,
+                              text: option.text,
                               isSelected: selectedOptions[question.id] == option.id) {
                         select(option, for: question.id)
                     }
@@ -268,11 +316,6 @@ struct FieldTestView: View {
     private func select(_ option: TestOption, for questionId: Int) {
         selectedOptions[questionId] = option.id
 
-        scores[option.primary] += 2
-        if let secondary = option.secondary {
-            scores[secondary] += 1
-        }
-
         withAnimation {
             if currentIndex + 1 < testQuestions.count {
                 currentIndex += 1
@@ -282,106 +325,122 @@ struct FieldTestView: View {
         }
     }
 
+    // MARK: - Motor (web ile aynı)
+
+    /// Cevaplardan grup puanlarını hesaplar (web'deki `recommendFields` ile aynı).
+    private var groupScores: [String: Int] {
+        var scores: [String: Int] = [:]
+        for question in testQuestions {
+            guard let optionId = selectedOptions[question.id],
+                  let option = question.options.first(where: { $0.id == optionId }) else { continue }
+            for (groupId, points) in option.weights {
+                scores[groupId, default: 0] += points
+            }
+        }
+        return scores
+    }
+
+    /// En yüksek puanlı 3 grup (puana göre sıralı).
+    private var rankedGroups: [GroupScore] {
+        let scores = groupScores
+        return fieldGroups
+            .map { GroupScore(group: $0, score: scores[$0.id] ?? 0) }
+            .sorted { $0.score > $1.score }
+            .prefix(3)
+            .map { $0 }
+    }
+
+    /// Önerilen MESEM alanları — üst grupların alanlarından ilk 3 tanesi.
+    private var recommendedFields: [String] {
+        Array(rankedGroups.flatMap { $0.group.fields }.prefix(3))
+    }
+
     // MARK: - Sonuç
 
-    private var rankedGroups: [(group: FieldGroup, score: Int)] {
-        fieldGroups.enumerated()
-            .map { (group: $0.element, score: scores[$0.offset]) }
-            .sorted { $0.score > $1.score }
-    }
-
-    private var firstGroup: FieldGroup {
-        rankedGroups[0].group
-    }
-
-    private var secondGroup: FieldGroup? {
-        rankedGroups.count > 1 ? rankedGroups[1].group : nil
-    }
-
-    private var recommendedMesem: [String] {
-        Array(firstGroup.mesem.prefix(3))
-    }
-
-    private var recommendedUniv: [String] {
-        Array(firstGroup.univ.prefix(2))
-    }
-
     private var resultView: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xxl) {
-            // Hero
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                ZStack {
-                    Circle()
-                        .fill(AppColor.primarySoft)
-                        .frame(width: 84, height: 84)
-                    Image(systemName: firstGroup.icon)
-                        .font(.system(size: 32, weight: .regular))
-                        .foregroundColor(AppColor.primary)
-                }
-                .accessibilityHidden(true)
-
-                Text("Sana en uygun alan:")
-                    .fontBody()
-                    .foregroundColor(AppColor.textSoft)
-
-                Text(firstGroup.name)
-                    .fontScreenTitle()
-                    .foregroundColor(AppColor.navy)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("Cevaplarına göre bu alana en yakınsın. Aşağıdaki meslek alanlarına ve üniversite programlarına göz atabilirsin.")
-                    .fontBody()
-                    .foregroundColor(AppColor.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, AppSpacing.md)
-
-            // Önerilen MESEM alanları
-            ListGroup(header: "Önerilen meslek alanları (MESEM)") {
-                ForEach(recommendedMesem, id: \.self) { field in
-                    ListRow(icon: "checkmark.circle.fill",
-                            iconColor: AppColor.success,
-                            iconBackground: AppColor.success.opacity(0.12),
-                            title: field,
-                            showsChevron: false)
-                    if field != recommendedMesem.last {
-                        ListDivider()
+        VStack(alignment: .leading, spacing: AppSpacing.xl) {
+            if let first = rankedGroups.first {
+                // Hero
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    ZStack {
+                        Circle()
+                            .fill(AppColor.primarySoft)
+                            .frame(width: 84, height: 84)
+                        Text("🧭")
+                            .font(.system(size: 36))
                     }
+                    .accessibilityHidden(true)
+
+                    Text("Sana en uygun alan:")
+                        .fontBody()
+                        .foregroundColor(AppColor.textSoft)
+
+                    Text(first.group.name)
+                        .fontScreenTitle()
+                        .foregroundColor(AppColor.navy)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(first.group.blurb)
+                        .fontBody()
+                        .foregroundColor(AppColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.horizontal, AppSpacing.md)
             }
 
-            // Önerilen üniversite programları
-            if !recommendedUniv.isEmpty {
-                ListGroup(header: "Önerilen üniversite programları") {
-                    ForEach(recommendedUniv, id: \.self) { field in
+            // Önerilen gruplar
+            ForEach(rankedGroups) { item in
+                let fields = Array(item.group.fields.prefix(3))
+                ListGroup(header: "\(item.group.name) · \(item.score) puan") {
+                    ForEach(fields, id: \.self) { field in
                         ListRow(icon: "checkmark.circle.fill",
                                 iconColor: AppColor.success,
                                 iconBackground: AppColor.success.opacity(0.12),
                                 title: field,
                                 showsChevron: false)
-                        if field != recommendedUniv.last {
+                        if field != fields.last {
+                            ListDivider()
+                        }
+                    }
+                }
+
+                if let lifeLine = item.group.lifeLines.first {
+                    Text(lifeLine)
+                        .fontMeta()
+                        .foregroundColor(AppColor.textSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, AppSpacing.md)
+                        .padding(.top, AppSpacing.xs)
+                }
+            }
+
+            // Önerilen MESEM alanları
+            if !recommendedFields.isEmpty {
+                ListGroup(header: "Önerilen meslek alanları (MESEM)") {
+                    ForEach(recommendedFields, id: \.self) { field in
+                        ListRow(icon: "checkmark.circle.fill",
+                                iconColor: AppColor.success,
+                                iconBackground: AppColor.success.opacity(0.12),
+                                title: field,
+                                showsChevron: false)
+                        if field != recommendedFields.last {
                             ListDivider()
                         }
                     }
                 }
             }
 
-            // İkinci grup
-            if let second = secondGroup {
-                ListGroup(header: "Diğer alternatif") {
-                    ListRow(icon: second.icon,
-                            iconColor: AppColor.accent,
-                            iconBackground: AppColor.accentSoft,
-                            title: second.name,
-                            subtitle: "Bir diğer alternatifin",
-                            showsChevron: false)
-                }
-            }
+            NoticeBanner(
+                text: "Bu test web'deki Alan Seçim Asistanı ile aynı soruları ve aynı puanlama motorunu kullanır; sonuçların birebir aynıdır.",
+                style: .info,
+                icon: "info.circle"
+            )
+            .padding(.horizontal, AppSpacing.md)
 
             // Aksiyonlar
             VStack(spacing: AppSpacing.md) {
                 BarPrimaryButton(title: "Bu alandaki ilanları gör") {
-                    resultsQuery = recommendedMesem.first ?? ""
+                    resultsQuery = recommendedFields.first ?? ""
                     showJobResults = true
                 }
                 .padding(.horizontal, AppSpacing.md)
@@ -390,7 +449,6 @@ struct FieldTestView: View {
                 SecondaryButton(title: "Testi Tekrarla") {
                     withAnimation {
                         currentIndex = 0
-                        scores = Array(repeating: 0, count: fieldGroups.count)
                         selectedOptions = [:]
                         isFinished = false
                     }
@@ -404,6 +462,7 @@ struct FieldTestView: View {
 // MARK: - Seçenek satırı
 
 private struct OptionRow: View {
+    let emoji: String
     let text: String
     let isSelected: Bool
     let action: () -> Void
@@ -415,6 +474,9 @@ private struct OptionRow: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(isSelected ? AppColor.primary : AppColor.textFaint)
                     .accessibilityHidden(true)
+
+                Text(emoji)
+                    .font(.system(size: 17))
 
                 Text(text)
                     .font(.system(size: 15.5, weight: isSelected ? .semibold : .regular))
