@@ -371,13 +371,22 @@ karşılaştırması.
 - `kotlin-check.cjs` → 65 dosya, **0 gerçek hata**
 - CI: `31bbcfb` → koşu **49503226784** → ✅ yeşil
 - APK yeniden indirildi: 19 717 056 bayt · 141 entry · 16 dex · SHA256 `CC455E9C…`
-- `gozlem-onizleme.html`: 532 div · 46 button · 0 yinelenen id · 0 kırık görsel · 0 konsol hatası
-- Tarayıcı senaryoları: **25 kontrol** (misafir⇄üye, çift başlık yokluğu, tek CV kartı,
-  CV→Profil, 4 sekme, arama→İlanlar, meslek filtresi, rehber 41 alan + arama,
-  karanlık mod, ilan detayı, misafir başvuru→giriş, görsel/taşma, 10 anatomi bloğu,
-  12 parite satırı, 6 menü bağlantısı, scroll-spy 6 bölüm) → **24/25 geçti**;
-  1 "hata" testin kendisindendi (aktif ekran İlanlar'dayken ölçüm yapılıyordu),
-  düzeltilmiş ölçümde **misafir 1 başlık / üye 1 başlık / tek CV kartı** doğrulandı.
+- `gozlem-onizleme.html`: 534 div · 46 button · 0 yinelenen id · 0 kırık görsel · 0 konsol hatası
+- Tarayıcı senaryoları: **34 kontrol** → **34/34 geçti**
+  (misafir⇄üye, çift başlık yokluğu, tek CV kartı, CV→Profil, 4 sekme, arama→İlanlar,
+  rehber 41 alan + arama, ilan detayı, **karanlık mod yüzeyleri**, 10 anatomi bloğu,
+  12 parite satırı, 6 menü bağlantısı, scroll-spy)
+
+### Önizlemede bulunan kritik hata — karanlık mod yüzeyleri
+
+| # | Bulgu | Kök neden | Düzeltme |
+|---|---|---|---|
+| 1 | **Karanlık modda tüm yüzeyler açık temada kalıyordu** — telefon zemini `#F2F2F7`, kartlar `#FFFFFF`; metin `--text` `#F2F2F7`'ye döndüğü için **okunmaz** oluyordu | Chromium'da `transition: background` **shorthand** + `background: var(--x)` kombinasyonu, custom property değiştiğinde yüzeyi güncellemez. Üstelik `prefers-reduced-motion` bloğu `transition-duration: .01ms` verdiği için **"hareketi azalt" açık olan kullanıcılarda bu kilit hiç açılmıyordu** | 1) `background` shorthand → `background-color` longhand (`transition: background-color`)<br>2) `prefers-reduced-motion` bloğunda `transition-duration:.01ms` yerine **`transition:none !important`** |
+| 2 | Aynı hata sınıfı `.group`, `.tool-card`, `.job-row`, `.login-cover`, `.switch-track`, `button`, `.sunu-nav a` kurallarında da vardı | — | Hepsi longhand'e çevrildi; tarayıcıda **karanlıkta açık kalmış yüzey sayısı = 0** doğrulandı (`hero-cta`, `apple-btn`, `hint-toast` kasıtlı olarak istisna) |
+| 3 | Hero başlığı iOS/Android'dan **1pt küçüktü** (26px / 1.18) | Uygulama: `headlineMedium` 27pt / 32pt (`HomeSections.kt:299-307`) | `font-size:27px; line-height:32px` yapıldı; gövde metni `21px` lineHeight ile eşitlendi |
+
+> Bu hata **gerçek uygulamada değil, önizlemede** idi; ancak aynı CSS kalıbı
+> uygulamanın web/PWA katmanına taşınırsa orada da görünür olurdu.
 
 ---
 
