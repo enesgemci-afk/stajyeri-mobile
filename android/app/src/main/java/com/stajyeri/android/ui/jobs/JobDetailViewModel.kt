@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.stajyeri.android.core.ErrorMapper
 import com.stajyeri.android.data.remote.dto.JobPostDto
 import com.stajyeri.android.data.repository.CompanyResponseTime
+import com.stajyeri.android.data.repository.QualityBreakdown
 import com.stajyeri.android.data.repository.TrustScore
 import com.stajyeri.android.di.AppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ sealed interface JobDetailUiState {
     data class Success(
         val job: JobPostDto,
         val trustScore: TrustScore?,
+        val qualityBreakdown: QualityBreakdown?,
         val responseTime: CompanyResponseTime?,
         val similar: List<JobPostDto>,
         val isFavorite: Boolean,
@@ -54,6 +56,10 @@ class JobDetailViewModel(
             val trustScore = job.company?.id?.let { companyId ->
                 container.jobRepository.getCompanyTrustScore(companyId).getOrNull()
             }
+            // Boyut dökümü yalnızca üye erişimine açıktır (RLS anon'a kapalı).
+            val breakdown = job.company?.id?.takeIf { container.trainerRatingRepository.hasSession() }?.let { companyId ->
+                container.trainerRatingRepository.getCompanyBreakdown(companyId).getOrNull()
+            }
             val responseTime = job.company?.id?.let { companyId ->
                 container.jobRepository.getCompanyResponseTime(companyId).getOrNull()
             }
@@ -67,6 +73,7 @@ class JobDetailViewModel(
             _uiState.value = JobDetailUiState.Success(
                 job = job,
                 trustScore = trustScore,
+                qualityBreakdown = breakdown,
                 responseTime = responseTime,
                 similar = similar,
                 isFavorite = favorite,
@@ -88,6 +95,7 @@ class JobDetailViewModel(
                     ) ?: JobDetailUiState.Success(
                         job = current.job,
                         trustScore = current.trustScore,
+                        qualityBreakdown = current.qualityBreakdown,
                         responseTime = current.responseTime,
                         similar = current.similar,
                         isFavorite = nowFavorite,

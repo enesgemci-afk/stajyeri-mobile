@@ -355,5 +355,20 @@ class ApplicationRepository(
         }
     }
 
+    /** Tek başvuru — Staj Kalite Puanı ekranı başlık bilgisi için. */
+    suspend fun getApplicationById(applicationId: String): Result<ApplicationDto?> {
+        if (applicationId.isBlank()) return Result.success(null)
+        return try {
+            Result.success(
+                studentApi.getApplicationById(
+                    idEq = "eq.$applicationId",
+                    select = Queries.APPLICATION_SELECT,
+                ).firstOrNull()
+            )
+        } catch (t: Throwable) {
+            Result.failure(ErrorMapper.from(t))
+        }
+    }
+
     fun hasSession(): Boolean = sessionManager.isLoggedIn
 }

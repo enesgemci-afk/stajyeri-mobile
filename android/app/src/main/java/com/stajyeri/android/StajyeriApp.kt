@@ -28,6 +28,7 @@ import com.stajyeri.android.ui.navigation.Routes
 import com.stajyeri.android.ui.notifications.NotificationsScreen
 import com.stajyeri.android.ui.profile.CvScreen
 import com.stajyeri.android.ui.profile.ProfileScreen
+import com.stajyeri.android.ui.rating.TrainerRatingScreen
 import com.stajyeri.android.ui.splash.SplashScreen
 import com.stajyeri.android.ui.staj.StajEntriesScreen
 import com.stajyeri.android.ui.tools.FieldTestScreen
@@ -180,6 +181,9 @@ fun StajyeriApp() {
                     onOpenJournal = { applicationId, studentId ->
                         navController.navigate(Routes.stajEntries(applicationId, studentId))
                     },
+                    onOpenRating = { applicationId, companyId, studentId ->
+                        navController.navigate(Routes.trainerRating(applicationId, companyId, studentId))
+                    },
                 )
             }
 
@@ -244,6 +248,22 @@ fun StajyeriApp() {
             ) { entry ->
                 StajEntriesScreen(
                     applicationId = entry.arguments?.getString("applicationId").orEmpty(),
+                    studentId = entry.arguments?.getString("studentId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(
+                route = Routes.TRAINER_RATING,
+                arguments = listOf(
+                    navArgument("applicationId") { type = NavType.StringType },
+                    navArgument("companyId") { type = NavType.StringType },
+                    navArgument("studentId") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                TrainerRatingScreen(
+                    applicationId = entry.arguments?.getString("applicationId").orEmpty(),
+                    companyId = entry.arguments?.getString("companyId").orEmpty(),
                     studentId = entry.arguments?.getString("studentId").orEmpty(),
                     onBack = { navController.popBackStack() },
                 )

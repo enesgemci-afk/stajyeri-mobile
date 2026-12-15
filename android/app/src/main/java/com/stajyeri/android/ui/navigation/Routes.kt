@@ -23,6 +23,7 @@ object Routes {
     const val JOB_DETAIL = "job_detail/{jobId}"
     const val APPLY = "apply/{jobId}"
     const val STAJ_ENTRIES = "staj_entries/{applicationId}/{studentId}"
+    const val TRAINER_RATING = "trainer_rating/{applicationId}/{companyId}/{studentId}"
 
     // Argümanlar URL-encode edilir: Navigation string argümanlarını çözer
     // (NavType.StringType → Uri.decode), böylece '/' , '?' ve boşluk gibi
@@ -32,6 +33,10 @@ object Routes {
     fun apply(jobId: String) = "apply/${Uri.encode(jobId)}"
     fun stajEntries(applicationId: String, studentId: String) =
         "staj_entries/${Uri.encode(applicationId)}/${Uri.encode(studentId)}"
+
+    /** Staj Kalite Puanı — onaylı başvurudan işletmeyi değerlendirme. */
+    fun trainerRating(applicationId: String, companyId: String, studentId: String) =
+        "trainer_rating/${Uri.encode(applicationId)}/${Uri.encode(companyId)}/${Uri.encode(studentId)}"
 
     /** Alt sekme çubuğunun gösterildiği rotalar. */
     val tabRoutes = listOf(HOME, JOBS, FAVORITES, APPLICATIONS, PROFILE)

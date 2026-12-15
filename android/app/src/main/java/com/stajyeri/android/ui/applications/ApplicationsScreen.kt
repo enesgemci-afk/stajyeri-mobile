@@ -1,5 +1,8 @@
 package com.stajyeri.android.ui.applications
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,13 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,6 +45,7 @@ import com.stajyeri.android.core.formatRelativeDate
 import com.stajyeri.android.data.remote.dto.ApplicationDto
 import com.stajyeri.android.rememberAppContainer
 import com.stajyeri.android.ui.components.ApplicationStatusBadge
+import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.EmptyState
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.LoadingState
@@ -52,6 +59,8 @@ import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.AccentSoft
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.Primary
+import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Success
 import com.stajyeri.android.ui.theme.SuccessSoft
 import com.stajyeri.android.ui.theme.TextSoft
@@ -61,6 +70,7 @@ import com.stajyeri.android.ui.theme.TextStrong
 fun ApplicationsScreen(
     onOpenJob: (String) -> Unit,
     onOpenJournal: (String, String) -> Unit,
+    onOpenRating: (String, String, String) -> Unit,
 ) {
     val container = rememberAppContainer()
     val viewModel: ApplicationsViewModel = viewModel(
@@ -108,6 +118,7 @@ fun ApplicationsScreen(
                                 application = application,
                                 onOpenJob = onOpenJob,
                                 onOpenJournal = onOpenJournal,
+                                onOpenRating = onOpenRating,
                             )
                         }
                     }
@@ -122,6 +133,7 @@ private fun ApplicationCard(
     application: ApplicationDto,
     onOpenJob: (String) -> Unit,
     onOpenJournal: (String, String) -> Unit,
+    onOpenRating: (String, String, String) -> Unit,
 ) {
     val job = application.job
 
@@ -227,5 +239,58 @@ private fun ApplicationCard(
                 )
             }
         }
+
+        // Staj Kalite Puanı — rakiplerin durduğu "başvuru" adımından sonraki katman.
+        val companyId = job?.company?.id
+        if (application.status == AppConstants.STATUS_APPROVED && !companyId.isNullOrBlank()) {
+            Spacer(Modifier.height(10.dp))
+            RatingCtaButton(
+                onClick = { onOpenRating(application.id, companyId, application.studentId) },
+            )
+        }
+    }
+}
+
+/**
+ * "Stajı Değerlendir" çağrısı — onaylı staj sonrası işletmeyi puanlama.
+ * Kart içi eylem satırından ayrı tutulur: öğrenciye yeni bir değer sunar,
+ * mevcut iki eylemi (ilan/defter) bozmaz.
+ */
+@Composable
+private fun RatingCtaButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(PrimarySoft, RoundedCornerShape(Dimens.radiusMd))
+            .border(1.dp, Primary, RoundedCornerShape(Dimens.radiusMd))
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = null,
+            tint = Primary,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Stajı Değerlendir",
+                style = MaterialTheme.typography.titleSmall,
+                color = TextStrong,
+            )
+            Text(
+                text = "Puanın diğer öğrencilere yardımcı olur",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSoft,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = Primary,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }

@@ -15,8 +15,9 @@ object Queries {
         "*,company_details(company_name,has_master_trainer,logo_url,logo_color)"
 
     // §4.5 Başvurularım
+    // company_details(id) eklenir: onaylı başvurudan işletmeyi değerlendirmek için gerekir.
     const val APPLICATION_SELECT =
-        "*,job_posts(id,title,field_name,program_type,city,district,created_at,company_details(company_name))"
+        "*,job_posts(id,title,field_name,program_type,city,district,created_at,company_details(id,company_name))"
 
     const val STUDENT_PROFILE_SELECT = "id,profile_id,field_name,education_level,school_name,created_at"
     const val PROFILE_SELECT = "id,full_name,phone,user_type,avatar_url,created_at,is_admin,premium_until"
@@ -28,4 +29,14 @@ object Queries {
     const val APPLICATION_ID_SELECT = "id"
     const val STAJ_ENTRY_SELECT =
         "id,application_id,student_id,entry_date,work_done,hours,created_at"
+
+    // §4.10 Staj Kalite Puanı — yalnızca SAYISAL boyutlar.
+    // Gizlilik: yorum / öğrenci adı / usta adı başka öğrencilere gösterilmez.
+    const val TRAINER_RATING_DIMENSIONS_SELECT =
+        "company_id,safety,education_quality,respect,wage_order,would_recommend"
+
+    // Kendi değerlendirmem (tek kayıt) — yalnızca sahibi okuyabilir.
+    const val MY_TRAINER_RATING_SELECT =
+        "id,application_id,company_id,created_at,trainer_name," +
+            "safety,education_quality,respect,wage_order,comment,would_recommend"
 }

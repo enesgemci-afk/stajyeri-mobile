@@ -11,6 +11,7 @@ import com.stajyeri.android.data.repository.JobRepository
 import com.stajyeri.android.data.repository.NotificationRepository
 import com.stajyeri.android.data.repository.ProfileRepository
 import com.stajyeri.android.data.repository.StajEntryRepository
+import com.stajyeri.android.data.repository.TrainerRatingRepository
 
 /**
  * Basit bağımlılık konteyneri (Hilt yerine manuel DI).
@@ -74,5 +75,9 @@ class AppContainer(context: Context) {
 
     val stajEntryRepository: StajEntryRepository by lazy {
         StajEntryRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
+    }
+
+    val trainerRatingRepository: TrainerRatingRepository by lazy {
+        TrainerRatingRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
     }
 }

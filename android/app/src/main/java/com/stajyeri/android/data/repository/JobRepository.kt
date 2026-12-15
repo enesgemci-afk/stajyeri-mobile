@@ -14,15 +14,59 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+
+/**
+ * `get_company_trust_scores` rozeti (RPC §3).
+ *
+ * Canlı şema doğrulandı: `trust_score` 0-5 ölçeği, `rating_count` int,
+ * `badge` ∈ {none, bronze, silver, gold}. Ölçek en az 3 değerlendirme gerektirir.
+ */
+enum class TrustBadge {
+    NONE, BRONZE, SILVER, GOLD;
+
+    val label: String
+        get() = when (this) {
+            NONE -> "Değerlendirme bekleniyor"
+            BRONZE -> "Bronz İşletme"
+            SILVER -> "Gümüş İşletme"
+            GOLD -> "Altın İşletme"
+        }
+
+    companion object {
+        fun from(raw: String?): TrustBadge = when (raw?.trim()?.lowercase()) {
+            "gold" -> GOLD
+            "silver" -> SILVER
+            "bronze" -> BRONZE
+            else -> NONE
+        }
+    }
+}
 
 /** `get_company_trust_scores` RPC sonucunun ekrana uygun hali. */
 data class TrustScore(
+    /** 0-5 ölçeğindeki ortalama (null → henüz değerlendirme yok). */
+    val score: Double?,
+    /** 0-100 yüzde karşılığı (0-5 ölçeğinden). */
     val scorePercent: Int?,
+    /** Değerlendiren öğrenci sayısı. */
+    val ratingCount: Int,
+    /** Rozet seviyesi. */
+    val badge: TrustBadge,
     val isVerified: Boolean?,
     val details: List<Pair<String, String>>,
 ) {
+    val hasRatings: Boolean get() = ratingCount > 0
+
     companion object {
-        fun empty() = TrustScore(scorePercent = null, isVerified = null, details = emptyList())
+        fun empty() = TrustScore(
+            score = null,
+            scorePercent = null,
+            ratingCount = 0,
+            badge = TrustBadge.NONE,
+            isVerified = null,
+            details = emptyList(),
+        )
     }
 }
 
@@ -170,44 +214,31 @@ class JobRepository(private val jobApi: JobApi) {
         return CompanyResponseTime((element as? JsonPrimitive)?.doubleOrNull)
     }
 
+    /**
+     * RPC yanıtını çözer.
+     *
+     * ÖNEMLİ: `trust_score` 0-5 ölçeğindedir (canlı API ile doğrulandı).
+     * Ölçek yüzdeye çevrilirken ×20 uygulanır; eski kod ×1 alıp "%4" gösteriyordu.
+     * `rating_count` ve `badge` alanları da okunur — aksi halde rozet hiç görünmüyordu.
+     */
     private fun parseTrustScore(row: JsonObject): TrustScore {
-        val labels = linkedMapOf(
-            "score" to "Güven skoru",
-            "trust_score" to "Güven skoru",
-            "guven_skoru" to "Güven skoru",
-            "avg_rating" to "Puan",
-            "rating" to "Puan",
-            "total_applications" to "Toplam başvuru",
-            "application_count" to "Toplam başvuru",
-            "accepted_count" to "Onaylı başvuru",
-            "response_rate" to "Yanıt oranı",
-            "avg_response_days" to "Ortalama yanıt süresi",
-            "is_verified" to "Doğrulanmış işletme",
-            "verified" to "Doğrulanmış işletme",
-            "level" to "Seviye",
-            "label" to "Durum",
-        )
+        val rawScore = (row["trust_score"] as? JsonPrimitive)?.doubleOrNull
+            ?: listOf("score", "guven_skoru", "avg_rating", "rating")
+                .mapNotNull { key -> (row[key] as? JsonPrimitive)?.doubleOrNull }
+                .firstOrNull()
 
-        val usedLabels = mutableSetOf<String>()
-        val details = mutableListOf<Pair<String, String>>()
-        labels.forEach { (key, label) ->
-            val primitive = row[key] as? JsonPrimitive ?: return@forEach
-            if (!usedLabels.add(label)) return@forEach
-            val value = when {
-                primitive.isString -> primitive.contentOrNull?.takeIf { it.isNotBlank() }
-                primitive.booleanOrNull != null -> if (primitive.booleanOrNull == true) "Evet" else "Hayır"
-                else -> primitive.contentOrNull?.takeIf { it.isNotBlank() }
-            } ?: return@forEach
-            details.add(label to value)
-        }
+        val ratingCount = (row["rating_count"] as? JsonPrimitive)?.intOrNull
+            ?: listOf("total_ratings", "rating_count", "reviews")
+                .mapNotNull { key -> (row[key] as? JsonPrimitive)?.intOrNull }
+                .firstOrNull()
+            ?: 0
 
-        val rawScore = listOf("score", "trust_score", "guven_skoru", "avg_rating", "rating")
-            .mapNotNull { key -> (row[key] as? JsonPrimitive)?.doubleOrNull }
-            .firstOrNull()
+        val badge = TrustBadge.from((row["badge"] as? JsonPrimitive)?.contentOrNull)
 
         val scorePercent = rawScore?.let {
             when {
-                it <= 1.0 -> Math.round(it * 100).toInt()
+                it <= 0.0 -> 0
+                it <= 5.0 -> Math.round(it * 20f).toInt()
                 it <= 100.0 -> Math.round(it).toInt()
                 else -> null
             }
@@ -216,9 +247,27 @@ class JobRepository(private val jobApi: JobApi) {
         val verified = listOf("is_verified", "verified")
             .mapNotNull { key -> (row[key] as? JsonPrimitive)?.booleanOrNull }
             .firstOrNull()
+            ?: (badge == TrustBadge.GOLD || badge == TrustBadge.SILVER).takeIf { badge != TrustBadge.NONE }
 
-        return TrustScore(scorePercent = scorePercent, isVerified = verified, details = details)
+        val details = buildList {
+            if (ratingCount > 0) add("Değerlendiren öğrenci" to ratingCount.toString())
+            rawScore?.let { add("Güven skoru" to formatScore(it)) }
+            if (badge != TrustBadge.NONE) add("Rozet" to badge.label)
+        }
+
+        return TrustScore(
+            score = rawScore,
+            scorePercent = scorePercent,
+            ratingCount = ratingCount,
+            badge = badge,
+            isVerified = verified,
+            details = details,
+        )
     }
+
+    /** 4.0 → "4.0" (Türkçe locale'de ondalık ayırıcı virgül olmasın). */
+    private fun formatScore(value: Double): String =
+        String.format(java.util.Locale.US, "%.1f", value)
 
     private suspend fun <T> safeCall(block: suspend () -> T): Result<T> = try {
         Result.success(block())

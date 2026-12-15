@@ -51,4 +51,13 @@ object Messages {
     const val STAJ_ENTRY_UPDATED = "Staj defteri kaydı güncellendi."
     const val STAJ_ENTRY_DELETED = "Staj defteri kaydı silindi."
     const val RESPONSE_TIME_BADGE = "Ortalama yanıt süresi"
+
+    // Staj Kalite Puanı
+    const val RATING_ONLY_APPROVED =
+        "Değerlendirme yapabilmek için stajının onaylanmış (Olumlu) olması gerekir."
+    const val RATING_ALREADY_EXISTS = "Bu staj için zaten bir değerlendirme yaptın."
+    const val RATING_SAVED = "Değerlendirmen kaydedildi. Teşekkürler!"
+    const val RATING_DIMS_REQUIRED = "Dört kalite boyutunun tamamını puanlamalısın."
+    const val RATING_TRAINER_NAME_REQUIRED = "Usta öğretici adını yazmalısın."
+    const val RATING_LOGIN_REQUIRED = "Değerlendirme yapmak için giriş yapmalısın."
 }

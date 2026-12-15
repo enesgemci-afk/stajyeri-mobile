@@ -59,10 +59,13 @@ import com.stajyeri.android.ui.components.JobCard
 import com.stajyeri.android.ui.components.LoadingState
 import com.stajyeri.android.ui.components.NoticeCard
 import com.stajyeri.android.ui.components.PrimaryButton
+import com.stajyeri.android.ui.components.QualityBreakdownBlock
 import com.stajyeri.android.ui.components.SectionHeader
 import com.stajyeri.android.ui.components.SoftBadge
 import com.stajyeri.android.ui.components.StajyeriCard
 import com.stajyeri.android.ui.components.StajyeriTopBar
+import com.stajyeri.android.ui.components.ThinDivider
+import com.stajyeri.android.ui.components.TrustScoreHeader
 import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Border
@@ -286,57 +289,55 @@ fun JobDetailScreen(
                         }
                     }
 
-                    // ---------- Güven skoru + yanıt hızı ----------
+                    // ---------- İşletme Güven Skoru (Staj Kalite Puanı) ----------
                     item {
                         StajyeriCard {
                             SectionHeader(title = "İşletme Güven Skoru")
                             val trust = current.trustScore
-                            if (trust == null || trust.details.isEmpty()) {
+                            if (trust == null || !trust.hasRatings) {
                                 Text(
-                                    text = "Güven skoru bilgisi bulunamadı.",
+                                    text = "Bu işletme henüz öğrenci tarafından değerlendirilmedi. " +
+                                        "Stajını tamamlayan öğrenciler puanlarıyla buradaki rozeti oluşturur.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSoft,
                                 )
                             } else {
+                                TrustScoreHeader(
+                                    score = trust.score,
+                                    ratingCount = trust.ratingCount,
+                                    badge = trust.badge,
+                                )
                                 trust.scorePercent?.let { percent ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = "%$percent",
-                                            style = MaterialTheme.typography.headlineMedium,
-                                            color = Primary,
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        LinearProgressIndicator(
-                                            progress = { (percent / 100f).coerceIn(0f, 1f) },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(8.dp),
-                                            color = Primary,
-                                            trackColor = PrimarySoft,
-                                        )
-                                    }
                                     Spacer(Modifier.height(10.dp))
-                                }
-                                trust.details.forEach { (label, value) ->
-                                    InfoRow(
-                                        icon = Icons.Rounded.Star,
-                                        label = label,
-                                        value = value,
-                                    )
-                                }
-                                if (trust.isVerified == true) {
-                                    Spacer(Modifier.height(8.dp))
-                                    SoftBadge(
-                                        text = "Doğrulanmış İşletme",
-                                        containerColor = com.stajyeri.android.ui.theme.SuccessSoft,
-                                        contentColor = Success,
-                                        borderColor = Success,
+                                    LinearProgressIndicator(
+                                        progress = { (percent / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp),
+                                        color = Primary,
+                                        trackColor = PrimarySoft,
                                     )
                                 }
                             }
 
+                            // Boyut dökümü — yalnızca üye erişimine açık (RLS).
+                            current.qualityBreakdown?.let { breakdown ->
+                                if (breakdown.hasData) {
+                                    Spacer(Modifier.height(16.dp))
+                                    ThinDivider()
+                                    Spacer(Modifier.height(14.dp))
+                                    Text(
+                                        text = "Öğrencilerin puanları",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = TextStrong,
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    QualityBreakdownBlock(breakdown = breakdown)
+                                }
+                            }
+
                             current.responseTime?.averageHours?.let { hours ->
-                                Spacer(Modifier.height(12.dp))
+                                Spacer(Modifier.height(14.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         Icons.Rounded.AccessTime,

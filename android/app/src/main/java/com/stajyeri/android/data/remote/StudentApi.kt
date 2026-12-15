@@ -21,6 +21,8 @@ import com.stajyeri.android.data.remote.dto.StudentCvUpdate
 import com.stajyeri.android.data.remote.dto.StudentProfileDto
 import com.stajyeri.android.data.remote.dto.StudentProfileInsert
 import com.stajyeri.android.data.remote.dto.StudentProfileUpdate
+import com.stajyeri.android.data.remote.dto.TrainerRatingDto
+import com.stajyeri.android.data.remote.dto.TrainerRatingInsert
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -94,6 +96,13 @@ interface StudentApi {
         @Query("student_id") studentIdEq: String,
         @Query("select") select: String,
         @Query("limit") limit: String?,
+    ): List<ApplicationDto>
+
+    /** Tek başvuru — Staj Kalite Puanı ekranının başlık bilgisi için. */
+    @GET("rest/v1/applications")
+    suspend fun getApplicationById(
+        @Query("id") idEq: String,
+        @Query("select") select: String,
     ): List<ApplicationDto>
 
     // ---------- favorites (§4.3, §4.6) ----------
@@ -200,6 +209,26 @@ interface StudentApi {
     suspend fun deleteStajEntry(
         @Query("id") idEq: String,
     ): List<StajEntryDto>
+
+    // ---------- trainer_ratings (Staj Kalite Puanı, §4.10) ----------
+
+    /** Boyut dökümü — gizlilik için sadece sayısal alanlar seçilir. */
+    @GET("rest/v1/trainer_ratings")
+    suspend fun getCompanyRatings(
+        @Query("company_id") companyIdEq: String,
+        @Query("select") select: String,
+    ): List<TrainerRatingDto>
+
+    /** Bu başvuru için mevcut değerlendirme (kendi kaydı). */
+    @GET("rest/v1/trainer_ratings")
+    suspend fun getRatingByApplication(
+        @Query("application_id") applicationIdEq: String,
+        @Query("select") select: String,
+    ): List<TrainerRatingDto>
+
+    @Headers("Prefer: return=representation")
+    @POST("rest/v1/trainer_ratings")
+    suspend fun createTrainerRating(@Body body: TrainerRatingInsert): List<TrainerRatingDto>
 
     // ---------- notifications (§4.8) ----------
 
