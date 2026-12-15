@@ -83,7 +83,11 @@ Apple Developer / Play Store hesabı **gerektirmez**, kodun gerçekten derlenebi
 | `android.yml` | `ubuntu-latest` | JDK 17 + Android SDK → `gradlew assembleDebug` → APK artifact | ~6 dk |
 
 **Çalıştırma:** `mobile/` dizinini GitHub'a push etmen yeterli (`main`).
-Ayrıca manuel tetikleme (`workflow_dispatch`) ve yalnızca ilgili dosya değişince tetiklenme vardır.
+Ayrıca manuel tetikleme (`workflow_dispatch`) ve yalnızca ilgili dosya değişince tetiklenme var.
+
+> **iOS işleri sıralıdır:** `ios.yml` içinde iki iş de `macos-15` kuyruğunu kullanır.
+> Simülatör işi `needs: device` ile cihaz işinden sonra başlar — aynı anda tek
+> macOS runner gerekir, kuyruk çakışması (15 dk "queued" kalıp iptal) olmaz.
 
 **Secrets** (GitHub → Settings → Secrets and variables → Actions) — hepsi opsiyonel:
 
