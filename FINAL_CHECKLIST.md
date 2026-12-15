@@ -180,11 +180,14 @@ i) MESEM rehberi       — MesemGuideCard
 | `ios.yml` → cihaz `.ipa` | macos-15 | `54bc226` | 49411880768 | ✅ | `stajyeri-iphone-ipa` (3,9 MB) |
 | `android.yml` → debug APK | ubuntu | `54bc226` | 49411206433 | ✅ | `app-debug-apk` (19,2 MB) |
 | `android.yml` → debug APK **(güncel)** | ubuntu | `de2dc35` | 49419909921 | ✅ | `app-debug-apk` (19,7 MB) |
-| `android.yml` → debug APK **(en güncel)** | ubuntu | `2858a5a` | 49428785483 | ✅ | `app-debug-apk` (19,7 MB) |
+| `android.yml` → debug APK **(2. tur)** | ubuntu | `2858a5a` | 49428785483 | ✅ | `app-debug-apk` (19,7 MB) |
+| `android.yml` → debug APK **(en güncel)** | ubuntu | `31bbcfb` | 49503226784 | ✅ | `app-debug-apk` (19,7 MB) |
 
 > `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
+> `31bbcfb` = 3. tur parite düzeltmesi (NASIL ÇALIŞIR? başlığı kartın dışına alındı,
+> vurgulu adım halkası eklendi → iOS ile birebir).
 > İndirilen APK: `C:\Users\ENES GEMCİ\Desktop\Stajyeri-debug.apk` (19 717 056 bayt,
-> 141 entry, 16 dex). İki marka varlığı APK içinde doğrulandı:
+> 141 entry, 16 dex, SHA256 `CC455E9C…`). İki marka varlığı APK içinde doğrulandı:
 > `res/drawable-nodpi-v4/brand_logo.png` (1200×301) ve
 > `res/drawable-nodpi-v4/brand_logo_white.png` (1200×301).
 
@@ -221,6 +224,7 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `de2dc35` | ✅ **OK** | — | reviewer düzeltmeleri (ikon/tint dalları dahil) derlendi |
 | `e98ed95` | ❌ fail | `HomeViewModel.kt:77,80 — Unresolved reference 'isActive'` | `CoroutineScope.isActive` bir **extension property** → `import kotlinx.coroutines.isActive` eklendi (`2858a5a`) |
 | `2858a5a` | ✅ **OK** | — | 2. tur düzeltmelerinin tamamı derlendi |
+| `31bbcfb` | ✅ **OK** | — | 3. tur parite düzeltmesi derlendi (NASIL ÇALIŞIR? + vurgulu halka) |
 
 ### `popUpTo(0)` semantiği — kaynak kodla doğrulama
 
@@ -348,6 +352,32 @@ kompozisyon sırasında state yazımı yok.
   tamamen yeniden oluşturuyor (`popUpTo(0)`). Token süresi dolma gibi *yerinde* oturum
   değişimi eklenirse `SessionManager.isLoggedIn`'i `StateFlow`'a taşımak gerekir.
 - Sheet kapanış animasyonu (iOS 350 ms) eklenmedi — görsel değil, davranışsal değil.
+
+---
+
+### Kod denetimi — 3. tur parite düzeltmesi (HEAD `31bbcfb`)
+
+Bu tur, 2. tur düzeltmelerinin **iOS referansına birebir** oturtulmasıyla açıldı.
+Bulgu kaynağı: iOS `HomeSections.swift:508-583` ile Android `HomeSections.kt`
+karşılaştırması.
+
+| # | Dosya | Bulgu | Düzeltme |
+|---|---|---|---|
+| 1 | `HomeSections.kt` · `HowItWorksCard` | **Başlık kartın İÇİNDEYDİ** — iOS'ta eyebrow + başlık + açıklama kartın **dışında**, adım akışı kendi kartında (`HomeSections.swift:508-523`). Android'de üçü de `Surface` içindeydi → iki platformda farklı hiyerarşi | `HowItWorksCard` artık dış `Column` → üstte metin bloğu, altta `Surface` içinde adımlar |
+| 2 | `HomeSections.kt` · `HowItWorksCard` | **Vurgulu adımın halkası yoktu** — iOS `Circle().stroke(tint.opacity(0.30), lineWidth: 5)` + 44pt çerçeve kullanıyor (`HomeSections.swift:534-542`); Android'de yalnızca dolu daire vardı | `highlight` adımı için 44dp çerçeve + 5dp `border` + `%30` opaklık; bağlayıcı çizgi 26dp → 30dp |
+| 3 | `gozlem-onizleme.html` | **Önizleme gerçek uygulamayla iki noktada uyuşmuyordu** — (a) misafirde başlık **iki kez** görünüyordu (`title-block` + hero), (b) üye modunda CV gücü kartı **iki kez** görünüyordu (`home-hero-member` içinde + `home-cv-member`) | Ayrı `title-block` kaldırıldı; üye hero'su gerçek `MemberHero` yapısına getirildi (greeting eyebrow + başlık + yeni ilan satırı); CV kartı tekilleştirildi ve **Profil sekmesini açacak** şekilde yapıldı (`onOpenProfile` ile birebir) |
+
+**Doğrulama (3. tur):**
+- `kotlin-check.cjs` → 65 dosya, **0 gerçek hata**
+- CI: `31bbcfb` → koşu **49503226784** → ✅ yeşil
+- APK yeniden indirildi: 19 717 056 bayt · 141 entry · 16 dex · SHA256 `CC455E9C…`
+- `gozlem-onizleme.html`: 532 div · 46 button · 0 yinelenen id · 0 kırık görsel · 0 konsol hatası
+- Tarayıcı senaryoları: **25 kontrol** (misafir⇄üye, çift başlık yokluğu, tek CV kartı,
+  CV→Profil, 4 sekme, arama→İlanlar, meslek filtresi, rehber 41 alan + arama,
+  karanlık mod, ilan detayı, misafir başvuru→giriş, görsel/taşma, 10 anatomi bloğu,
+  12 parite satırı, 6 menü bağlantısı, scroll-spy 6 bölüm) → **24/25 geçti**;
+  1 "hata" testin kendisindendi (aktif ekran İlanlar'dayken ölçüm yapılıyordu),
+  düzeltilmiş ölçümde **misafir 1 başlık / üye 1 başlık / tek CV kartı** doğrulandı.
 
 ---
 
