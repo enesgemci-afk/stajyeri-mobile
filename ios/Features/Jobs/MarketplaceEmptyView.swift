@@ -157,37 +157,44 @@ struct MarketplaceEmptyView: View {
 
     // MARK: - İşveren çağrısı (dikkat rengi = turuncu)
 
+    @ViewBuilder
     private var employerPrompt: some View {
-        Link(destination: employerSite) {
-            HStack(spacing: AppSpacing.sm) {
-                Image(systemName: "building.2")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(AppColor.accent)
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("İşveren misin?")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(AppColor.accent)
-                    Text("İlanını stajyeri.net üzerinden ekleyebilirsin.")
-                        .font(.system(size: 12.5, weight: .regular))
-                        .foregroundColor(AppColor.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: AppSpacing.xs)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(AppColor.accent)
-                    .accessibilityHidden(true)
+        if let employerSite {
+            Link(destination: employerSite) {
+                employerPromptContent
             }
-            .padding(AppSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppColor.accentSoft)
-            .cornerRadius(AppRadius.md)
+            .accessibilityLabel("İşveren misin? İlanını stajyeri.net üzerinden ekleyebilirsin.")
         }
-        .accessibilityLabel("İşveren misin? İlanını stajyeri.net üzerinden ekleyebilirsin.")
+    }
+
+    private var employerPromptContent: some View {
+        HStack(spacing: AppSpacing.sm) {
+            Image(systemName: "building.2")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(AppColor.accent)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("İşveren misin?")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppColor.accent)
+                Text("İlanını stajyeri.net üzerinden ekleyebilirsin.")
+                    .font(.system(size: 12.5, weight: .regular))
+                    .foregroundColor(AppColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: AppSpacing.xs)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppColor.accent)
+                .accessibilityHidden(true)
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.accentSoft)
+        .cornerRadius(AppRadius.md)
     }
 }

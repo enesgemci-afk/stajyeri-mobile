@@ -169,7 +169,7 @@ fun OnYaziScreen(onBack: () -> Unit) {
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = example.when,
+                                text = example.usage,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSoft,
                             )

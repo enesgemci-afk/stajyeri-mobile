@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -118,6 +119,7 @@ fun HomeScreen(
     onOpenWageCalculator: () -> Unit,
     onOpenFieldTest: () -> Unit,
     onOpenCv: () -> Unit,
+    onOpenPatika: () -> Unit,
     onOpenToolsHub: () -> Unit,
     onOpenProfile: () -> Unit,
     onRequireLogin: () -> Unit,
@@ -390,6 +392,26 @@ fun HomeScreen(
                             subtitle = "41 meslek alanını keşfet",
                             tint = Accent,
                             onClick = { showProfessionGuide = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    // Mobil–web eşitliği: web'deki 4 yeni araç artık mobilde de.
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ToolTileCard(
+                            symbol = Icons.Rounded.Map,
+                            title = "Staj Patikası",
+                            subtitle = "Çıraktan ustaya yol haritan",
+                            tint = Color(0xFF007AFF),
+                            onClick = onOpenPatika,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ToolTileCard(
+                            symbol = Icons.Rounded.WorkspacePremium,
+                            title = "Kariyer Araçları",
+                            subtitle = "Patika, mülakat, ön yazı, blog",
+                            tint = Color(0xFF5856D6),
+                            onClick = onOpenToolsHub,
                             modifier = Modifier.weight(1f),
                         )
                     }

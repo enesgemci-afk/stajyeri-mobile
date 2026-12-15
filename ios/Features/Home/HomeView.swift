@@ -512,6 +512,27 @@ struct HomeView: View {
                              tint: 0xFF6B00) {
                     showProfessionGuide = true
                 }
+
+                // Mobil–web eşitliği: web'deki 4 yeni araç artık mobilde de.
+                NavigationLink {
+                    PatikaView()
+                } label: {
+                    ToolTileCard(symbol: "map.fill",
+                                 title: "Staj Patikası",
+                                 subtitle: "Çıraktan ustaya yol haritan",
+                                 tint: 0x007AFF)
+                }
+                .buttonStyle(.plain)
+
+                NavigationLink {
+                    ToolsHubView()
+                } label: {
+                    ToolTileCard(symbol: "square.grid.2x2",
+                                 title: "Kariyer Araçları",
+                                 subtitle: "Patika, mülakat, ön yazı, blog",
+                                 tint: 0x5856D6)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, AppSpacing.screen)
 

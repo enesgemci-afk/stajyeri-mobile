@@ -161,6 +161,7 @@ fun StajyeriApp() {
                     onOpenWageCalculator = { navController.navigate(Routes.WAGE_CALCULATOR) },
                     onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
                     onOpenCv = { navController.navigate(Routes.CV) },
+                    onOpenPatika = { navController.navigate(Routes.PATIKA) },
                     onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
                     onOpenProfile = {
                         // Profil sekmesi — ana sayfadan açılırken de ana sayfa tabanı korunur.
