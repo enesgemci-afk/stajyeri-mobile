@@ -182,6 +182,14 @@ i) MESEM rehberi       — MesemGuideCard
 | `android.yml` → debug APK **(güncel)** | ubuntu | `de2dc35` | 49419909921 | ✅ | `app-debug-apk` (19,7 MB) |
 | `android.yml` → debug APK **(2. tur)** | ubuntu | `2858a5a` | 49428785483 | ✅ | `app-debug-apk` (19,7 MB) |
 | `android.yml` → debug APK **(en güncel)** | ubuntu | `31bbcfb` | 49503226784 | ✅ | `app-debug-apk` (19,7 MB) |
+| `ios.yml` → simülatör + cihaz `.ipa` | macos-15 | `a2673c3` | — | ✅ | Staj Kalite Puanı portu |
+| `android.yml` → debug APK | ubuntu | `7ce008a` | — | ✅ | Staj Kalite Puanı portu |
+| `ios.yml` → simülatör + cihaz `.ipa` **(4 araç + boş durum)** | macos-15 | `f9f7726` | 49636354198 | ❌ | derleme hataları (aşağıdaki geçmiş) |
+| `android.yml` → debug APK **(4 araç + boş durum)** | ubuntu | `f9f7726` | 49636353976 | ❌ | derleme hataları (aşağıdaki geçmiş) |
+| `ios.yml` → simülatör + cihaz `.ipa` **(düzeltilmiş)** | macos-15 | `0104d03` | 49640589287 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
+| `android.yml` → debug APK **(düzeltilmiş)** | ubuntu | `0104d03` | 49640589254 | ✅ | `app-debug-apk` |
+| `ios.yml` → simülatör + cihaz `.ipa` **(ikon ayrımı)** | macos-15 | `1013852` | 49645517850 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
+| `android.yml` → debug APK **(ikon ayrımı)** | ubuntu | `1013852` | 49645517915 | ✅ | `app-debug-apk` |
 
 > `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
 > `31bbcfb` = 3. tur parite düzeltmesi (NASIL ÇALIŞIR? başlığı kartın dışına alındı,
@@ -205,11 +213,20 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `c2621b6` | ❌ fail | aynı hata | — (önceki düzeltme push edilmişti, ikinci tur) |
 | `2cf77cc` | ⏳ iptal | — | `cvPowerSection` tanımlandı + `loadState` tüm ilanları tutuyor |
 | `41a05f0` | ⚠️ cihaz işi iptal | — | **Simülatör işi BAŞARILI (0 hata)**; cihaz işi concurrency ile iptal edildi, `workflow_dispatch` ile yeniden koşuldu |
+| `f9f7726` | ❌ fail | `MarketplaceEmptyView.swift:161 — value of optional type 'URL?' must be unwrapped` | `Link(destination:)` yerine `if let employerSite { Link { … } }` ile güvenli sarmalama |
+| `0104d03` | ✅ **OK** | — | Simülatör + cihaz `.ipa` ikisi de yeşil |
+| `1013852` | ✅ **OK** | — | İkon ayrımı sonrası tekrar yeşil |
+| `44824b8` | ⏳ | — | **CI kuyruk düzeltmesi:** iki iOS işi aynı `macos-15` kuyruğunu paylaşınca simülatör işi 15 dk "queued" kalıp GitHub tarafından iptal ediliyordu (cihaz işi yeşil, koşu sonucu `failure`). Simülatör işi `needs: device` ile cihaz işine bağlandı → aynı anda tek macOS runner, kuyruk çakışması yok |
 
 > ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
 > Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
 > push'tan sonra `workflow_dispatch` ile yeniden tetiklenmeli ve
 > süreç bitene kadar yeni push yapılmamalı.
+>
+> ⚠️ **Tuzak 2:** Aynı `macos-15` kuyruğuna iki iş girerse **simülatör** işi
+> 15 dakika "queued" kalıp iptal edilebiliyor. Çözüm `44824b8` ile uygulandı
+> (`needs: device`). İptal edilmiş koşuyu `POST /actions/runs/{id}/rerun-failed-jobs`
+> ile de yeniden çalıştırılabilir (bu yöntem `0104d03` ve `1013852`'de kullanıldı).
 
 #### Android
 
@@ -225,6 +242,10 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `e98ed95` | ❌ fail | `HomeViewModel.kt:77,80 — Unresolved reference 'isActive'` | `CoroutineScope.isActive` bir **extension property** → `import kotlinx.coroutines.isActive` eklendi (`2858a5a`) |
 | `2858a5a` | ✅ **OK** | — | 2. tur düzeltmelerinin tamamı derlendi |
 | `31bbcfb` | ✅ **OK** | — | 3. tur parite düzeltmesi derlendi (NASIL ÇALIŞIR? + vurgulu halka) |
+| `f9f7726` | ❌ fail | `OnYaziData.kt:8 — Syntax error: Parameter name expected` (`when` Kotlin anahtar kelimesi) | Parametre adı `when` → `usage` olarak değiştirildi (`OnYaziScreen` kullanımı da güncellendi) |
+| `f9f7726` | ❌ fail | `PatikaScreen.kt — Icons.Rounded.Info unresolved reference` | `import androidx.compose.material.icons.rounded.Info` eklendi |
+| `0104d03` | ✅ **OK** | — | 4 araç + boş durum + 6 kartlık ana sayfa ızgarası derlendi |
+| `1013852` | ✅ **OK** | — | Staj Patikası kartının ikonu ayrıştırıldı (`Map` → `Flag`) |
 
 ### `popUpTo(0)` semantiği — kaynak kodla doğrulama
 
@@ -398,6 +419,8 @@ mobile/
 │   ├── HomeView.swift        (yeniden yazıldı — 10 bloklu görsel yapı)
 │   ├── HomeSections.swift    (YENİ — 7 görsel bileşen)
 │   └── HomeViewModel.swift   (loadState artık tüm aktif ilanları tutuyor)
+├── ios/Features/Tools/        (YENİ — Patika · Mülakat · Ön Yazı · Blog · Hub)
+├── ios/Features/Jobs/MarketplaceEmptyView.swift (YENİ — boş pazaryeri on-boarding)
 ├── ios/DesignSystem/Theme.swift      (BrandWordmark.Variant)
 ├── ios/App/MainTabView.swift          (temizlik)
 ├── ios/Features/Jobs/JobListView.swift (onAppear fix)
@@ -405,17 +428,20 @@ mobile/
 │   ├── ui/home/HomeScreen.kt     (YENİ — 10 bloklu yapı)
 │   ├── ui/home/HomeSections.kt   (YENİ — görsel bileşenler + bottom sheet rehber)
 │   ├── ui/home/HomeViewModel.kt  (HomeUiState + HomeInsights)
+│   ├── ui/tools/                 (YENİ — Patika · Mülakat · Ön Yazı · Blog · Hub)
+│   ├── ui/components/MarketplaceEmpty.kt (YENİ — boş pazaryeri on-boarding)
 │   └── StajyeriApp.kt            (yeni callback'ler bağlandı)
+├── scripts/                      (YENİ — seed-demo-data · cleanup-demo-data)
 ├── android/app/src/main/res/drawable-nodpi/
 │   ├── brand_logo.png            (renkli kelime logosu)
 │   └── brand_logo_white.png      (beyaz)
 ├── FINAL_CHECKLIST.md
 └── .github/workflows/
-    ├── ios.yml                   (CI — macos-15)
+    ├── ios.yml                   (CI — macos-15, simülatör + cihaz .ipa, işler sıralı)
     └── android.yml               (CI — ubuntu)
 
-gozlem-onizleme.html   → V3: yeni ana sayfa + meslek rehberi modalı
-gozlem-katalogu.html    → 25 ekran kartı + 9 test akışı (Android parity + A0 + A8)
+gozlem-onizleme.html   → V3.3: yeni ana sayfa + meslek rehberi modalı + Kariyer Araçları paneli
+gozlem-katalogu.html    → 34 ekran kartı + 11 test akışı (A10 = Kariyer Araçları + boş durum)
 ```
 
 ---
@@ -424,7 +450,7 @@ gozlem-katalogu.html    → 25 ekran kartı + 9 test akışı (Android parity + 
 
 | Platform | Dosya | Boyut | Nasıl kurulur |
 |---|---|---|---|
-| iOS | `Masaüstü/Stajyeri.ipa` | 3,94 MB | AltStore → Sideload → dosyayı seç |
+| iOS | `Masaüstü/Stajyeri.ipa` | 4,3 MB | AltStore → Sideload → dosyayı seç |
 | iOS (simülatör) | `Masaüstü/Stajyeri-simulator.zip` | 8,66 MB | appetize.io → sürükle-bırak |
 | Android | `Masaüstü/Stajyeri-debug.apk` | 19,7 MB | APK'yı telefona at → "bilinmeyen kaynak" iznini ver |
 
@@ -432,9 +458,13 @@ gozlem-katalogu.html    → 25 ekran kartı + 9 test akışı (Android parity + 
 
 ## 🚀 Sonraki Adımlar
 
-1. **iPhone'da AltStore ile doğrula** — misafir/üye akışları, beyaz logo, araç kutuları,
-   "Sana Özel" alan filtresi, İlanlar sekmesinde arama metninin korunması
+1. **iPhone'da AltStore ile doğrula** — misafir/üye akışları, beyaz logo, **6 kartlık** araç ızgarası,
+   "Sana Özel" alan filtresi, İlanlar sekmesinde arama metninin korunması,
+   Profil › Kariyer Araçları › 4 aracın (Patika · Mülakat · Ön Yazı · Blog) açılması
 2. **Android'de doğrula** — `Stajyeri-debug.apk` ile aynı 10 bloklu yapı,
-   bottom sheet rehber, hızlı başvuru akışı
-3. **App Store hazırlığı** — Version Bump + PrivacyInfo.xcstrings
-4. **Mağaza görselleri** — V3 vitrin ekran görüntüleri (iOS + Android)
+   bottom sheet rehber, hızlı başvuru akışı, aynı 4 araç + hub ekranı
+3. **Boş pazaryeri deneyimi** — canlı DB boşken İlanlar sekmesi on-boarding'i
+   göstermeli; demo veriyle `node scripts/seed-demo-data.mjs --force` → geri al:
+   `node scripts/cleanup-demo-data.mjs --force`
+4. **App Store hazırlığı** — Version Bump + PrivacyInfo.xcstrings
+5. **Mağaza görselleri** — V3 vitrin ekran görüntüleri (iOS + Android)
