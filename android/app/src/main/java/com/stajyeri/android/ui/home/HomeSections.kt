@@ -621,16 +621,13 @@ private val howItWorksSteps = listOf(
 /** MESEM'in 4+1 modelini görsel bir akış olarak anlatır. */
 @Composable
 fun HowItWorksCard(modifier: Modifier = Modifier) {
-    Surface(
+    // iOS ile aynı yapı: eyebrow + başlık + açıklama kartın DIŞINDA,
+    // adım akışı kendi kartında (HomeSections.swift:508-523).
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(Dimens.radiusLg),
-        color = SurfaceColor,
-        border = BorderStroke(1.dp, Border),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(Dimens.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = "NASIL ÇALIŞIR?",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
@@ -646,74 +643,104 @@ fun HowItWorksCard(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSoft,
             )
+        }
 
-            howItWorksSteps.forEachIndexed { index, step ->
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    // Sol kolon: daire + bağlayıcı çizgi
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(44.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(step.color, CircleShape),
-                            contentAlignment = Alignment.Center,
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(Dimens.radiusLg),
+            color = SurfaceColor,
+            border = BorderStroke(1.dp, Border),
+        ) {
+            Column(
+                modifier = Modifier.padding(Dimens.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                howItWorksSteps.forEachIndexed { index, step ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        // Sol kolon: daire + bağlayıcı çizgi
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(44.dp),
                         ) {
-                            Icon(
-                                step.icon,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(15.dp),
-                            )
-                        }
-                        if (index < howItWorksSteps.lastIndex) {
+                            // Vurgulu adımda iOS'taki gibi %30 opaklıkta ince halka
+                            // (HomeSections.swift:534-542 → 44pt çerçeve, 5pt stroke).
                             Box(
-                                modifier = Modifier
-                                    .width(2.dp)
-                                    .height(26.dp)
-                                    .background(Border)
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.width(12.dp))
-
-                    // Sağ kolon: başlık + açıklama
-                    Column(
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = step.title,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = TextStrong,
-                            )
-                            if (step.highlight) {
-                                Spacer(Modifier.width(8.dp))
+                                modifier = Modifier.size(44.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (step.highlight) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .border(
+                                                width = 5.dp,
+                                                color = step.color.copy(alpha = 0.30f),
+                                                shape = CircleShape,
+                                            ),
+                                    )
+                                }
                                 Box(
                                     modifier = Modifier
-                                        .background(AccentSoft, RoundedCornerShape(Dimens.radiusXl))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                        .size(34.dp)
+                                        .background(step.color, CircleShape),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(
-                                        text = "En çok kazandıran",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = Accent,
+                                    Icon(
+                                        step.icon,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(15.dp),
                                     )
                                 }
                             }
+                            if (index < howItWorksSteps.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(2.dp)
+                                        .height(30.dp)
+                                        .background(Border)
+                                )
+                            }
                         }
-                        Text(
-                            text = step.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSoft,
-                        )
+
+                        Spacer(Modifier.width(12.dp))
+
+                        // Sağ kolon: başlık + açıklama
+                        Column(
+                            modifier = Modifier.padding(bottom = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = step.title,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = TextStrong,
+                                )
+                                if (step.highlight) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .background(AccentSoft, RoundedCornerShape(Dimens.radiusXl))
+                                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                                    ) {
+                                        Text(
+                                            text = "En çok kazandıran",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = Accent,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = step.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSoft,
+                            )
+                        }
                     }
                 }
             }
