@@ -85,9 +85,10 @@ Apple Developer / Play Store hesabı **gerektirmez**, kodun gerçekten derlenebi
 **Çalıştırma:** `mobile/` dizinini GitHub'a push etmen yeterli (`main`).
 Ayrıca manuel tetikleme (`workflow_dispatch`) ve yalnızca ilgili dosya değişince tetiklenme var.
 
-> **iOS işleri sıralıdır:** `ios.yml` içinde iki iş de `macos-15` kuyruğunu kullanır.
-> Simülatör işi `needs: device` ile cihaz işinden sonra başlar — aynı anda tek
-> macOS runner gerekir, kuyruk çakışması (15 dk "queued" kalıp iptal) olmaz.
+> **iOS işleri farklı havuzlarda paraleldir:** `ios.yml` içinde cihaz işi
+> `macos-15`, simülatör işi `macos-latest` üzerinde çalışır. İkisi aynı
+> `macos-15` kuyruğunu paylaşınca simülatör işi 15 dk "queued" kalıp iptal
+> ediliyordu (cihaz işi yeşil, koşu sonucu `failure`).
 
 **Secrets** (GitHub → Settings → Secrets and variables → Actions) — hepsi opsiyonel:
 

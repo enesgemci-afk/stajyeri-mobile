@@ -216,7 +216,8 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `f9f7726` | ❌ fail | `MarketplaceEmptyView.swift:161 — value of optional type 'URL?' must be unwrapped` | `Link(destination:)` yerine `if let employerSite { Link { … } }` ile güvenli sarmalama |
 | `0104d03` | ✅ **OK** | — | Simülatör + cihaz `.ipa` ikisi de yeşil |
 | `1013852` | ✅ **OK** | — | İkon ayrımı sonrası tekrar yeşil |
-| `44824b8` | ⏳ | — | **CI kuyruk düzeltmesi:** iki iOS işi aynı `macos-15` kuyruğunu paylaşınca simülatör işi 15 dk "queued" kalıp GitHub tarafından iptal ediliyordu (cihaz işi yeşil, koşu sonucu `failure`). Simülatör işi `needs: device` ile cihaz işine bağlandı → aynı anda tek macOS runner, kuyruk çakışması yok |
+| `44824b8` | ⏳ | — | **CI kuyruk düzeltmesi denemesi 1:** iki iOS işi aynı `macos-15` kuyruğunu paylaşınca simülatör işi 15 dk "queued" kalıp GitHub tarafından iptal ediliyordu (cihaz işi yeşil, koşu sonucu `failure`). Simülatör işi `needs: device` ile cihaz işine bağlandı → cihaz işi bitince simülatör hemen başladı ama **yine runner alamadı** (3 deneme: 2 kez iptal) |
+| `eadec6b` | ⏳ | — | **CI kuyruk düzeltmesi denemesi 2:** Kök neden `macos-15` havuzunda runner kapasitesi. Simülatör işi `macos-latest` havuzuna alındı; iki iş farklı havuzlardan **paralel** çalışıyor |
 
 > ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
 > Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
@@ -224,9 +225,11 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 > süreç bitene kadar yeni push yapılmamalı.
 >
 > ⚠️ **Tuzak 2:** Aynı `macos-15` kuyruğuna iki iş girerse **simülatör** işi
-> 15 dakika "queued" kalıp iptal edilebiliyor. Çözüm `44824b8` ile uygulandı
-> (`needs: device`). İptal edilmiş koşuyu `POST /actions/runs/{id}/rerun-failed-jobs`
-> ile de yeniden çalıştırılabilir (bu yöntem `0104d03` ve `1013852`'de kullanıldı).
+> 15 dakika "queued" kalıp iptal edilebiliyor. `needs: device` yetmedi (cihaz
+> işi bitince simülatör yine kuyrukta kaldı). Çözüm: simülatör işi
+> `macos-latest` havuzuna alındı (`eadec6b`). İptal edilmiş koşuyu
+> `POST /actions/runs/{id}/rerun-failed-jobs` ile de yeniden çalıştırılabilir
+> (bu yöntem `0104d03` ve `1013852`'de kullanıldı).
 
 #### Android
 
@@ -437,7 +440,7 @@ mobile/
 │   └── brand_logo_white.png      (beyaz)
 ├── FINAL_CHECKLIST.md
 └── .github/workflows/
-    ├── ios.yml                   (CI — macos-15, simülatör + cihaz .ipa, işler sıralı)
+    ├── ios.yml                   (CI — cihaz: macos-15 · simülatör: macos-latest, paralel)
     └── android.yml               (CI — ubuntu)
 
 gozlem-onizleme.html   → V3.3: yeni ana sayfa + meslek rehberi modalı + Kariyer Araçları paneli
