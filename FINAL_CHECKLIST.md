@@ -188,8 +188,9 @@ i) MESEM rehberi       — MesemGuideCard
 | `android.yml` → debug APK **(4 araç + boş durum)** | ubuntu | `f9f7726` | 49636353976 | ❌ | derleme hataları (aşağıdaki geçmiş) |
 | `ios.yml` → simülatör + cihaz `.ipa` **(düzeltilmiş)** | macos-15 | `0104d03` | 49640589287 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
 | `android.yml` → debug APK **(düzeltilmiş)** | ubuntu | `0104d03` | 49640589254 | ✅ | `app-debug-apk` |
-| `ios.yml` → simülatör + cihaz `.ipa` **(ikon ayrımı)** | macos-15 | `1013852` | 49645517850 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
+| `ios.yml` → simülatör + cihaz `.ipa` **(ikon ayrımı)** | macos-15 + macos-latest | `1013852` | 49645517850 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
 | `android.yml` → debug APK **(ikon ayrımı)** | ubuntu | `1013852` | 49645517915 | ✅ | `app-debug-apk` |
+| `ios.yml` → simülatör + cihaz `.ipa` **(CI havuz düzeltmesi)** | macos-15 + macos-latest | `eadec6b` | 49659689147 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) · `stajyeri-ios-simulator` (10,3 MB) |
 
 > `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
 > `31bbcfb` = 3. tur parite düzeltmesi (NASIL ÇALIŞIR? başlığı kartın dışına alındı,
@@ -216,8 +217,8 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `f9f7726` | ❌ fail | `MarketplaceEmptyView.swift:161 — value of optional type 'URL?' must be unwrapped` | `Link(destination:)` yerine `if let employerSite { Link { … } }` ile güvenli sarmalama |
 | `0104d03` | ✅ **OK** | — | Simülatör + cihaz `.ipa` ikisi de yeşil |
 | `1013852` | ✅ **OK** | — | İkon ayrımı sonrası tekrar yeşil |
-| `44824b8` | ⏳ | — | **CI kuyruk düzeltmesi denemesi 1:** iki iOS işi aynı `macos-15` kuyruğunu paylaşınca simülatör işi 15 dk "queued" kalıp GitHub tarafından iptal ediliyordu (cihaz işi yeşil, koşu sonucu `failure`). Simülatör işi `needs: device` ile cihaz işine bağlandı → cihaz işi bitince simülatör hemen başladı ama **yine runner alamadı** (3 deneme: 2 kez iptal) |
-| `eadec6b` | ⏳ | — | **CI kuyruk düzeltmesi denemesi 2:** Kök neden `macos-15` havuzunda runner kapasitesi. Simülatör işi `macos-latest` havuzuna alındı; iki iş farklı havuzlardan **paralel** çalışıyor |
+| `44824b8` | ❌ fail | simülatör işi 15 dk "queued" kalıp iptal (3 deneme) | **Deneme 1:** simülatör işi `needs: device` ile cihaz işine bağlandı → cihaz işi bitince simülatör hemen başladı ama yine runner alamadı |
+| `eadec6b` | ✅ **OK** | — | **Deneme 2 (çözüm):** Simülatör işi `macos-latest` havuzuna alındı; iki iş farklı havuzlardan **paralel** çalışıyor → ilk denemede iki iş de yeşil |
 
 > ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
 > Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
@@ -227,9 +228,9 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 > ⚠️ **Tuzak 2:** Aynı `macos-15` kuyruğuna iki iş girerse **simülatör** işi
 > 15 dakika "queued" kalıp iptal edilebiliyor. `needs: device` yetmedi (cihaz
 > işi bitince simülatör yine kuyrukta kaldı). Çözüm: simülatör işi
-> `macos-latest` havuzuna alındı (`eadec6b`). İptal edilmiş koşuyu
-> `POST /actions/runs/{id}/rerun-failed-jobs` ile de yeniden çalıştırılabilir
-> (bu yöntem `0104d03` ve `1013852`'de kullanıldı).
+> `macos-latest` havuzuna alındı (`eadec6b`) → ilk denemede iki iş de yeşil.
+> İptal edilmiş koşuyu `POST /actions/runs/{id}/rerun-failed-jobs` ile de
+> yeniden çalıştırılabilir (bu yöntem `0104d03` ve `1013852`'de kullanıldı).
 
 #### Android
 
@@ -454,8 +455,8 @@ gozlem-katalogu.html    → 34 ekran kartı + 11 test akışı (A10 = Kariyer Ar
 | Platform | Dosya | Boyut | Nasıl kurulur |
 |---|---|---|---|
 | iOS | `Masaüstü/Stajyeri.ipa` | 4,3 MB | AltStore → Sideload → dosyayı seç |
-| iOS (simülatör) | `Masaüstü/Stajyeri-simulator.zip` | 8,66 MB | appetize.io → sürükle-bırak |
-| Android | `Masaüstü/Stajyeri-debug.apk` | 19,7 MB | APK'yı telefona at → "bilinmeyen kaynak" iznini ver |
+| iOS (simülatör) | `Masaüstü/Stajyeri-simulator.zip` | 10,3 MB | appetize.io → sürükle-bırak |
+| Android | `Masaüstü/Stajyeri-debug.apk` | 19,0 MB | APK'yı telefona at → "bilinmeyen kaynak" iznini ver |
 
 ---
 
