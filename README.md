@@ -28,7 +28,28 @@ mobile/
 | 8 | Başvurularım | V1 |
 | 9 | Bildirimler | V1 |
 | 10 | Profil + CV Oluştur | V1 |
-| 11 | Araçlar (Staj Ücretleri, Alan Seçim Testi) | V1 |
+| 11 | Kariyer Araçları hub + 8 araç | V1 |
+| 12 | Staj Kalite Puanı (değerlendirme + güven rozeti) | V1 |
+| 13 | Boş pazaryeri on-boarding ekranı | V1 |
+
+### Kariyer Araçları (mobil–web paritesi)
+
+Web'deki 8 aracın **tamamı** mobilde var; 4'ü (`Staj Patikası`, `Mülakat Soruları`,
+`Ön Yazı Örnekleri`, `Kariyer Blogu`) V1'de port edildi ve metinleri web ile birebir.
+
+| Araç | Web kaynağı | Android | iOS |
+|---|---|---|---|
+| Staj Ücretleri | `lib/` | `WageCalculatorScreen` | `WageCalculatorView` |
+| Alan Seçim Testi | `lib/` | `FieldTestScreen` | `FieldTestView` |
+| CV Oluştur | — | `CVScreen` | `CVView` |
+| Meslek Rehberi | `lib/` | bottom sheet | sheet |
+| Staj Patikası | `lib/stajPatikasi.ts` | `PatikaScreen` | `PatikaView` |
+| Mülakat Soruları | `lib/interviewContent.ts` | `InterviewScreen` | `InterviewQuestionsView` |
+| Ön Yazı Örnekleri | `lib/onyaziExamples.ts` | `OnYaziScreen` | `OnYaziView` |
+| Kariyer Blogu | `lib/blogYazilari.ts` | `BlogListScreen` | `BlogListView` |
+| (hub ekranı) | — | `ToolsHubScreen` | `ToolsHubView` |
+
+Ana sayfadaki araç ızgarası 6 karttır; Profil ekranında ayrıca "Kariyer Araçları" satırı vardır.
 
 ## Teknoloji
 
@@ -58,7 +79,7 @@ Apple Developer / Play Store hesabı **gerektirmez**, kodun gerçekten derlenebi
 
 | İş akışı | Ortam | Ne yapar | Süre |
 |---|---|---|---|
-| `ios.yml` | `macos-14` | XcodeGen → `xcodebuild` (iOS Simulator, `CODE_SIGNING_ALLOWED=NO`) | ~8 dk |
+| `ios.yml` | `macos-15` | XcodeGen → `xcodebuild` (iOS Simulator **+** imzasız cihaz `.ipa`) | ~6 dk |
 | `android.yml` | `ubuntu-latest` | JDK 17 + Android SDK → `gradlew assembleDebug` → APK artifact | ~6 dk |
 
 **Çalıştırma:** `mobile/` dizinini GitHub'a push etmen yeterli (`main`).
@@ -73,7 +94,9 @@ Ayrıca manuel tetikleme (`workflow_dispatch`) ve yalnızca ilgili dosya değiş
 
 **Çıktılar (artifacts):** her iki iş akışında da 7 gün saklanır
 - Android → `app-debug-apk` (doğrudan telefona kurulabilir)
-- iOS başarısız olursa → `xcodebuild-log`
+- iOS → `stajyeri-iphone-ipa` (AltStore/Sideloadly ile iPhone'a kurulur) ve
+  `stajyeri-ios-simulator` (appetize.io için zip)
+- iOS başarısız olursa → `xcodebuild-log` / `xcodebuild-device-log`
 
 **Yerelde aynı kontrol:**
 ```bash
@@ -91,9 +114,27 @@ cd mobile/ios && xcodegen generate && xcodebuild build \
 - İşveren rolü: ilan verme, başvuruları yönetme
 - Push bildirim (FCM + APNs) — yeni ilan / başvuru durumu
 - Okul & veli onay akışları
-- Meslek Rehberi (41 alan detay sayfası), Staj Patikası, Mülakat Soruları
+- Meslek Rehberi için 41 alanın detay sayfası (şu an sheet + arama)
 - Çevrimdışı ilan önbelleği
 - Çoklu dil (TR → EN)
+
+## Demo Verisi (canlı DB)
+
+Canlı Supabase veritabanı **bilinçli olarak boş** bırakıldı (`job_posts=0`,
+`applications=0`, `trainer_ratings=0`). Pazaryeri boşken uygulama on-boarding
+boş durumu gösterir (Alan Seçim Testi + CV + Staj Patikası + Mülakat + işveren çağrısı).
+
+Demo veriyi denemek için:
+
+```bash
+cd mobile
+node scripts/seed-demo-data.mjs --dry-run   # planı göster (yazmaz)
+node scripts/seed-demo-data.mjs --force      # 6 işletme + 8 ilan ekler
+node scripts/cleanup-demo-data.mjs --force   # geri al
+```
+
+Tüm demo kayıtları "Demo — " etiketiyle görünür. Ayrıntı: `mobile/scripts/README.md`.
+
 
 ## Yasal Notlar
 
