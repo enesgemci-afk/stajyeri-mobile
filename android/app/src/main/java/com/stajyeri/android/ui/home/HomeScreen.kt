@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Map
@@ -399,7 +400,7 @@ fun HomeScreen(
                     // Mobil–web eşitliği: web'deki 4 yeni araç artık mobilde de.
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ToolTileCard(
-                            symbol = Icons.Rounded.Map,
+                            symbol = Icons.Rounded.Flag,
                             title = "Staj Patikası",
                             subtitle = "Çıraktan ustaya yol haritan",
                             tint = Color(0xFF007AFF),

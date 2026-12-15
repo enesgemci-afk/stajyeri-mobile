@@ -517,7 +517,7 @@ struct HomeView: View {
                 NavigationLink {
                     PatikaView()
                 } label: {
-                    ToolTileCard(symbol: "map.fill",
+                    ToolTileCard(symbol: "flag.checkered",
                                  title: "Staj Patikası",
                                  subtitle: "Çıraktan ustaya yol haritan",
                                  tint: 0x007AFF)
