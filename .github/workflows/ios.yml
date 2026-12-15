@@ -40,14 +40,14 @@ jobs:
     # project.pbxproj formatı yazıyor (objectVersion 77) ve Xcode 15.4
     # bunu okuyamıyor: "Unable to read project". Bu yüzden en güncel Xcode
     # seçiliyor ve macos-15 kullanılıyor.
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
-    # NOT: İki iOS işi de macos-15 kuyruğunu kullanıyor. Aynı anda ikisi
-    # kuyruğa girince simülatör işi 15 dk boyunca "queued" kalıp GitHub
-    # tarafından iptal edilebiliyordu (cihaz işi başarıyla geçiyordu).
-    # Bu yüzden simülatör işi cihaz işinden SONRA başlar: aynı anda tek
-    # macOS runner gerekir, kuyruk çakışması olmaz.
-    needs: device
+    # NOT: Bu iş "macos-15" yerine "macos-latest" havuzunu kullanır.
+    # İki iOS işi aynı havuzda çalıştığında simülatör işi kuyrukta kalıp
+    # 15 dakika sonra GitHub tarafından iptal ediliyordu (cihaz işi yeşil,
+    # koşu sonucu: failure). Farklı havuz + paralel çalıştırma sayesinde
+    # ikisi de aynı anda runner alabiliyor.
+    #
     # Cihaz derlemesi kırılırsa da simülatör kontrolü yapılsın (tanı için).
     if: ${{ !cancelled() }}
 
