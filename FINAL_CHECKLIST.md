@@ -218,16 +218,21 @@ boş durum bileşeni ve navigasyon bağımsız olarak incelendi:
 | `ios.yml` → simülatör + cihaz `.ipa` **(ikon ayrımı)** | macos-15 + macos-latest | `1013852` | 49645517850 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) |
 | `android.yml` → debug APK **(ikon ayrımı)** | ubuntu | `1013852` | 49645517915 | ✅ | `app-debug-apk` |
 | `ios.yml` → simülatör + cihaz `.ipa` **(CI havuz düzeltmesi)** | macos-15 + macos-latest | `eadec6b` | 49659689147 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) · `stajyeri-ios-simulator` (10,3 MB) |
-| `ios.yml` → simülatör + cihaz `.ipa` **(bağımsız kod incelemesi düzeltmeleri)** | macos-15 + macos-latest | `ecb644d` | 49670905776 | ⏳ | Alan Seçim Testi web paritesi + platform ihlali düzeltmeleri |
-| `android.yml` → debug APK **(bağımsız kod incelemesi düzeltmeleri)** | ubuntu | `ecb644d` | 49670905568 | ⏳ | aynı düzeltmeler |
+| `ios.yml` → simülatör + cihaz `.ipa` **(bağımsız kod incelemesi düzeltmeleri)** | macos-15 + macos-latest | `ecb644d` | 49670905776 | ✅ | Alan Seçim Testi web paritesi + platform ihlali düzeltmeleri — ilk denemede iki iş de yeşil |
+| `android.yml` → debug APK **(bağımsız kod incelemesi düzeltmeleri)** | ubuntu | `ecb644d` | 49670905568 | ✅ | aynı düzeltmeler |
 
 > `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
 > `31bbcfb` = 3. tur parite düzeltmesi (NASIL ÇALIŞIR? başlığı kartın dışına alındı,
 > vurgulu adım halkası eklendi → iOS ile birebir).
-> İndirilen APK: `C:\Users\ENES GEMCİ\Desktop\Stajyeri-debug.apk` (19 717 056 bayt,
-> 141 entry, 16 dex, SHA256 `CC455E9C…`). İki marka varlığı APK içinde doğrulandı:
+> İndirilen APK: `C:\Users\ENES GEMCİ\Desktop\Stajyeri-debug.apk` (**19 979 200 bayt**,
+> 141 entry, 16 dex, SHA256 `07FAE13F…` — `ecb644d` derlemesi). İki marka varlığı APK
+> içinde doğrulandı:
 > `res/drawable-nodpi-v4/brand_logo.png` (1200×301) ve
 > `res/drawable-nodpi-v4/brand_logo_white.png` (1200×301).
+>
+> Son teslimatlar (`ecb644d`):
+> `Stajyeri.ipa` 4 477 795 bayt · `Stajyeri-simulator.zip` 10 369 298 bayt ·
+> `Stajyeri-debug.apk` 19 979 200 bayt.
 
 **Yerel derleme yok:** Bu makinede Swift/Xcode **ve** Java/Gradle/Android SDK yok.
 Tüm doğrulama GitHub Actions üzerinden yapıldı.
@@ -248,7 +253,7 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `1013852` | ✅ **OK** | — | İkon ayrımı sonrası tekrar yeşil |
 | `44824b8` | ❌ fail | simülatör işi 15 dk "queued" kalıp iptal (3 deneme) | **Deneme 1:** simülatör işi `needs: device` ile cihaz işine bağlandı → cihaz işi bitince simülatör hemen başladı ama yine runner alamadı |
 | `eadec6b` | ✅ **OK** | — | **Deneme 2 (çözüm):** Simülatör işi `macos-latest` havuzuna alındı; iki iş farklı havuzlardan **paralel** çalışıyor → ilk denemede iki iş de yeşil |
-| `ecb644d` | ⏳ | — | Bağımsız kod incelemesi bulgularının düzeltmeleri (Alan Seçim Testi web paritesi, ücret hesaplayıcı platform ihlali, Patika → alan filtreli ilanlar) |
+| `ecb644d` | ✅ **OK** | — | Bağımsız kod incelemesi bulgularının düzeltmeleri (Alan Seçim Testi web paritesi, ücret hesaplayıcı platform ihlali, Patika → alan filtreli ilanlar) — iOS iki iş + Android ilk denemede yeşil |
 
 > ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
 > Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
