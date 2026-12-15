@@ -20,10 +20,18 @@ object Routes {
     const val WAGE_CALCULATOR = "wage_calculator"
     const val FIELD_TEST = "field_test"
 
+    // Kariyer Araçları
+    const val TOOLS_HUB = "tools_hub"
+    const val PATIKA = "patika"
+    const val INTERVIEW = "interview"
+    const val ON_YAZI = "on_yazi"
+    const val BLOG = "blog"
+
     const val JOB_DETAIL = "job_detail/{jobId}"
     const val APPLY = "apply/{jobId}"
     const val STAJ_ENTRIES = "staj_entries/{applicationId}/{studentId}"
     const val TRAINER_RATING = "trainer_rating/{applicationId}/{companyId}/{studentId}"
+    const val BLOG_POST = "blog/{slug}"
 
     // Argümanlar URL-encode edilir: Navigation string argümanlarını çözer
     // (NavType.StringType → Uri.decode), böylece '/' , '?' ve boşluk gibi
@@ -37,6 +45,9 @@ object Routes {
     /** Staj Kalite Puanı — onaylı başvurudan işletmeyi değerlendirme. */
     fun trainerRating(applicationId: String, companyId: String, studentId: String) =
         "trainer_rating/${Uri.encode(applicationId)}/${Uri.encode(companyId)}/${Uri.encode(studentId)}"
+
+    /** Kariyer blogu yazısı — slug URL-encode edilir. */
+    fun blogPost(slug: String) = "blog/${Uri.encode(slug)}"
 
     /** Alt sekme çubuğunun gösterildiği rotalar. */
     val tabRoutes = listOf(HOME, JOBS, FAVORITES, APPLICATIONS, PROFILE)

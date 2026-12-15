@@ -49,7 +49,7 @@ struct JobListView: View {
 
     var body: some View {
         NavigationStack {
-            JobListContent(viewModel: viewModel)
+            JobListContent(viewModel: viewModel, showsMarketplaceEmpty: true)
                 .navigationTitle("İlanlar")
                 .navigationBarTitleDisplayMode(.large)
                 .jobDetailDestination()
@@ -80,6 +80,10 @@ struct JobListView: View {
 struct JobListContent: View {
 
     @ObservedObject var viewModel: JobListViewModel
+    /// Pazaryeri tamamen boşken zengin on-boarding boş durumu gösterilir.
+    /// Arama sonuçları ekranında (JobSearchResultView) kapalıdır — orada
+    /// "sonuç bulunamadı" durumu daha doğrudur.
+    var showsMarketplaceEmpty: Bool = false
     @EnvironmentObject private var session: SessionManager
     @EnvironmentObject private var router: AppRouter
 
@@ -237,7 +241,13 @@ struct JobListContent: View {
             }
 
         case .loaded:
-            if viewModel.filteredJobs.isEmpty {
+            if showsMarketplaceEmpty && viewModel.allJobs.isEmpty {
+                // Pazaryeri tamamen boş — kullanıcıya ne yapacağını anlatan
+                // on-boarding boş durumu (öğrenci aksiyonları + işveren çağrısı).
+                ScrollView {
+                    MarketplaceEmptyView()
+                }
+            } else if viewModel.filteredJobs.isEmpty {
                 ScrollView {
                     EmptyStateView(
                         icon: "magnifyingglass",

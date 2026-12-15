@@ -1,5 +1,6 @@
 package com.stajyeri.android
 
+import android.content.Context
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -7,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,7 +33,13 @@ import com.stajyeri.android.ui.profile.ProfileScreen
 import com.stajyeri.android.ui.rating.TrainerRatingScreen
 import com.stajyeri.android.ui.splash.SplashScreen
 import com.stajyeri.android.ui.staj.StajEntriesScreen
+import com.stajyeri.android.ui.tools.BlogListScreen
+import com.stajyeri.android.ui.tools.BlogPostScreen
 import com.stajyeri.android.ui.tools.FieldTestScreen
+import com.stajyeri.android.ui.tools.InterviewScreen
+import com.stajyeri.android.ui.tools.OnYaziScreen
+import com.stajyeri.android.ui.tools.PatikaScreen
+import com.stajyeri.android.ui.tools.ToolsHubScreen
 import com.stajyeri.android.ui.tools.WageCalculatorScreen
 
 /** Ekranların ViewModel'leri için uygulama konteynerine erişim. */
@@ -137,6 +145,9 @@ fun StajyeriApp() {
                 JobsScreen(
                     initialQuery = entry.arguments?.getString("query").orEmpty(),
                     onOpenJob = { jobId -> navController.navigate(Routes.jobDetail(jobId)) },
+                    onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
+                    onOpenCv = { navController.navigate(Routes.CV) },
+                    onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
                 )
             }
 
@@ -150,6 +161,7 @@ fun StajyeriApp() {
                     onOpenWageCalculator = { navController.navigate(Routes.WAGE_CALCULATOR) },
                     onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
                     onOpenCv = { navController.navigate(Routes.CV) },
+                    onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
                     onOpenProfile = {
                         // Profil sekmesi — ana sayfadan açılırken de ana sayfa tabanı korunur.
                         navController.navigate(Routes.PROFILE) {
@@ -197,6 +209,7 @@ fun StajyeriApp() {
                     onOpenCv = { navController.navigate(Routes.CV) },
                     onOpenWageCalculator = { navController.navigate(Routes.WAGE_CALCULATOR) },
                     onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
+                    onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
                 )
             }
 
@@ -214,6 +227,54 @@ fun StajyeriApp() {
 
             composable(Routes.FIELD_TEST) {
                 FieldTestScreen(onBack = { navController.popBackStack() })
+            }
+
+            // ---------- Kariyer Araçları (web pariteliği) ----------
+            composable(Routes.TOOLS_HUB) {
+                ToolsHubScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPatika = { navController.navigate(Routes.PATIKA) },
+                    onOpenInterview = { navController.navigate(Routes.INTERVIEW) },
+                    onOpenOnYazi = { navController.navigate(Routes.ON_YAZI) },
+                    onOpenBlog = { navController.navigate(Routes.BLOG) },
+                )
+            }
+
+            composable(Routes.PATIKA) {
+                val context = LocalContext.current
+                PatikaScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenLink = { href -> openContentLink(href, navController, context) },
+                )
+            }
+
+            composable(Routes.INTERVIEW) {
+                InterviewScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.ON_YAZI) {
+                OnYaziScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.BLOG) {
+                BlogListScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPost = { slug -> navController.navigate(Routes.blogPost(slug)) },
+                )
+            }
+
+            composable(
+                route = Routes.BLOG_POST,
+                arguments = listOf(navArgument("slug") { type = NavType.StringType }),
+            ) { entry ->
+                BlogPostScreen(
+                    slug = entry.arguments?.getString("slug").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenPatika = { navController.navigate(Routes.PATIKA) },
+                    onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
+                    onOpenJobs = { navController.navigate(Routes.JOBS) { launchSingleTop = true } },
+                    onOpenPost = { slug -> navController.navigate(Routes.blogPost(slug)) },
+                )
             }
 
             composable(
@@ -269,5 +330,39 @@ fun StajyeriApp() {
                 )
             }
         }
+    }
+}
+
+/**
+ * Web içeriğindeki bağlantıyı mobil karşılığına yönlendirir.
+ *
+ * Staj Patikası / Blog içerikleri web'deki yolları (/ilanlar, /cv-olustur...)
+ * referans alır. Mobil karşılığı olan yollar uygulama içinde açılır; karşılığı
+ * olmayanlar (ör. teşvik rehberi) tarayıcıda stajyeri.net üzerinde açılır.
+ */
+private fun openContentLink(href: String, navController: NavController, context: Context) {
+    when (href) {
+        "/alan-secim" -> navController.navigate(Routes.FIELD_TEST)
+        "/ilanlar" -> navController.navigate(Routes.JOBS) { launchSingleTop = true }
+        "/cv-olustur" -> navController.navigate(Routes.CV)
+        "/staj-ucretleri" -> navController.navigate(Routes.WAGE_CALCULATOR)
+        "/patika" -> navController.navigate(Routes.PATIKA) { launchSingleTop = true }
+        "/rehber/mulakat-sorulari" -> navController.navigate(Routes.INTERVIEW)
+        "/rehber/onyazi" -> navController.navigate(Routes.ON_YAZI)
+        "/blog" -> navController.navigate(Routes.BLOG) { launchSingleTop = true }
+        else -> openExternal(context, href)
+    }
+}
+
+/** Web adresini tarayıcıda açar. */
+private fun openExternal(context: Context, href: String) {
+    val url = if (href.startsWith("http")) href else "https://www.stajyeri.net$href"
+    runCatching {
+        context.startActivity(
+            android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(url),
+            ),
+        )
     }
 }

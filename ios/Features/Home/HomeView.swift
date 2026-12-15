@@ -390,11 +390,8 @@ struct HomeView: View {
 
             case .loaded(let jobs):
                 if jobs.isEmpty {
-                    EmptyStateView(
-                        icon: "briefcase",
-                        title: "Henüz ilan yok",
-                        message: "Yeni staj ilanları eklendiğinde burada göreceksin."
-                    )
+                    // Pazaryeri tamamen boş — on-boarding boş durumu.
+                    MarketplaceEmptyView()
                 } else if personalJobs.isEmpty {
                     // Üyenin alanında henüz ilan yok — dürüst boş durum + çıkış yolu.
                     EmptyStateView(

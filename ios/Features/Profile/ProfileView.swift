@@ -394,6 +394,18 @@ struct ProfileView: View {
                         title: "KVKK Aydınlatma Metni")
             }
             .buttonStyle(.plain)
+
+            ListDivider()
+
+            NavigationLink {
+                ToolsHubView()
+            } label: {
+                ListRow(icon: "square.grid.2x2",
+                        iconColor: AppColor.primary,
+                        iconBackground: AppColor.primarySoft,
+                        title: "Kariyer Araçları")
+            }
+            .buttonStyle(.plain)
         }
     }
 

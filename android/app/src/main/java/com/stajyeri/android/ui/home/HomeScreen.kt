@@ -64,6 +64,7 @@ import com.stajyeri.android.ui.components.CompanyLogo
 import com.stajyeri.android.ui.components.CountBadge
 import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.EmptyState
+import com.stajyeri.android.ui.components.MarketplaceEmptyState
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.SkeletonBox
 import com.stajyeri.android.ui.theme.Accent
@@ -117,6 +118,7 @@ fun HomeScreen(
     onOpenWageCalculator: () -> Unit,
     onOpenFieldTest: () -> Unit,
     onOpenCv: () -> Unit,
+    onOpenToolsHub: () -> Unit,
     onOpenProfile: () -> Unit,
     onRequireLogin: () -> Unit,
     onQuickApply: (String) -> Unit,
@@ -296,13 +298,12 @@ fun HomeScreen(
 
                 is HomeUiState.Success -> {
                     if (current.jobs.isEmpty()) {
+                        // Pazaryeri tamamen boş — on-boarding boş durumu.
                         item {
-                            EmptyState(
-                                icon = Icons.Rounded.Work,
-                                title = "Henüz ilan yok",
-                                description = "Yeni staj ilanları eklendiğinde burada göreceksin.",
-                                actionText = "İlanları Keşfet",
-                                onAction = { onOpenJobs("") },
+                            MarketplaceEmptyState(
+                                onOpenFieldTest = onOpenFieldTest,
+                                onOpenCv = onOpenCv,
+                                onOpenToolsHub = onOpenToolsHub,
                             )
                         }
                     } else if (visibleJobs.isEmpty()) {

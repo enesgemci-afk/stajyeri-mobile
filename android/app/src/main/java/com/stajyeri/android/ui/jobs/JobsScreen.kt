@@ -44,6 +44,7 @@ import com.stajyeri.android.ui.components.EmptyState
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.FieldSelectDialog
 import com.stajyeri.android.ui.components.JobCard
+import com.stajyeri.android.ui.components.MarketplaceEmptyState
 import com.stajyeri.android.ui.components.PickerField
 import com.stajyeri.android.ui.components.SearchField
 import com.stajyeri.android.ui.components.SecondaryButton
@@ -58,6 +59,9 @@ import com.stajyeri.android.ui.theme.TextSoft
 fun JobsScreen(
     initialQuery: String,
     onOpenJob: (String) -> Unit,
+    onOpenFieldTest: () -> Unit = {},
+    onOpenCv: () -> Unit = {},
+    onOpenToolsHub: () -> Unit = {},
 ) {
     val container = rememberAppContainer()
     val viewModel: JobsViewModel = viewModel(
@@ -139,7 +143,14 @@ fun JobsScreen(
                 }
 
                 is JobsUiState.Success -> {
-                    if (current.jobs.isEmpty()) {
+                    if (current.totalCount == 0) {
+                        // Pazaryeri tamamen boş — on-boarding boş durumu.
+                        MarketplaceEmptyState(
+                            onOpenFieldTest = onOpenFieldTest,
+                            onOpenCv = onOpenCv,
+                            onOpenToolsHub = onOpenToolsHub,
+                        )
+                    } else if (current.jobs.isEmpty()) {
                         EmptyState(
                             icon = Icons.Rounded.Search,
                             title = "Sonuç bulunamadı",

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Wallet
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,6 +72,7 @@ fun ProfileScreen(
     onOpenCv: () -> Unit,
     onOpenWageCalculator: () -> Unit,
     onOpenFieldTest: () -> Unit,
+    onOpenToolsHub: () -> Unit,
 ) {
     val container = rememberAppContainer()
     val viewModel: ProfileViewModel = viewModel(
@@ -241,6 +243,12 @@ fun ProfileScreen(
                             title = "Alan Seçim Testi",
                             subtitle = "Sana uygun meslek alanını keşfet",
                             onClick = onOpenFieldTest,
+                        )
+                        MenuRow(
+                            icon = Icons.Rounded.WorkspacePremium,
+                            title = "Kariyer Araçları",
+                            subtitle = "Staj patikası, mülakat, ön yazı, blog",
+                            onClick = onOpenToolsHub,
                         )
                     }
 
