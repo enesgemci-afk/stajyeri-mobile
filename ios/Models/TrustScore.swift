@@ -16,11 +16,11 @@ struct TrustScore: Decodable, Equatable {
 
     /// İşletme kimliği (bilinmiyorsa nil).
     let companyId: String?
-    /// Güven skoru (0-100 civarı, numerik).
+    /// Güven skoru — **0-5 ölçeği** (canlı API ile doğrulandı).
     let trustScore: Double?
     /// Değerlendirme sayısı.
     let ratingCount: Int?
-    /// Rozet metni (ör. "Onaylı İşletme").
+    /// Rozet seviyesi (RPC çıktısı: none | bronze | silver | gold).
     let badge: String?
 
     /// JSON içindeki diğer değerler (anahtar → metin).
@@ -84,6 +84,13 @@ struct TrustScore: Decodable, Equatable {
     var displayRows: [(label: String, value: String)] {
         var rows: [(String, String)] = []
         for key in Self.knownOrder {
+            if key == "badge" {
+                // Ham "gold" / "silver" metni kullanıcıya gösterilmez → Türkçe etiket.
+                if badgeLevel != .none {
+                    rows.append(("Rozet", badgeLevel.label))
+                }
+                continue
+            }
             if let value = values[key], !value.isEmpty {
                 rows.append((Self.labels[key] ?? key, value))
             }
@@ -96,16 +103,34 @@ struct TrustScore: Decodable, Equatable {
         return rows
     }
 
-    /// Kart üzerinde gösterilecek özet rozet metni.
-    /// Örn. "Güven 87 · 12 değerlendirme" veya "Onaylı İşletme"
-    var summaryBadge: String? {
-        if let badge, !badge.isEmpty { return badge }
+    /// Rozet seviyesi (none | bronze | silver | gold).
+    var badgeLevel: TrustBadgeLevel { TrustBadgeLevel(raw: badge) }
+
+    /// 0-5 ölçeğinin yüzde karşılığı (ilerleme çubuğu için).
+    var scorePercent: Int? {
         guard let trustScore else { return nil }
-        let score = TrustScore.format(number: trustScore)
+        if trustScore <= 0 { return 0 }
+        if trustScore <= 5 { return Int((trustScore * 20).rounded()) }
+        return Int(trustScore.rounded())
+    }
+
+    /// Puan metni ("4.3 / 5").
+    var scoreText: String? {
+        guard let trustScore else { return nil }
+        return "\(TrustScore.format(number: trustScore)) / 5"
+    }
+
+    /// Kart üzerinde gösterilecek özet metin.
+    /// Örn. "4.3 / 5 · Gümüş İşletme · 12 değerlendirme"
+    var summaryBadge: String? {
+        var parts: [String] = []
+        if let scoreText { parts.append(scoreText) }
+        if badgeLevel != .none { parts.append(badgeLevel.label) }
         if let ratingCount, ratingCount > 0 {
-            return "Güven \(score) · \(ratingCount) değerlendirme"
+            parts.append("\(ratingCount) değerlendirme")
         }
-        return "Güven skoru \(score)"
+        if parts.isEmpty { return nil }
+        return parts.joined(separator: " · ")
     }
 
     var isEmpty: Bool { values.isEmpty }

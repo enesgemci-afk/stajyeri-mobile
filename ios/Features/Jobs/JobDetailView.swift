@@ -47,6 +47,7 @@ struct JobDetailView: View {
                 shortDescriptionSection
                 cultureSection
                 companySection
+                trustScoreSection
                 similarSection
             }
             .padding(.top, AppSpacing.lg)
@@ -306,13 +307,6 @@ struct JobDetailView: View {
                                          title: "Yanıt süresi",
                                          value: responseTimeValue))
         }
-        if let trustValue = trustValue {
-            items.append(CompanyInfoItem(icon: "star",
-                                         iconColor: AppColor.primary,
-                                         iconBackground: AppColor.primarySoft,
-                                         title: "Değerlendirme",
-                                         value: trustValue))
-        }
         return items
     }
 
@@ -323,11 +317,6 @@ struct JobDetailView: View {
             return "Ortalama \(Int(avgHours.rounded())) saat"
         }
         return "Ortalama \(Int((avgHours / 24).rounded())) gün"
-    }
-
-    /// rpc/get_company_trust_scores → özet rozet metni.
-    private var trustValue: String? {
-        viewModel.trustScores.first?.summaryBadge
     }
 
     private var companySection: some View {
@@ -348,6 +337,77 @@ struct JobDetailView: View {
                 }
             }
         }
+    }
+
+    // MARK: - İşletme Güven Skoru (Staj Kalite Puanı)
+
+    /// Öğrenci puanlarından doğan güven skoru ve rozet.
+    ///
+    /// RLS: `trainer_ratings` satırları anon'a kapalıdır. Misafir yalnızca
+    /// RPC toplamını (skor + rozet) görür; boyut dökümü üyelere açıktır.
+    private var trustScoreSection: some View {
+        let score = viewModel.trustScores.first
+
+        return VStack(alignment: .leading, spacing: AppSpacing.md) {
+            SectionHeader(title: "İşletme Güven Skoru")
+
+            CardView(padding: AppSpacing.lg) {
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    if let score {
+                        TrustScoreHeader(score: score.trustScore,
+                                         ratingCount: score.ratingCount ?? 0,
+                                         level: score.badgeLevel)
+
+                        if let percent = score.scorePercent, score.ratingCount ?? 0 > 0 {
+                            GeometryReader { geometry in
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(AppColor.primarySoft)
+                                        .frame(height: 8)
+
+                                    Capsule()
+                                        .fill(AppColor.primary)
+                                        .frame(width: max(6, geometry.size.width * (Double(percent) / 100.0)),
+                                               height: 8)
+                                }
+                            }
+                            .frame(height: 8)
+                            .padding(.top, AppSpacing.xxs)
+                        }
+                    } else {
+                        Text("Bu işletme henüz öğrenci tarafından değerlendirilmedi. " +
+                             "Stajını tamamlayan öğrenciler puanlarıyla buradaki rozeti oluşturur.")
+                            .font(.system(size: 13))
+                            .foregroundColor(AppColor.textSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    // Boyut dökümü — yalnızca üye erişimine açık (RLS).
+                    if let breakdown = viewModel.qualityBreakdown, breakdown.hasData {
+                        ListDivider()
+
+                        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                            Text("Öğrencilerin puanları")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(AppColor.textStrong)
+
+                            QualityBreakdownBlock(breakdown: breakdown)
+                        }
+                    } else if isGuest {
+                        HStack(spacing: 6) {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(AppColor.textSoft)
+
+                            Text("Giriş yapınca dört kalite boyutunun dökümünü görürsün.")
+                                .font(.system(size: 12.5))
+                                .foregroundColor(AppColor.textSoft)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, AppSpacing.screen)
     }
 
     // MARK: - Benzer ilanlar (§4.2)

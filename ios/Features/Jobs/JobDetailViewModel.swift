@@ -19,6 +19,8 @@ final class JobDetailViewModel: ObservableObject {
     @Published private(set) var trustScores: [TrustScore] = []
     /// rpc/get_company_response_time — yanıt hızı rozeti (§3, §4.2)
     @Published private(set) var responseTime: [CompanyResponseTime] = []
+    /// Staj Kalite Puanı boyut dökümü — yalnızca üye erişimine açık (RLS).
+    @Published private(set) var qualityBreakdown: QualityBreakdown?
     @Published private(set) var similarJobs: [JobPost] = []
     @Published private(set) var isFavorite = false
     @Published private(set) var isFavoriteLoading = false
@@ -29,6 +31,7 @@ final class JobDetailViewModel: ObservableObject {
     private let jobService = JobService()
     private let favoriteService = FavoriteService()
     private let authService = AuthService()
+    private let ratingService = TrainerRatingService()
 
     init(job: JobPost) {
         self.job = job
@@ -50,6 +53,13 @@ final class JobDetailViewModel: ObservableObject {
         if let companyId = detail.companyDetails?.id, !companyId.isEmpty {
             trustScores = (try? await jobService.fetchTrustScores(companyId: companyId)) ?? []
             responseTime = (try? await jobService.fetchCompanyResponseTime(companyId: companyId)) ?? []
+
+            // Boyut dökümü yalnızca üye erişimine açıktır (RLS anon'a kapalı).
+            if SessionManager.shared.userId != nil,
+               let rows = try? await ratingService.fetchCompanyRatings(companyId: companyId) {
+                let breakdown = QualityBreakdown(rows: rows)
+                qualityBreakdown = breakdown.hasData ? breakdown : nil
+            }
         }
 
         // Benzer ilanlar (§4.2)

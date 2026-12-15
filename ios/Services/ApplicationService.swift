@@ -270,7 +270,7 @@ final class ApplicationService {
         let query = [
             URLQueryItem(name: "student_id", value: "eq.\(studentId)"),
             URLQueryItem(name: "order", value: "created_at.desc"),
-            URLQueryItem(name: "select", value: "*,job_posts(id,title,field_name,program_type,city,district,created_at,company_details(company_name))")
+            URLQueryItem(name: "select", value: "*,job_posts(id,title,field_name,program_type,city,district,created_at,company_details(id,company_name))")
         ]
         return try await client.fetch([Application].self, .table("applications", query: query))
     }

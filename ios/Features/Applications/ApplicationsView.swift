@@ -211,10 +211,55 @@ struct ApplicationsView: View {
 
                     Spacer(minLength: 0)
                 }
+
+                // Staj Kalite Puanı — rakiplerin durduğu "başvuru" adımından sonraki katman.
+                if application.isApproved, let companyId = job?.companyDetails?.id, !companyId.isEmpty {
+                    NavigationLink {
+                        TrainerRatingView(application: application, companyId: companyId)
+                    } label: {
+                        ratingCtaLabel
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(job?.title ?? "İlan") başvurusu, durum: \(application.statusText)")
+    }
+
+    /// "Stajı Değerlendir" çağrısı — onaylı staj sonrası işletmeyi puanlama.
+    /// Kart içi eylem satırından ayrı tutulur: mevcut iki eylemi bozmaz,
+    /// öğrenciye yeni bir değer sunar.
+    private var ratingCtaLabel: some View {
+        HStack(spacing: AppSpacing.sm) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(AppColor.primary)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Stajı Değerlendir")
+                    .fontCardTitle()
+                    .foregroundColor(AppColor.textStrong)
+                Text("Puanın diğer öğrencilere yardımcı olur")
+                    .fontMeta()
+                    .foregroundColor(AppColor.textSoft)
+            }
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppColor.primary)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(minHeight: 44)
+        .background(AppColor.primarySoft)
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
+                .stroke(AppColor.primarySoft20, lineWidth: 1)
+        )
+        .cornerRadius(AppRadius.md)
     }
 
     private func actionLabel(icon: String, text: String, highlighted: Bool = false) -> some View {
