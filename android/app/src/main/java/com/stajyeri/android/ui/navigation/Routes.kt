@@ -1,5 +1,7 @@
 package com.stajyeri.android.ui.navigation
 
+import android.net.Uri
+
 /** Uygulama rotaları (Navigation Compose). */
 object Routes {
     const val SPLASH = "splash"
@@ -22,10 +24,14 @@ object Routes {
     const val APPLY = "apply/{jobId}"
     const val STAJ_ENTRIES = "staj_entries/{applicationId}/{studentId}"
 
-    fun jobDetail(jobId: String) = "job_detail/$jobId"
-    fun apply(jobId: String) = "apply/$jobId"
+    // Argümanlar URL-encode edilir: Navigation string argümanlarını çözer
+    // (NavType.StringType → Uri.decode), böylece '/' , '?' ve boşluk gibi
+    // karakterler rota desenini bozmaz. Arama sorgusu da aynı şekilde encode
+    // edildiği için tutarlı davranış sağlanır.
+    fun jobDetail(jobId: String) = "job_detail/${Uri.encode(jobId)}"
+    fun apply(jobId: String) = "apply/${Uri.encode(jobId)}"
     fun stajEntries(applicationId: String, studentId: String) =
-        "staj_entries/$applicationId/$studentId"
+        "staj_entries/${Uri.encode(applicationId)}/${Uri.encode(studentId)}"
 
     /** Alt sekme çubuğunun gösterildiği rotalar. */
     val tabRoutes = listOf(HOME, JOBS, FAVORITES, APPLICATIONS, PROFILE)

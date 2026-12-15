@@ -128,6 +128,11 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsState()
     val insights by viewModel.insights.collectAsState()
 
+    // Okunmamış bildirim sayısı CANLI: repository singleton'ı üzerindeki ortak
+    // akıştan okunur. Bildirimler ekranında okunan bildirim anında rozeti günceller
+    // → ana sayfaya geri dönüldüğünde bayat sayı kalmaz (iOS session.unreadNotificationCount).
+    val unreadNotifications by container.notificationRepository.unreadCount.collectAsState()
+
     var showProfessionGuide by remember { mutableStateOf(false) }
 
     // Oturum senkron okunur: ağ hatasında da doğru mod gösterilir.
@@ -161,7 +166,7 @@ fun HomeScreen(
             HomeTopBar(
                 isGuest = isGuest,
                 fullName = insights.fullName,
-                unreadCount = (state as? HomeUiState.Success)?.unreadNotifications ?: 0,
+                unreadCount = unreadNotifications,
                 onLogin = onRequireLogin,
                 onOpenProfile = onOpenProfile,
                 onOpenNotifications = onOpenNotifications,

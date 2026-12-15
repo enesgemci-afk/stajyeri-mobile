@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -55,8 +54,14 @@ fun StajyeriApp() {
                 StajyeriBottomBar(
                     currentRoute = currentRoute?.substringBefore("?"),
                     onTabSelected = { route ->
+                        // Taban olarak HOME kullanılır — graph'ın start destination'ı
+                        // SPLASH'tır ve splash'ten çıkışta stack'ten SİLİNDİĞİ için
+                        // findStartDestination().id ile popUpTo YAPILAMAZ (hedef
+                        // stack'te yoksa AndroidX pop işlemini sessizce yok sayar ve
+                        // her sekme değişimi yeni bir kayıt eklerdi → yığın şişer).
+                        // HOME her zaman stack'tedir: kanonik bottom-nav paterni.
                         navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
+                            popUpTo(Routes.HOME) {
                                 saveState = true
                             }
                             launchSingleTop = true
@@ -145,8 +150,9 @@ fun StajyeriApp() {
                     onOpenFieldTest = { navController.navigate(Routes.FIELD_TEST) },
                     onOpenCv = { navController.navigate(Routes.CV) },
                     onOpenProfile = {
+                        // Profil sekmesi — ana sayfadan açılırken de ana sayfa tabanı korunur.
                         navController.navigate(Routes.PROFILE) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            popUpTo(Routes.HOME) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }

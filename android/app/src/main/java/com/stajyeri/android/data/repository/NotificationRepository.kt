@@ -8,12 +8,38 @@ import com.stajyeri.android.data.remote.Queries
 import com.stajyeri.android.data.remote.StudentApi
 import com.stajyeri.android.data.remote.dto.NotificationDto
 import com.stajyeri.android.data.remote.dto.NotificationReadUpdate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** API_CONTRACT.md §4.8 — bildirimler. */
 class NotificationRepository(
     private val studentApi: StudentApi,
     private val sessionManager: SessionManager,
 ) {
+
+    /**
+     * Canlı okunmamış bildirim sayısı.
+     *
+     * iOS'ta bu değer `session.unreadNotificationCount` üzerinden `@EnvironmentObject`
+     * ile canlı yayılır. Android karşılığı: repository singleton'ı üzerinde ortak bir
+     * StateFlow. Bildirimler ekranında okunan bildirim anında güncellenir → ana sayfa
+     * rozeti ekrana geri dönüldüğünde bayat kalmaz.
+     */
+    private val _unreadCount = MutableStateFlow(0)
+    val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
+
+    /** Okunmamış sayısını sunucudan çeker ve ortak akışa yazar. */
+    suspend fun refreshUnreadCount(): Int {
+        val count = getUnreadCount().getOrDefault(0)
+        _unreadCount.value = count
+        return count
+    }
+
+    /** Bildirim listesi üzerinden kesin sayıyı yazar (okundu işaretleme sonrası). */
+    fun setUnreadCount(count: Int) {
+        _unreadCount.value = count.coerceAtLeast(0)
+    }
 
     suspend fun getNotifications(): Result<List<NotificationDto>> {
         val uid = sessionManager.uid ?: return Result.failure(ApiException(message = Messages.SESSION_REQUIRED))

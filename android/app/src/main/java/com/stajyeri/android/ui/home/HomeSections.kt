@@ -632,6 +632,11 @@ fun HowItWorksCard(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
+                text = "NASIL ÇALIŞIR?",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                color = TextSoft,
+            )
+            Text(
                 text = "4 gün işletme + 1 gün okul",
                 style = MaterialTheme.typography.titleMedium,
                 color = Navy,
@@ -1296,7 +1301,9 @@ fun ProfessionGuideSheet(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(filteredFields, key = { it }) { field ->
+                    // Anahtar: sekme + alan → her zaman tekil (veri listelerinde
+                    // ileride aynı isim tekrar ederse Compose crash etmez).
+                    items(filteredFields, key = { "$selectedTabKey:$it" }) { field ->
                         val tint = tintForField(field)
                         val count = counts[field]
                         Surface(

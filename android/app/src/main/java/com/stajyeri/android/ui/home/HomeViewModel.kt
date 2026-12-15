@@ -6,6 +6,7 @@ import com.stajyeri.android.core.ErrorMapper
 import com.stajyeri.android.data.remote.dto.JobPostDto
 import com.stajyeri.android.data.remote.dto.StudentCvDto
 import com.stajyeri.android.di.AppContainer
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,6 @@ sealed interface HomeUiState {
     /** [jobs] TÜM aktif ilanları tutar (sadece 6 değil). */
     data class Success(
         val jobs: List<JobPostDto>,
-        val unreadNotifications: Int,
     ) : HomeUiState
 
     data class Error(val message: String) : HomeUiState
@@ -46,30 +46,51 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     private val _insights = MutableStateFlow(HomeInsights())
     val insights: StateFlow<HomeInsights> = _insights.asStateFlow()
 
+    /** İstek yarışı koruması: yeni yükleme eskisini iptal eder. */
+    private var loadJob: Job? = null
+    private var insightsJob: Job? = null
+
+    /**
+     * Üye kişiselleştirmesi bir kez yüklenir (iOS `didLoadInsights` ile aynı).
+     * Oturum değişince (giriş/çıkış) HOME kaydı tamamen yeniden oluşturulduğu
+     * için yeni ViewModel → bayrak sıfırdan başlar.
+     */
+    private var didLoadInsights = false
+
     init {
         load()
     }
 
     fun load() {
         _uiState.value = HomeUiState.Loading
-        viewModelScope.launch {
+
+        // İlanlar
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             // NOT: limit yok → TÜM aktif ilanlar. Ana sayfadaki meslek karuseli
             // alan bazlı ilan sayısını buradan hesaplar (ekstra ağ isteği yok).
             val jobs = container.jobRepository.getActiveJobs(limit = null)
-            val unread = runCatching {
-                container.notificationRepository.getUnreadCount().getOrDefault(0)
-            }.getOrDefault(0)
 
             jobs.fold(
                 onSuccess = { list ->
-                    _uiState.value = HomeUiState.Success(jobs = list, unreadNotifications = unread)
-                    loadInsights()
+                    // İptal edilmiş bir yükleme hata durumu yazmamalı.
+                    if (isActive) _uiState.value = HomeUiState.Success(jobs = list)
                 },
                 onFailure = {
-                    _uiState.value = HomeUiState.Error(ErrorMapper.toUserMessage(it))
+                    if (isActive) _uiState.value = HomeUiState.Error(ErrorMapper.toUserMessage(it))
                 },
             )
         }
+
+        // Okunmamış bildirim sayısı — ana sayfa rozeti canlı (iOS session.unreadNotificationCount).
+        viewModelScope.launch {
+            container.notificationRepository.refreshUnreadCount()
+        }
+
+        // Üye kişiselleştirmesi ilan yüklemesinden BAĞIMSIZ çalışır.
+        // (iOS: `await loadIfNeeded(); await loadInsights()` — ilan hatası
+        //  kişiselleştirilmiş hero'yu düşürmez.)
+        loadInsights()
     }
 
     /** Öğrenci alanı, son 30 gündeki eşleşen ilan sayısı ve CV doluluk oranı. */
@@ -79,8 +100,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             _insights.value = HomeInsights(isMember = false)
             return
         }
+        if (didLoadInsights) return
+        didLoadInsights = true
 
-        viewModelScope.launch {
+        insightsJob?.cancel()
+        insightsJob = viewModelScope.launch {
             val fullName = session.fullName
             val studentProfile = runCatching {
                 container.applicationRepository.getStudentProfile().getOrNull()

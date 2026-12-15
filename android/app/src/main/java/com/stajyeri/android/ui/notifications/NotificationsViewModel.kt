@@ -38,11 +38,14 @@ class NotificationsViewModel(private val container: AppContainer) : ViewModel() 
             val result = container.notificationRepository.getNotifications()
             result.fold(
                 onSuccess = { list ->
+                    val unread = list.count { it.isRead != true }
                     _uiState.value = NotificationsUiState.Success(
                         notifications = list,
-                        unreadCount = list.count { it.isRead != true },
+                        unreadCount = unread,
                         notice = pendingNotice,
                     )
+                    // Ana sayfa rozeti canlı kalsın (iOS session.unreadNotificationCount gibi).
+                    container.notificationRepository.setUnreadCount(unread)
                     pendingNotice = null
                 },
                 onFailure = {
@@ -57,12 +60,15 @@ class NotificationsViewModel(private val container: AppContainer) : ViewModel() 
             container.notificationRepository.markRead(id)
                 .onSuccess {
                     val current = _uiState.value as? NotificationsUiState.Success ?: return@launch
+                    val notifications = current.notifications.map {
+                        if (it.id == id) it.copy(isRead = true) else it
+                    }
+                    val unread = notifications.count { n -> n.isRead != true }
                     _uiState.value = current.copy(
-                        notifications = current.notifications.map {
-                            if (it.id == id) it.copy(isRead = true) else it
-                        },
-                        unreadCount = current.notifications.count { n -> n.isRead != true && n.id != id },
+                        notifications = notifications,
+                        unreadCount = unread,
                     )
+                    container.notificationRepository.setUnreadCount(unread)
                 }
                 .onFailure {
                     pendingNotice = ErrorMapper.toUserMessage(it)
