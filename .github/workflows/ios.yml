@@ -42,6 +42,14 @@ jobs:
     # seçiliyor ve macos-15 kullanılıyor.
     runs-on: macos-15
     timeout-minutes: 45
+    # NOT: İki iOS işi de macos-15 kuyruğunu kullanıyor. Aynı anda ikisi
+    # kuyruğa girince simülatör işi 15 dk boyunca "queued" kalıp GitHub
+    # tarafından iptal edilebiliyordu (cihaz işi başarıyla geçiyordu).
+    # Bu yüzden simülatör işi cihaz işinden SONRA başlar: aynı anda tek
+    # macOS runner gerekir, kuyruk çakışması olmaz.
+    needs: device
+    # Cihaz derlemesi kırılırsa da simülatör kontrolü yapılsın (tanı için).
+    if: ${{ !cancelled() }}
 
     defaults:
       run:
