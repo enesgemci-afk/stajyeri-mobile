@@ -327,30 +327,36 @@ struct JobAlertToggle: View {
 
     @MainActor
     private func loadCurrent() async {
-        guard let studentId = SessionManager.shared.studentProfileId else {
+        guard SessionManager.shared.userId != nil else {
             statusText = "Uyarı kaydetmek için giriş yapmalısın."
             return
         }
-        if let alert = try? await favoriteService.fetchAlert(studentId: studentId) {
+        let scope = SessionManager.shared.favoritesScope
+        if let alert = try? await favoriteService.fetchAlert(scope: scope) {
             isOn = (alert.fieldName != nil || alert.city != nil)
         }
     }
 
     @MainActor
     private func persist(enabled: Bool) async {
+        guard SessionManager.shared.userId != nil else {
+            statusText = enabled
+                ? "Uyarı kaydetmek için giriş yapmalısın."
+                : "Uyarı kapatmak için giriş yapmalısın."
+            isOn = !enabled
+            return
+        }
+
         isSaving = true
         defer { isSaving = false }
 
+        let scope = SessionManager.shared.favoritesScope
         do {
             if enabled {
-                _ = try await favoriteService.saveAlert(fieldName: fieldName, city: city)
+                _ = try await favoriteService.saveAlert(scope: scope, fieldName: fieldName, city: city)
                 statusText = "Uyarı kaydedildi. Yeni ilanlarda haber vereceğiz."
             } else {
-                guard let studentId = SessionManager.shared.studentProfileId else {
-                    statusText = "Uyarı kapatmak için giriş yapmalısın."
-                    return
-                }
-                try await favoriteService.deleteAlert(studentId: studentId)
+                try await favoriteService.deleteAlert(scope: scope)
                 statusText = "Uyarı kapatıldı."
             }
         } catch {
