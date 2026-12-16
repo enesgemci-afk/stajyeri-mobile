@@ -3,7 +3,7 @@ package com.stajyeri.android.ui.favorites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stajyeri.android.core.ErrorMapper
-import com.stajyeri.android.data.remote.dto.JobAlertDto
+import com.stajyeri.android.data.local.LocalJobAlert
 import com.stajyeri.android.data.remote.dto.JobPostDto
 import com.stajyeri.android.di.AppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +15,7 @@ sealed interface FavoritesUiState {
     data object Loading : FavoritesUiState
     data class Success(
         val favorites: List<JobPostDto>,
-        val alerts: List<JobAlertDto>,
+        val alerts: List<LocalJobAlert>,
         val matching: List<JobPostDto>,
         val notice: String? = null,
     ) : FavoritesUiState

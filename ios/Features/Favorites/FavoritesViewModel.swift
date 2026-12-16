@@ -41,19 +41,14 @@ final class FavoritesViewModel: ObservableObject {
     func load() async {
         loadState = .loading
 
-        guard let studentId = SessionManager.shared.studentProfileId else {
-            // Henüz student_profiles yoksa favori/uyarı da yoktur.
-            favoriteJobs = []
-            matchingJobs = []
-            loadState = .loaded([])
-            return
-        }
+        // Favoriler ve iş uyarısı cihazda saklanır (canlı DB'de tablolar yok).
+        let scope = SessionManager.shared.favoritesScope
 
         do {
-            let favorites = try await favoriteService.fetchFavoriteJobs(studentId: studentId)
+            let favorites = try await favoriteService.fetchFavoriteJobs(scope: scope)
             favoriteJobs = favorites
 
-            if let alert = try await favoriteService.fetchAlert(studentId: studentId) {
+            if let alert = try await favoriteService.fetchAlert(scope: scope) {
                 alertFieldName = alert.fieldName ?? ""
                 alertCity = alert.city ?? ""
                 matchingJobs = (try? await jobService.fetchRecentJobs(
@@ -77,9 +72,9 @@ final class FavoritesViewModel: ObservableObject {
     // MARK: - Favori silme
 
     func removeFavorite(_ job: JobPost) async {
-        guard let studentId = SessionManager.shared.studentProfileId else { return }
+        let scope = SessionManager.shared.favoritesScope
         do {
-            try await favoriteService.removeFavorite(studentId: studentId, jobId: job.id)
+            try await favoriteService.removeFavorite(scope: scope, jobId: job.id)
             favoriteJobs.removeAll { $0.id == job.id }
             loadState = .loaded(favoriteJobs)
         } catch {
@@ -90,10 +85,7 @@ final class FavoritesViewModel: ObservableObject {
     // MARK: - İş uyarısı kaydetme
 
     func saveAlert() async {
-        guard let studentId = SessionManager.shared.studentProfileId else {
-            alertMessage = ErrorTexts.loginRequired
-            return
-        }
+        let scope = SessionManager.shared.favoritesScope
 
         isSavingAlert = true
         defer { isSavingAlert = false }
@@ -101,7 +93,7 @@ final class FavoritesViewModel: ObservableObject {
         do {
             let field = alertFieldName.isEmpty ? nil : alertFieldName
             let city = alertCity.isEmpty ? nil : alertCity
-            _ = try await favoriteService.saveAlert(studentId: studentId,
+            _ = try await favoriteService.saveAlert(scope: scope,
                                                     fieldName: field,
                                                     city: city)
             alertMessage = (field != nil || city != nil)

@@ -126,6 +126,11 @@ struct FavoritesContentView: View {
                         .foregroundColor(AppColor.textSoft)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    Text("Favorilerin ve iş uyarın bu cihazda saklanır.")
+                        .font(.system(size: 11))
+                        .foregroundColor(AppColor.textSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+
                     FieldPickerField(label: "Meslek Alanı",
                                      selection: $viewModel.alertFieldName,
                                      placeholder: "Tüm alanlar")

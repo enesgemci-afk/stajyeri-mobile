@@ -1,50 +1,62 @@
 package com.stajyeri.android.data.repository
 
 import com.stajyeri.android.core.ErrorMapper
+import com.stajyeri.android.data.SessionManager
+import com.stajyeri.android.data.local.LocalFavoritesStore
+import com.stajyeri.android.data.local.LocalJobAlert
 import com.stajyeri.android.data.remote.JobApi
 import com.stajyeri.android.data.remote.Queries
-import com.stajyeri.android.data.remote.StudentApi
-import com.stajyeri.android.data.remote.dto.FavoriteInsert
-import com.stajyeri.android.data.remote.dto.JobAlertDto
-import com.stajyeri.android.data.remote.dto.JobAlertInsert
 import com.stajyeri.android.data.remote.dto.JobPostDto
 
-/** API_CONTRACT.md §4.3 + §4.6 — favoriler, iş uyarıları, eşleşen ilanlar. */
+/**
+ * Favoriler + iş uyarısı — **local-first** (API_CONTRACT.md §4.3, §4.6, §8).
+ *
+ * Canlı veritabanı gerçeği (2026-12-16): `favorites` ve `job_alerts`
+ * tabloları **yok** (PostgREST 404 / PGRST205). Önceki sürüm bu tablolara
+ * yazıyordu ve üretimde hata ekranı gösteriyordu. Artık:
+ *  - favori ilan id'leri ve iş uyarısı **cihazda** saklanır
+ *    (`LocalFavoritesStore` → SharedPreferences),
+ *  - ilan detayleri yine de canlı `job_posts` tablosundan okunur.
+ *
+ * Böylece özellik hem çevrimiçi hem çevrimdışı çalışır ve sessizce bozulmaz.
+ */
 class FavoritesRepository(
-    private val studentApi: StudentApi,
     private val jobApi: JobApi,
-    private val applicationRepository: ApplicationRepository,
+    private val localStore: LocalFavoritesStore,
+    private val sessionManager: SessionManager,
 ) {
 
+    /** Oturum kapsamı: `profiles.id`; giriş yoksa misafir kapsamı. */
+    private fun scope(): String {
+        val scope = sessionManager.userId?.takeIf { it.isNotBlank() }
+            ?: LocalFavoritesStore.GUEST_SCOPE
+        localStore.mergeGuestInto(scope)
+        return scope
+    }
+
+    /** Favori ilanların tam listesi (detaylar `job_posts`'tan okunur). */
     suspend fun getFavoriteJobs(): Result<List<JobPostDto>> {
         return try {
-            val profile = applicationRepository.getStudentProfile().getOrElse { return Result.failure(it) }
-            val studentId = studentIdOf(profile?.id, profile?.profileId) ?: return Result.success(emptyList())
-            val favorites = studentApi.getFavorites(
-                studentIdEq = "eq.$studentId",
-                select = Queries.FAVORITE_SELECT,
-            )
-            val ids = favorites.map { it.jobId }.filter { it.isNotBlank() }
-            if (ids.isEmpty()) return Result.success(emptyList())
-            jobApi.getJobsByIds(
-                idIn = ids.joinToString(",", prefix = "in.(", postfix = ")"),
-                select = Queries.JOB_LIST_SELECT,
-                order = "created_at.desc",
-            ).let { Result.success(it) }
+            val ids = localStore.favoriteJobIds(scope())
+            if (ids.isEmpty()) {
+                Result.success(emptyList())
+            } else {
+                val jobs = jobApi.getJobsByIds(
+                    idIn = ids.joinToString(",", prefix = "in.(", postfix = ")"),
+                    select = Queries.JOB_LIST_SELECT,
+                    order = "created_at.desc",
+                )
+                Result.success(jobs)
+            }
         } catch (t: Throwable) {
             Result.failure(ErrorMapper.from(t))
         }
     }
 
+    /** İlan favorilerde mi? */
     suspend fun isFavorite(jobId: String): Result<Boolean> {
         return try {
-            val profile = applicationRepository.getStudentProfile().getOrElse { return Result.failure(it) }
-            val studentId = studentIdOf(profile?.id, profile?.profileId) ?: return Result.success(false)
-            val favorites = studentApi.getFavorites(
-                studentIdEq = "eq.$studentId",
-                select = Queries.FAVORITE_SELECT,
-            )
-            Result.success(favorites.any { it.jobId == jobId })
+            Result.success(localStore.favoriteJobIds(scope()).contains(jobId))
         } catch (t: Throwable) {
             Result.failure(ErrorMapper.from(t))
         }
@@ -52,58 +64,38 @@ class FavoritesRepository(
 
     /** Favori ekler/çıkarır; yeni durumu (favori mi) döndürür. */
     suspend fun toggleFavorite(jobId: String, currentlyFavorite: Boolean): Result<Boolean> {
-        val profile = applicationRepository.ensureStudentProfile(
-            fieldName = null,
-            educationLevel = null,
-        ).getOrElse { return Result.failure(it) }
-        val studentId = studentIdOf(profile.id, profile.profileId)
-            ?: return Result.failure(ErrorMapper.from(IllegalStateException()))
-
         return try {
-            if (currentlyFavorite) {
-                studentApi.removeFavorite(studentIdEq = "eq.$studentId", jobIdEq = "eq.$jobId")
-                Result.success(false)
-            } else {
-                studentApi.addFavorite(FavoriteInsert(jobId = jobId, studentId = studentId))
-                Result.success(true)
-            }
+            val next = !currentlyFavorite
+            localStore.setFavorite(scope(), jobId, next)
+            Result.success(next)
         } catch (t: Throwable) {
             Result.failure(ErrorMapper.from(t))
         }
     }
 
-    suspend fun getAlerts(): Result<List<JobAlertDto>> {
+    /** Kayıtlı iş uyarısı (en fazla 1 kayıt). */
+    suspend fun getAlerts(): Result<List<LocalJobAlert>> {
         return try {
-            val profile = applicationRepository.getStudentProfile().getOrElse { return Result.failure(it) }
-            val studentId = studentIdOf(profile?.id, profile?.profileId) ?: return Result.success(emptyList())
-            Result.success(
-                studentApi.getJobAlerts(studentIdEq = "eq.$studentId", select = Queries.JOB_ALERT_SELECT)
-            )
+            val alert = localStore.alert(scope())
+            Result.success(if (alert != null) listOf(alert) else emptyList())
         } catch (t: Throwable) {
             Result.failure(ErrorMapper.from(t))
         }
     }
 
+    /**
+     * İş uyarısını kaydeder. Alan ve şehir boşsa uyarı kaldırılır
+     * (uyarıyı kapatmakla aynı davranış).
+     */
     suspend fun addAlert(fieldName: String?, city: String?): Result<Unit> {
-        val profile = applicationRepository.ensureStudentProfile(
-            fieldName = fieldName,
-            educationLevel = null,
-        ).getOrElse { return Result.failure(it) }
-        val studentId = studentIdOf(profile.id, profile.profileId)
-            ?: return Result.failure(ErrorMapper.from(IllegalStateException()))
-        val insert = JobAlertInsert(
-            studentId = studentId,
-            fieldName = fieldName?.takeIf { it.isNotBlank() },
-            city = city?.takeIf { it.isNotBlank() },
-        )
         return try {
-            try {
-                studentApi.createJobAlert(insert)
-            } catch (t: Throwable) {
-                val error = ErrorMapper.from(t)
-                if (error.apiCode != "23505") throw error
-                // PK = student_id → öğrenci başına tek kayıt: mevcut kayıt güncellenir
-                studentApi.updateJobAlert(studentIdEq = "eq.$studentId", body = insert)
+            val field = fieldName?.trim()?.takeIf { it.isNotEmpty() }
+            val selectedCity = city?.trim()?.takeIf { it.isNotEmpty() }
+            val scope = scope()
+            if (field == null && selectedCity == null) {
+                localStore.removeAlert(scope)
+            } else {
+                localStore.saveAlert(scope, field, selectedCity)
             }
             Result.success(Unit)
         } catch (t: Throwable) {
@@ -111,12 +103,10 @@ class FavoritesRepository(
         }
     }
 
-    /** İş uyarısı öğrenci başına tek kayıt (PK = student_id) → tamamen kaldırılır. */
+    /** İş uyarısını kaldırır. */
     suspend fun removeAlert(): Result<Unit> {
-        val profile = applicationRepository.getStudentProfile().getOrElse { return Result.failure(it) }
-        val studentId = studentIdOf(profile?.id, profile?.profileId) ?: return Result.success(Unit)
         return try {
-            studentApi.deleteJobAlert(studentIdEq = "eq.$studentId")
+            localStore.removeAlert(scope())
             Result.success(Unit)
         } catch (t: Throwable) {
             Result.failure(ErrorMapper.from(t))
@@ -149,7 +139,4 @@ class FavoritesRepository(
             Result.failure(ErrorMapper.from(t))
         }
     }
-
-    private fun studentIdOf(id: String?, profileId: String?): String? =
-        id?.takeIf { it.isNotBlank() } ?: profileId?.takeIf { it.isNotBlank() }
 }

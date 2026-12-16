@@ -2,11 +2,14 @@ package com.stajyeri.android.di
 
 import android.content.Context
 import com.stajyeri.android.data.SessionManager
+import com.stajyeri.android.data.local.LocalFavoritesStore
 import com.stajyeri.android.data.remote.SupabaseClient
 import com.stajyeri.android.data.repository.ApplicationRepository
 import com.stajyeri.android.data.repository.AuthRepository
 import com.stajyeri.android.data.repository.CvRepository
+import com.stajyeri.android.data.repository.EmployerRepository
 import com.stajyeri.android.data.repository.FavoritesRepository
+import com.stajyeri.android.data.repository.ImepRepository
 import com.stajyeri.android.data.repository.JobRepository
 import com.stajyeri.android.data.repository.NotificationRepository
 import com.stajyeri.android.data.repository.ProfileRepository
@@ -50,11 +53,17 @@ class AppContainer(context: Context) {
         )
     }
 
+    /**
+     * Favoriler + iş uyarısı **cihazda** saklanır (canlı DB'de `favorites`
+     * ve `job_alerts` tabloları yok — API_CONTRACT.md §8).
+     */
+    val localFavoritesStore by lazy { LocalFavoritesStore(appContext) }
+
     val favoritesRepository: FavoritesRepository by lazy {
         FavoritesRepository(
-            studentApi = supabaseClient.studentApi,
             jobApi = supabaseClient.jobApi,
-            applicationRepository = applicationRepository,
+            localStore = localFavoritesStore,
+            sessionManager = sessionManager,
         )
     }
 
@@ -79,5 +88,18 @@ class AppContainer(context: Context) {
 
     val trainerRatingRepository: TrainerRatingRepository by lazy {
         TrainerRatingRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
+    }
+
+    /** 3308 / İMEP Teşvik Simülatörü — danışmanlık talebi (lead) gönderimi. */
+    val imepRepository: ImepRepository by lazy {
+        ImepRepository(studentApi = supabaseClient.studentApi)
+    }
+
+    /** İşveren Paneli — şirket profili, ilan yönetimi ve başvuru listesi. */
+    val employerRepository: EmployerRepository by lazy {
+        EmployerRepository(
+            employerApi = supabaseClient.employerApi,
+            sessionManager = sessionManager,
+        )
     }
 }

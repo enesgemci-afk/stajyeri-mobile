@@ -463,9 +463,12 @@ private final class ProfileOverviewModel: ObservableObject {
         guard let studentId = SessionManager.shared.studentProfileId else { return }
 
         applicationCount = ((try? await applicationService.fetchApplications(studentId: studentId)) ?? []).count
-        favoriteCount = ((try? await favoriteService.fetchFavoriteJobIds(studentId: studentId)) ?? []).count
 
-        if let alert = try? await favoriteService.fetchAlert(studentId: studentId) {
+        // Favoriler ve iş uyarısı cihazda saklanır (canlı DB'de tablolar yok).
+        let scope = SessionManager.shared.favoritesScope
+        favoriteCount = ((try? await favoriteService.fetchFavoriteJobIds(scope: scope)) ?? []).count
+
+        if let alert = try? await favoriteService.fetchAlert(scope: scope) {
             activeAlertCount = (alert.fieldName != nil || alert.city != nil) ? 1 : 0
         }
     }

@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.MenuBook
@@ -37,6 +39,8 @@ import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.NoticeCard
 import com.stajyeri.android.ui.components.StajyeriCard
 import com.stajyeri.android.ui.components.StajyeriTopBar
+import com.stajyeri.android.ui.theme.Accent
+import com.stajyeri.android.ui.theme.AccentSoft
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Info
 import com.stajyeri.android.ui.theme.InfoSoft
@@ -52,6 +56,8 @@ fun ToolsHubScreen(
     onOpenInterview: () -> Unit,
     onOpenOnYazi: () -> Unit,
     onOpenBlog: () -> Unit,
+    onOpenImep: () -> Unit,
+    onOpenEmployer: () -> Unit,
 ) {
     Scaffold(
         containerColor = Bg,
@@ -102,6 +108,31 @@ fun ToolsHubScreen(
             }
 
             Spacer(Modifier.height(16.dp))
+
+            // İşveren aracı — ayrı grup (ekranda 3-4 aksiyon kuralı korunur).
+            Text(
+                text = "İşveren aracı",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = TextStrong,
+            )
+            Spacer(Modifier.height(8.dp))
+            StajyeriCard {
+                ToolMenuRow(
+                    icon = Icons.Rounded.Business,
+                    title = "İşveren Paneli",
+                    subtitle = "İlanınızı yönetin, başvuruları görün",
+                    onClick = onOpenEmployer,
+                )
+                ToolMenuRow(
+                    icon = Icons.Rounded.Calculate,
+                    title = "Teşvik Simülatörü",
+                    subtitle = "Stajyer almanın maliyeti ve İMEP desteği (3308)",
+                    onClick = onOpenImep,
+                    accentIcon = true,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
             NoticeCard(
                 text = "Araçlar ücretsizdir ve 3308 sayılı Meslekî Eğitim Kanunu bilgilerine göre hazırlanmıştır.",
                 icon = Icons.Rounded.WorkspacePremium,
@@ -119,7 +150,10 @@ private fun ToolMenuRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    accentIcon: Boolean = false,
 ) {
+    val iconBg = if (accentIcon) AccentSoft else PrimarySoft
+    val iconTint = if (accentIcon) Accent else Primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -130,13 +164,13 @@ private fun ToolMenuRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(PrimarySoft, CircleShape),
+                .background(iconBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Primary,
+                tint = iconTint,
                 modifier = Modifier.size(20.dp),
             )
         }

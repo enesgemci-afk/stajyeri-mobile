@@ -42,6 +42,7 @@ class SupabaseClient(private val sessionManager: SessionManager) {
     val authApi: AuthApi by lazy { createService(AuthApi::class.java) }
     val jobApi: JobApi by lazy { createService(JobApi::class.java) }
     val studentApi: StudentApi by lazy { createService(StudentApi::class.java) }
+    val employerApi: EmployerApi by lazy { createService(EmployerApi::class.java) }
 
     val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()

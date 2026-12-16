@@ -130,6 +130,12 @@ fun FavoritesScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSoft,
                             )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Favorilerin ve iş uyarın bu cihazda saklanır.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSoft,
+                            )
                             Spacer(Modifier.height(12.dp))
 
                             FieldPickerField(

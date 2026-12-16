@@ -89,6 +89,14 @@ fun formatTl(amount: Double): String {
     return formatter.format(amount) + " TL"
 }
 
+/**
+ * "22.104" biçiminde Türkçe tam sayı gösterimi.
+ * Web'deki `Number.toLocaleString('tr-TR')` ile **birebir** aynı çıktıyı verir
+ * (ondalık yok, binlik ayraç nokta).
+ */
+fun formatTrInt(amount: Int): String =
+    java.text.NumberFormat.getIntegerInstance(turkishLocale).format(amount)
+
 /** Yüzde gösterimi: 0.30 → "%30" */
 fun formatPercent(ratio: Double): String {
     val value = Math.round(ratio * 100)

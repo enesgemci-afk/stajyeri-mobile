@@ -63,6 +63,33 @@ struct ToolsHubView: View {
                     }
                     .buttonStyle(.plain)
                 }
+
+                // İşveren aracı — ayrı grup (ekranda 3-4 aksiyon kuralı korunur).
+                ListGroup(header: "İşveren aracı") {
+                    NavigationLink {
+                        EmployerPanelView()
+                    } label: {
+                        ListRow(icon: "building.2.fill",
+                                iconColor: AppColor.primary,
+                                iconBackground: AppColor.primarySoft,
+                                title: "İşveren Paneli",
+                                subtitle: "İlanınızı yönetin, başvuruları görün")
+                    }
+                    .buttonStyle(.plain)
+
+                    ListDivider()
+
+                    NavigationLink {
+                        ImepSimulatorView()
+                    } label: {
+                        ListRow(icon: "function",
+                                iconColor: AppColor.accent,
+                                iconBackground: AppColor.accentSoft,
+                                title: "Teşvik Simülatörü",
+                                subtitle: "Stajyer almanın maliyeti ve İMEP desteği (3308)")
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(.top, AppSpacing.lg)
             .padding(.bottom, AppSpacing.xxxl)

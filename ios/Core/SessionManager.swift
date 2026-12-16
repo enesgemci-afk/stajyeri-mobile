@@ -46,6 +46,13 @@ final class SessionManager: ObservableObject {
         studentProfile?.id
     }
 
+    /// Favoriler ve iş uyarısı **cihazda** saklanır (canlı DB'de `favorites`
+    /// ve `job_alerts` tabloları yok — API_CONTRACT.md §8).
+    /// Kapsam: oturumdaki `profiles.id`; giriş yoksa misafir kapsamı.
+    var favoritesScope: String {
+        userId ?? FavoriteStore.guestScope
+    }
+
     // MARK: - Başlangıç (Splash / oturum kontrolü)
 
     func bootstrap() async {

@@ -30,7 +30,6 @@ final class JobDetailViewModel: ObservableObject {
 
     private let jobService = JobService()
     private let favoriteService = FavoriteService()
-    private let authService = AuthService()
     private let ratingService = TrainerRatingService()
 
     init(job: JobPost) {
@@ -70,53 +69,31 @@ final class JobDetailViewModel: ObservableObject {
     }
 
     func refreshFavoriteState() async {
-        guard let studentId = SessionManager.shared.studentProfileId,
-              let favoriteIds = try? await favoriteService.fetchFavoriteJobIds(studentId: studentId) else {
-            isFavorite = false
-            return
-        }
+        let scope = SessionManager.shared.favoritesScope
+        let favoriteIds = (try? await favoriteService.fetchFavoriteJobIds(scope: scope)) ?? []
         isFavorite = favoriteIds.contains(job.id)
     }
 
-    // MARK: - Favori (§4.3)
+    // MARK: - Favori (§4.3) — cihazda saklanır
 
     func toggleFavorite() async {
         errorMessage = nil
         isFavoriteLoading = true
         defer { isFavoriteLoading = false }
 
-        guard let studentId = await ensureStudentId() else {
-            errorMessage = ErrorTexts.loginRequired
-            return
-        }
+        let scope = SessionManager.shared.favoritesScope
 
         do {
             if isFavorite {
-                try await favoriteService.removeFavorite(studentId: studentId, jobId: job.id)
+                try await favoriteService.removeFavorite(scope: scope, jobId: job.id)
                 isFavorite = false
             } else {
-                try await favoriteService.addFavorite(studentId: studentId, jobId: job.id)
+                try await favoriteService.addFavorite(scope: scope, jobId: job.id)
                 isFavorite = true
             }
         } catch {
             errorMessage = JobListViewModel.message(for: error)
         }
-    }
-
-    /// Favoriler için student_profiles kaydını garantiler.
-    private func ensureStudentId() async -> String? {
-        if let existing = SessionManager.shared.studentProfileId {
-            return existing
-        }
-        guard let userId = SessionManager.shared.userId else {
-            return nil
-        }
-        let created = try? await authService.ensureStudentProfile(profileId: userId,
-                                                                  fieldName: nil,
-                                                                  educationLevel: nil,
-                                                                  schoolName: nil)
-        await SessionManager.shared.reload()
-        return created?.id ?? SessionManager.shared.studentProfileId
     }
 
     /// Yanıt hızı rozeti değeri (rpc/get_company_response_time).

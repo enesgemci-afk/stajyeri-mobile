@@ -16,6 +16,15 @@ enum AppConstants {
     static let tagline = "MESEM ve Meslek Lisesi Öğrencilerine Özel"
     static let webBase = "https://stajyeri.vercel.app"
 
+    /// Kanonik kamu sitesi (web `lib/seo.ts` → SITE_URL ile birebir).
+    /// Mobildeki "web'de aç" yönlendirmeleri bu adresi kullanır.
+    static let publicSite = "https://www.stajyeri.net"
+
+    /// Kanonik sitede bir yol aç (ör. "/tesvik-simulasyon").
+    static func publicURL(path: String) -> URL? {
+        URL(string: publicSite + path)
+    }
+
     static var kvkkURL: URL { URL(string: "\(webBase)/kvkk")! }
 
     /// 18 yaş altı veli onay bağlantısı: https://stajyeri.vercel.app/veli-onay/<token>
@@ -45,6 +54,12 @@ enum AppConstants {
 
     static func programType(for value: String?) -> ProgramType? {
         programTypes.first { $0.value == value }
+    }
+
+    /// Program tipi etiketi (kısa) — Android `AppConstants.programLabel` ile birebir.
+    static func programTypeLabel(_ value: String?) -> String {
+        guard let value, !value.isEmpty else { return "-" }
+        return programType(for: value)?.shortLabel ?? value
     }
 
     // MARK: - Eğitim Seviyeleri
