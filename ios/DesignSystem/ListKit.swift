@@ -281,11 +281,11 @@ struct BarPrimaryButton: View {
         Button(action: action) {
             ZStack {
                 if isLoading {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(AppColor.onBrand)
                 } else {
                     Text(title)
                         .fontAppButton()
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.onBrand)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -361,7 +361,7 @@ struct QuickApplyButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if isLoading {
-                    ProgressView().tint(.white).scaleEffect(0.75)
+                    ProgressView().tint(AppColor.onBrand).scaleEffect(0.75)
                 } else {
                     Image(systemName: isApplied ? "checkmark" : "bolt.fill")
                         .font(.system(size: 11, weight: .bold))
@@ -369,7 +369,7 @@ struct QuickApplyButton: View {
                         .font(.system(size: 12, weight: .bold))
                 }
             }
-            .foregroundColor(.white)
+            .foregroundColor(AppColor.onBrand)
             .padding(.horizontal, 13)
             .padding(.vertical, 7)
             .background(

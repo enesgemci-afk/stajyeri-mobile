@@ -44,6 +44,8 @@ import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.AccentSoft
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.NavyDeep
+import com.stajyeri.android.ui.theme.OnDark
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Surface
@@ -121,14 +123,14 @@ fun BlogPostScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Navy, RoundedCornerShape(Dimens.radiusXl))
+                    .background(NavyDeep, RoundedCornerShape(Dimens.radiusXl))
                     .padding(Dimens.cardPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = "Sıradaki adımını at",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Surface,
+                    color = OnDark,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(

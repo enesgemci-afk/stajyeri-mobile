@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.OnBrand
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Surface
@@ -161,7 +162,7 @@ fun CountBadge(count: Int, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = if (count > 9) "9+" else count.toString(),
-            color = Surface,
+            color = OnBrand,
             style = MaterialTheme.typography.labelSmall,
         )
     }

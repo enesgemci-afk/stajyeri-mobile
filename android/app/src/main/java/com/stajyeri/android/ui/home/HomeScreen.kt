@@ -73,6 +73,7 @@ import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.OnBrand
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.Surface as SurfaceColor
 import com.stajyeri.android.ui.theme.TextFaint
@@ -491,7 +492,7 @@ private fun HomeTopBar(
             Text(
                 text = "Giriş Yap",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
+                color = OnBrand,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(Primary)

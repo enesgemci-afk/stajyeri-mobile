@@ -35,6 +35,8 @@ import com.stajyeri.android.ui.components.PrimaryButton
 import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.Cyan
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.NavyDeep
+import com.stajyeri.android.ui.theme.OnDark
 import com.stajyeri.android.ui.theme.Surface
 import com.stajyeri.android.ui.theme.TextSoft
 
@@ -65,7 +67,7 @@ fun SplashScreen(
             .fillMaxSize()
             .background(
                 brush = Brush.verticalGradient(
-                    listOf(Navy, Navy.copy(alpha = 0.92f)),
+                    listOf(NavyDeep, NavyDeep.copy(alpha = 0.92f)),
                 ),
             )
             .padding(24.dp),
@@ -101,7 +103,7 @@ fun SplashScreen(
                         Icon(
                             Icons.Rounded.School,
                             contentDescription = null,
-                            tint = Surface,
+                            tint = OnDark,
                             modifier = Modifier.size(44.dp),
                         )
                     }
@@ -109,7 +111,7 @@ fun SplashScreen(
                     Text(
                         text = Brand.NAME,
                         style = MaterialTheme.typography.displayMedium,
-                        color = Surface,
+                        color = OnDark,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(

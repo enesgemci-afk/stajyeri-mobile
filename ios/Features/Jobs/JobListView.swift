@@ -205,7 +205,7 @@ struct JobListContent: View {
                 if viewModel.filter.activeFilterCount > 0 {
                     Text("\(viewModel.filter.activeFilterCount)")
                         .fontTag()
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.onBrand)
                         .frame(minWidth: 18, minHeight: 18)
                         .background(AppColor.accent)
                         .clipShape(Circle())

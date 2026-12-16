@@ -59,6 +59,7 @@ import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Danger
 import com.stajyeri.android.ui.theme.DangerSoft
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.OnDark
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Surface
@@ -324,7 +325,7 @@ private fun RatingHeroCard(current: TrainerRatingUiState.Success) {
         Text(
             text = current.companyName,
             style = MaterialTheme.typography.headlineSmall,
-            color = Surface,
+            color = OnDark,
         )
         Spacer(Modifier.height(4.dp))
         Text(

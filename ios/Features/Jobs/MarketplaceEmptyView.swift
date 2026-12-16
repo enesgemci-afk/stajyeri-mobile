@@ -73,7 +73,7 @@ struct MarketplaceEmptyView: View {
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 48)
                 .background(AppColor.primary)
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.onBrand)
                 .cornerRadius(AppRadius.md)
         }
         .buttonStyle(PressableStyle())

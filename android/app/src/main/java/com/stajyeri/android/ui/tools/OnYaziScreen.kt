@@ -47,6 +47,7 @@ import com.stajyeri.android.ui.components.StajyeriTopBar
 import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Border
+import com.stajyeri.android.ui.theme.OnBrand
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.TextMuted
@@ -223,14 +224,14 @@ private fun CopyButton(
             Icon(
                 imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                 contentDescription = null,
-                tint = Bg,
+                tint = OnBrand,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = if (copied) "Kopyalandı" else "Şablonu Kopyala",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = Bg,
+                color = OnBrand,
             )
         }
     }

@@ -147,7 +147,7 @@ struct BlogPostView: View {
                     Text("Staj Patikamı Oluştur")
                 }
                 .font(.system(size: 13, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.onBrand)
                 .padding(.horizontal, AppSpacing.md)
                 .frame(minHeight: 44)
                 .background(AppColor.primary)

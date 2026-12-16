@@ -71,10 +71,13 @@ import com.stajyeri.android.ui.theme.BorderSoft
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Danger
 import com.stajyeri.android.ui.theme.DangerSoft
+import com.stajyeri.android.ui.theme.InputBg
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.OnBrand
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.PrimarySoft20
+import com.stajyeri.android.ui.theme.Skeleton
 import com.stajyeri.android.ui.theme.Success
 import com.stajyeri.android.ui.theme.SuccessSoft
 import com.stajyeri.android.ui.theme.Surface
@@ -166,7 +169,7 @@ fun PrimaryButton(
         shape = RoundedCornerShape(Dimens.radiusMd),
         colors = ButtonDefaults.buttonColors(
             containerColor = Primary,
-            contentColor = Surface,
+            contentColor = OnBrand,
             disabledContainerColor = BorderSoft,
             disabledContentColor = TextSoft,
         ),
@@ -179,7 +182,7 @@ fun PrimaryButton(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = Surface,
+                color = OnBrand,
                 strokeWidth = 2.dp,
             )
         } else {
@@ -217,7 +220,7 @@ fun AccentButton(
                 Icon(
                     leadingIcon,
                     contentDescription = null,
-                    tint = Surface,
+                    tint = OnBrand,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -225,7 +228,7 @@ fun AccentButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleSmall,
-                color = Surface,
+                color = OnBrand,
             )
         }
     }
@@ -460,7 +463,7 @@ fun SkeletonBox(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(96.dp)
             .alpha(shimmer)
-            .background(Border, RoundedCornerShape(Dimens.radiusMd)),
+            .background(Skeleton, RoundedCornerShape(Dimens.radiusMd)),
     )
 }
 
@@ -550,8 +553,8 @@ fun StajyeriTextField(
                 focusedBorderColor = Primary,
                 unfocusedBorderColor = Border,
                 errorBorderColor = Danger,
-                focusedContainerColor = Bg,
-                unfocusedContainerColor = Bg,
+                focusedContainerColor = InputBg,
+                unfocusedContainerColor = InputBg,
                 cursorColor = Primary,
                 focusedTextColor = TextStrong,
                 unfocusedTextColor = TextStrong,

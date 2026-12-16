@@ -170,7 +170,7 @@ struct BlogListView: View {
                         Image(systemName: "arrow.right")
                             .font(.system(size: 12, weight: .bold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.onBrand)
                     .padding(.horizontal, AppSpacing.lg)
                     .frame(minHeight: 48)
                     .background(AppColor.primary)

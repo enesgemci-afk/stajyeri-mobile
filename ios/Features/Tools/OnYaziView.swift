@@ -182,7 +182,7 @@ private struct OnYaziTemplateCard: View {
                             Text(isCopied ? "Kopyalandı" : "Şablonu Kopyala")
                                 .font(.system(size: 12, weight: .bold))
                         }
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.onBrand)
                         .padding(.horizontal, AppSpacing.sm)
                         .frame(minHeight: 44)
                         .background(AppColor.primary)

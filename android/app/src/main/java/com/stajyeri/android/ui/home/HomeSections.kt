@@ -92,6 +92,7 @@ import com.stajyeri.android.ui.theme.AccentSoft
 import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.OnBrand
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Success
@@ -980,7 +981,7 @@ fun FeaturedJobCard(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold
                         ),
-                        color = Color.White,
+                        color = OnBrand,
                     )
                 }
                 Spacer(Modifier.weight(1f))

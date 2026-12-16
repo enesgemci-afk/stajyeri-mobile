@@ -114,7 +114,7 @@ struct HomeView: View {
                 } label: {
                     Text("Giriş Yap")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.onBrand)
                         .padding(.horizontal, AppSpacing.lg)
                         .padding(.vertical, AppSpacing.xs + 2)
                         .background(AppColor.primary)
@@ -147,7 +147,7 @@ struct HomeView: View {
                         if session.unreadNotificationCount > 0 {
                             Text(session.unreadNotificationCount > 9 ? "9+" : "\(session.unreadNotificationCount)")
                                 .fontTag()
-                                .foregroundColor(.white)
+                                .foregroundColor(AppColor.onBrand)
                                 .frame(minWidth: 18, minHeight: 18)
                                 .background(AppColor.accent)
                                 .clipShape(Circle())

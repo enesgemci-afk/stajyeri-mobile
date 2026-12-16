@@ -71,6 +71,14 @@ enum AppColor {
     /// Primary kenar/glow
     static let primarySoft20 = Color(lightHex: 0x00A8B5, darkHex: 0x2AC5D2, alpha: 0.24)
 
+    /// Marka renkli (teal / turuncu) yüzeylerdeki metin ve ikon.
+    /// Açık modda beyaz, koyu modda koyu lacivert — her iki modda okunaklı.
+    /// (Android `OnBrand` ile birebir.)
+    static let onBrand = Color(light: UIColor.white, dark: UIColor(hex: 0x0A1931))
+    /// Koyu zeminlerdeki metin (hero, splash) — her iki modda beyaz.
+    /// (Android `OnDark` ile birebir.)
+    static let onDark = Color.white
+
     /// Vurgu (turuncu) — yalnızca dikkat gerektiren durum
     static let accent = Color(lightHex: 0xFF6B00, darkHex: 0xFF8F3F)
     static let accentSoft = Color(lightHex: 0xFF6B00, darkHex: 0xFF8F3F, alpha: 0.14)
@@ -79,6 +87,9 @@ enum AppColor {
     /// Başlıklar ve koyu hero alanları için lacivert.
     /// Karanlık modda açık tona döner (metin rengi olarak kullanılır).
     static let navy = Color(light: UIColor(hex: 0x0A1931), dark: UIColor(hex: 0xF2F2F7))
+    /// Kalıcı koyu lacivert — hero **zemi** ve marka gradyanı. Her iki modda aynı.
+    /// (Android `NavyDeep` ile birebir.)
+    static let navyDeep = Color(hex: 0x0A1931)
 
     // MARK: Zemin & yüzey
     /// Sayfa zemini (iOS grouped background)
@@ -100,7 +111,7 @@ enum AppColor {
     /// Üçüncül metin (meta, açıklama)
     static let textSoft = Color(light: UIColor(hex: 0x8A8A8E), dark: UIColor(hex: 0x8E8E93))
     /// En soluk metin (placeholder)
-    static let textFaint = Color(light: UIColor(hex: 0xC7C7CC), dark: UIColor(hex: 0x48484A))
+    static let textFaint = Color(light: UIColor(hex: 0xC7C7CC), dark: UIColor(hex: 0x6B6B70))
 
     // MARK: Ayraç
     static let border = Color(lightHex: 0x3C3C43, darkHex: 0x545458, alpha: 0.12)
@@ -331,7 +342,7 @@ struct BrandMark: View {
             RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [AppColor.primary, AppColor.navy],
+                        colors: [AppColor.primary, AppColor.navyDeep],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )

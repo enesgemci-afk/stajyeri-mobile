@@ -45,7 +45,7 @@ struct PrimaryButton: View {
                 if isLoading {
                     ProgressView()
                         .progressViewStyle(.circular)
-                        .tint(.white)
+                        .tint(AppColor.onBrand)
                 } else {
                     Text(title)
                         .fontAppButton()
@@ -56,7 +56,7 @@ struct PrimaryButton: View {
             .frame(minHeight: 48)
             .padding(.horizontal, AppSpacing.lg)
             .background(isEnabled ? AppColor.primary : AppColor.primary.opacity(0.40))
-            .foregroundColor(.white)
+            .foregroundColor(AppColor.onBrand)
             .cornerRadius(AppRadius.md)
         }
         .disabled(!isEnabled || isLoading)
@@ -81,7 +81,7 @@ struct AccentButton: View {
                 if isLoading {
                     ProgressView()
                         .progressViewStyle(.circular)
-                        .tint(.white)
+                        .tint(AppColor.onBrand)
                 } else {
                     Text(title)
                         .fontAppButton()
@@ -96,7 +96,7 @@ struct AccentButton: View {
                                startPoint: .leading,
                                endPoint: .trailing)
             )
-            .foregroundColor(.white)
+            .foregroundColor(AppColor.onBrand)
             .cornerRadius(AppRadius.md)
         }
         .disabled(!isEnabled || isLoading)

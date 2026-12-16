@@ -55,11 +55,17 @@ import com.stajyeri.android.ui.theme.TextStrong
  * gri = pasif. Rozetler her zaman etiketle birlikte gösterilir — renk tek
  * başına anlam taşımaz.
  */
+/**
+ * Rozet renk rolleri — iOS `TrustPalette` ile birebir.
+ *
+ * `get()` kullanılır: değerler tema değişiminde güncellenmeli (object
+ * başlatıcısında sabitlenirse koyu modda eski palet kalır).
+ */
 object TrustPalette {
-    val Gold = Accent
-    val Silver = Info
-    val Bronze = AccentLight
-    val None = TextSoft
+    val Gold: Color get() = Accent
+    val Silver: Color get() = Info
+    val Bronze: Color get() = AccentLight
+    val None: Color get() = TextSoft
 }
 
 fun TrustBadge.accentColor(): Color = when (this) {

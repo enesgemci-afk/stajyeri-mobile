@@ -64,6 +64,8 @@ import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Info
 import com.stajyeri.android.ui.theme.InfoSoft
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.NavyDeep
+import com.stajyeri.android.ui.theme.OnDark
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Surface
@@ -167,7 +169,7 @@ private fun PatikaIntro(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Navy, RoundedCornerShape(Dimens.radiusXl))
+            .background(NavyDeep, RoundedCornerShape(Dimens.radiusXl))
             .padding(Dimens.cardPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -196,7 +198,7 @@ private fun PatikaIntro(
         Text(
             text = "Staj Patikanı Oluştur",
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = Surface,
+            color = OnDark,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
@@ -262,7 +264,7 @@ private fun IntroStep(number: Int, title: String, desc: String) {
             Text(
                 text = number.toString(),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = Navy,
+                color = NavyDeep,
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -270,7 +272,7 @@ private fun IntroStep(number: Int, title: String, desc: String) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = Surface,
+                color = OnDark,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -419,7 +421,7 @@ private fun PatikaResultContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Navy, RoundedCornerShape(Dimens.radiusXl))
+            .background(NavyDeep, RoundedCornerShape(Dimens.radiusXl))
             .padding(Dimens.cardPadding),
     ) {
         Row(
@@ -431,14 +433,14 @@ private fun PatikaResultContent(
             Text(
                 text = "${result.durum.emoji} ${result.durum.label}",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = Surface,
+                color = OnDark,
             )
         }
         Spacer(Modifier.height(12.dp))
         Text(
             text = "Senin Staj Patikan hazır",
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = Surface,
+            color = OnDark,
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -629,14 +631,14 @@ private fun PatikaResultContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Navy, RoundedCornerShape(Dimens.radiusXl))
+            .background(NavyDeep, RoundedCornerShape(Dimens.radiusXl))
             .padding(Dimens.cardPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = "Patikan ilk aşamasına hazır mısın?",
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = Surface,
+            color = OnDark,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))

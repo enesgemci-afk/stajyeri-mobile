@@ -10,12 +10,18 @@ Web, Android ve iOS tek görsel dili paylaşır. Bu dosya **tek doğruluk kayna�
 | `primaryDark` | `#008F9A` | Primary hover/pressed |
 | `primarySoft` | `rgba(0,168,181,0.10)` | Primary arka plan, rozet, seçili chip |
 | `primarySoft20` | `rgba(0,168,181,0.20)` | Border/glow |
-| `navy` | `#0A1931` | Başlıklar, koyu hero alanı |
+| `navy` | `#0A1931` | **Başlık metni** (koyu modda aydınlıklar) |
+| `navyDeep` | `#0A1931` | **Kalıcı koyu lacivert** — hero zemini, marka gradyanı |
+| `onBrand` | `#FFFFFF` | Marka renkli (teal/turuncu) yüzeydeki metin ve ikon |
+| `onDark` | `#FFFFFF` | Koyu zeminde (hero, splash) metin |
 | `accent` | `#FF6B00` | Turuncu vurgu (CTA, bildirim rozeti, "İlan Ver") |
 | `accentSoft` | `rgba(255,107,0,0.15)` | Accent arka plan |
 | `accentLight` | `#FF8F3F` | Accent gradient bitişi |
 | `bg` | `#F8FAFC` | Sayfa zemini |
 | `surface` | `#FFFFFF` | Kart yüzeyi |
+| `surfaceElevated` | `#FFFFFF` | İkincil yüzey (kart içi dolgu) |
+| `inputBg` | `#F8FAFC` | Form alanı zemini |
+| `skeleton` | `#E2E8F0` | Yükleme (skeleton) blok rengi |
 | `textStrong` | `#1E293B` | Gövde metni |
 | `textMuted` | `#475569` | İkincil metin |
 | `textSoft` | `#64748B` | Üçüncül metin |
@@ -26,6 +32,51 @@ Web, Android ve iOS tek görsel dili paylaşır. Bu dosya **tek doğruluk kayna�
 | `danger` | `#EF4444` | Hata, reddetme (red-500) |
 | `info` | `#0EA5E9` | Bilgi (sky-500) |
 | `cyan` | `#00E5FF` | Hero gradient metni |
+
+### Karanlık mod paleti
+
+Karanlık mod **sistem ayarını izler** (iOS ve Android'de aynı davranış).
+Koyu değerler iki platformda **birebir** aynıdır:
+
+| Token | Koyu hex | Not |
+|---|---|---|
+| `primary` | `#2AC5D2` | Koyu zeminde daha parlak teal |
+| `primaryDark` | `#00A8B5` | |
+| `primarySoft` | `rgba(42,197,210,0.14)` | |
+| `primarySoft20` | `rgba(42,197,210,0.24)` | |
+| `navy` | `#F2F2F7` | Başlık metni aydınlıklar |
+| `navyDeep` | `#0A1931` | Hero zemini **değişmez** |
+| `onBrand` | `#0A1931` | Marka yüzeyinde koyu mürekkep (beyaz okunmaz) |
+| `onDark` | `#FFFFFF` | |
+| `accent` | `#FF8F3F` | |
+| `accentSoft` | `rgba(255,143,63,0.14)` | |
+| `accentLight` | `#FFA45C` | |
+| `bg` | `#000000` | Sayfa zemini |
+| `surface` | `#1C1C1E` | Kart yüzeyi |
+| `surfaceElevated` | `#2C2C2E` | |
+| `inputBg` | `#2C2C2E` | Form alanı zemini |
+| `skeleton` | `#2C2C2E` | Skeleton blokları görünür kalır |
+| `textStrong` | `#F2F2F7` | |
+| `textMuted` | `#EBEBF5` | |
+| `textSoft` | `#8E8E93` | |
+| `textFaint` | `#6B6B70` | Üçüncül metin — pasif ama okunabilir |
+| `border` | `rgba(84,84,88,0.12)` | |
+| `borderSoft` | `rgba(84,84,88,0.20)` | |
+| `success` | `#30D158` | |
+| `danger` | `#FF6961` | |
+| `info` | `#409CFF` | |
+| `cyan` | `#00E5FF` | Değişmez |
+
+> **Rol ayrımı neden önemli?**
+> `navy` ve `surface` gibi token'lar hem *metin* hem *zemin* rolünde
+> kullanılıyordu. Karanlık modda ikisi aynı anda "çevrilemez": hero zemini
+> koyu kalırken üstündeki metin beyaz kalmalıdır. Bu yüzden roller ayrıştırıldı:
+>
+> | Sorun | Çözüm |
+> |---|---|
+> | Lacivert hem başlık metni hem hero zemini | `navy` (metin) ↔ `navyDeep` (zem) |
+> | Beyaz hem kart zemini hem koyu zeminde metin | `surface` (kart) ↔ `onDark` (metin) |
+> | Beyaz metin parlak teal üstünde okunmuyordu | `onBrand` (koyu modda lacivert) |
 
 ## Tipografi
 

@@ -52,6 +52,8 @@ import com.stajyeri.android.ui.theme.Accent
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Navy
+import com.stajyeri.android.ui.theme.NavyDeep
+import com.stajyeri.android.ui.theme.OnDark
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
 import com.stajyeri.android.ui.theme.Surface
@@ -87,7 +89,7 @@ fun BlogListScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Navy, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                    .background(NavyDeep, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
                     .padding(horizontal = Dimens.screenPadding, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -107,14 +109,14 @@ fun BlogListScreen(
                     Text(
                         text = "${BlogData.posts.size} rehber yazı · ${BlogData.totalReadMinutes} dk okuma",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Surface,
+                        color = OnDark,
                     )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = "Kariyer Blogu",
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Surface,
+                    color = OnDark,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(6.dp))
@@ -162,7 +164,7 @@ fun BlogListScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Navy, RoundedCornerShape(Dimens.radiusXl))
+                        .background(NavyDeep, RoundedCornerShape(Dimens.radiusXl))
                         .clickable { onOpenPost(featured.slug) }
                         .padding(Dimens.cardPadding),
                 ) {
@@ -175,7 +177,7 @@ fun BlogListScreen(
                     Text(
                         text = "${featured.emoji} ${featured.title}",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Surface,
+                        color = OnDark,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(

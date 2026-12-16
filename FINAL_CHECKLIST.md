@@ -529,6 +529,56 @@ Alan Seçim Testi seçimi · Staj Patikası kopyalama · Ön Yazı şablonu kopy
 
 ---
 
+## 🌗 Karanlık Mod — İki Platformda Tam Destek
+
+Android'de karanlık mod bu turda **kapsam dışı** bırakılmıştı; bu tur kapatıldı.
+Karanlık mod **sistem ayarını izler** ve iki platform **aynı paleti** kullanır.
+
+### Mimari
+
+| | Android | iOS |
+|---|---|---|
+| Palet | `StajyeriPalette` — `LightPalette` / `DarkPalette` (`ui/theme/Color.kt`) | `AppColor` (dinamik `UIColor`) |
+| Uygulama | `StajyeriTheme(darkTheme = isSystemInDarkTheme())` → `key(palette)` | `AppColor` (otomatik çözümleme) |
+| Erişim | `StajyeriColors.palette` (düz `val` token'lar) + `LocalStajyeriPalette` | `AppColor.*` |
+| Sistem çubukları | `res/values-night/` | Sistem |
+
+Token'lar düz `val` olarak kaldı (700+ kullanım noktası ve composable olmayan
+yardımcılar — logo rengi çözümleyici, rozet paleti — bunları okuyor).
+Android'de `StajyeriTheme` aktif paleti günceller, `key(palette)` alt ağacı
+yeniden kurar → tüm token'lar yeni paleti okur.
+
+### Renk rolleri (çakışma çözümü)
+
+Karanlık modda "metin" ve "zem" rollerinin **aynı anda** çevrilememesi nedeniyle
+roller ayrıştırıldı:
+
+| Sorun | Çözüm | Kullanım |
+|---|---|---|
+| Lacivert hem başlık metni hem hero zemini | `navy` (metin) ↔ `navyDeep` (zem) | 7 hero zemini `NavyDeep` oldu |
+| Beyaz hem kart zemini hem koyu zeminde metin | `surface` (kart) ↔ `onDark` (metin) | 15 kullanım `OnDark` oldu |
+| Beyaz metin parlak teal üstünde okunmuyordu | `onBrand` — koyu modda lacivert | 16 marka yüzeyi kullanımı |
+| Skeleton blokları karanlıkta görünmez oluyordu | `skeleton` token'ı (`#2C2C2E`) | `SkeletonBox` |
+| Form alanı zemini kartla aynı oluyordu | `inputBg` token'ı | `StajyeriTextField` |
+| Üçüncül metin karanlıkta görünmez oluyordu | `textFaint` koyu değeri `#6B6B70` | iOS + Android |
+
+### iOS tarafında bulunan ve düzeltilen gerçek hatalar
+
+| Hata | Düzeltme |
+|---|---|
+| Marka amblemi gradyanı karanlık modda **açık laciverte** dönüyor, beyaz amblem kayboluyordu | `AppColor.navy` → `AppColor.navyDeep` (`Theme.swift`, `ProfileView`, `LoginView`) |
+| Parlak teal butonlarda beyaz metin okunmuyordu (1.9:1) | `onBrand` token'ı — `PrimaryButton`, `AccentButton`, `BarPrimaryButton`, `QuickApplyButton`, `OnYaziView`, `MarketplaceEmptyView`, `HomeView` (2), `JobListView`, `PatikaView` (2), `BlogListView`, `BlogPostView` |
+
+### Doğrulama
+
+- `kotlin-check.cjs` — 86 dosya, **0 gerçek problem**
+- `icon-check.cjs` — **0** gerçek problem
+- `swift-balance-all.cjs` — 88 dosya, **0** dengesiz
+- `compare-fieldtest.cjs` — üç platform **birebir**
+- `compare-tools.cjs` — **0** eksik metin
+
+---
+
 
 ```
 mobile/

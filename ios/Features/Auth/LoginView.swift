@@ -86,7 +86,7 @@ struct LoginView: View {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [AppColor.primary, AppColor.navy],
+                            colors: [AppColor.primary, AppColor.navyDeep],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )

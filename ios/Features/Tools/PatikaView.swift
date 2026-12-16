@@ -651,7 +651,7 @@ struct PatikaView: View {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .bold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.onBrand)
                 .padding(.horizontal, AppSpacing.xl)
                 .frame(minHeight: 48)
                 .background(AppColor.primary)
@@ -681,7 +681,7 @@ struct PatikaView: View {
                         Text("Patikamı Paylaş")
                     }
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.onBrand)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 48)
                     .background(AppColor.primary)

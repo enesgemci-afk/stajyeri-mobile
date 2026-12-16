@@ -70,7 +70,30 @@ Tam sözleşme: `mobile/shared/DESIGN_TOKENS.md`.
 | Yükselti | `Dimens.elevationCard/Raised/Hero` = 2/6/10 dp | `cardShadow()` · `raisedShadow()` · `heroShadow()` |
 | Hareket | (animasyon sabitleri) | `AppMotion.fast/normal/shimmer` |
 | Tipografi | `ui/theme/Type.kt` | `DesignSystem/Theme.swift` (`font*` uzantıları) |
+| Renk paleti | `ui/theme/Color.kt` (`StajyeriPalette`) | `DesignSystem/Theme.swift` (`AppColor`) |
 | Dokunsal geri bildirim | `ui/components/Haptics.kt` | `DesignSystem/Haptics.swift` |
+
+### Karanlık mod (iki platformda tam destek)
+
+Karanlık mod **sistem ayarını izler** ve iki platformda **aynı paleti** kullanır
+(`shared/DESIGN_TOKENS.md` → "Karanlık mod paleti").
+
+| | Android | iOS |
+|---|---|---|
+| Palet | `LightPalette` / `DarkPalette` (`Color.kt`) | `AppColor` dinamik `UIColor` |
+| Uygulama | `StajyeriTheme(darkTheme = isSystemInDarkTheme())` | `AppColor` (otomatik) |
+| Kaynak | `res/values-night/` (sistem çubukları) | Sistem |
+
+Token'lar düz `val` olduğu için (700+ kullanım noktası, composable olmayan
+yardımcılar dahil) Android'de aktif palet `StajyeriColors.palette` üzerinden
+çözülür; `StajyeriTheme` paleti günceller ve `key(palette)` ile alt ağacı
+yeniden kurar.
+
+**Renk rolleri karanlık modda ayrıştırıldı** (aksi hâlde metin/zemin çakışması
+olurdu): `navy` (başlık metni) ↔ `navyDeep` (hero zemini) ·
+`surface` (kart zemini) ↔ `onDark` (koyu zeminde metin) ·
+`onBrand` (marka yüzeyinde metin — koyu modda lacivert).
+
 
 Tipografi ölçeği v2'de **birebir eşitlendi**: bölüm başlığı 19, kart başlığı 16,
 gövde 14–15, meta 12.5.
