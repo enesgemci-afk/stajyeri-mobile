@@ -586,6 +586,11 @@ roller ayrıştırıldı:
 |---|---|---|---|
 | `ios.yml` → simülatör + cihaz `.ipa` | `a44d28f` | 49747357289 | ✅ iki iş de yeşil |
 | `android.yml` → debug APK | `a44d28f` | 49747357261 | ✅ ilk denemede yeşil |
+| `android.yml` → debug APK (sistem çubuğu senkronu) | `0e2fc20` | 49757426778 | ✅ ilk denemede yeşil |
+
+> `ios.yml` yalnızca `ios/**` değişikliklerinde tetiklenir; `0e2fc20` Android'e
+> özel olduğu için iOS koşusu bu commit'te çalışmadı (iOS kodu `a44d28f`'de
+> zaten yeşil).
 
 ### Teslimatlar (Masaüstü)
 
@@ -593,7 +598,7 @@ roller ayrıştırıldı:
 |---|---|---|
 | `Stajyeri.ipa` | 4 484 917 B | iOS cihaz derlemesi (`a44d28f`) |
 | `Stajyeri-simulator.zip` | 10 396 673 B | iOS simülatör (`a44d28f`) |
-| `Stajyeri-debug.apk` | 19 996 292 B | Android debug (`a44d28f`) · SHA256 `0B5406CB9CEB95FA8ADBAE1D3B63CF07591C17093268A06F4ABCE96EF57E9BD6` |
+| `Stajyeri-debug.apk` | 19 996 292 B | Android debug (`0e2fc20`) · SHA256 `0A2A61E76614DA324681501EFAEBFA6C91AA98DE2BD4A4DE5FF878FCB229BE01` |
 
 ---
 
