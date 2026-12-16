@@ -531,8 +531,9 @@ Alan Seçim Testi seçimi · Staj Patikası kopyalama · Ön Yazı şablonu kopy
 
 ## 🌗 Karanlık Mod — İki Platformda Tam Destek
 
-Android'de karanlık mod bu turda **kapsam dışı** bırakılmıştı; bu tur kapatıldı.
-Karanlık mod **sistem ayarını izler** ve iki platform **aynı paleti** kullanır.
+Android'de karanlık mod önceki turda **kapsam dışı** bırakılmıştı; bu turda
+**kapatıldı ve uygulandı**. Karanlık mod **sistem ayarını izler** ve iki platform
+**aynı paleti** kullanır.
 
 ### Mimari
 
@@ -576,6 +577,23 @@ roller ayrıştırıldı:
 - `swift-balance-all.cjs` — 88 dosya, **0** dengesiz
 - `compare-fieldtest.cjs` — üç platform **birebir**
 - `compare-tools.cjs` — **0** eksik metin
+- `color-stale-check.cjs` (yeni) — nesne seviyesinde `val` ile sabitlenen token
+  taraması → **bayat palet yakalama riski 0**
+
+### CI sonucu — karanlık mod
+
+| Workflow | Commit | Koşu ID | Durum |
+|---|---|---|---|
+| `ios.yml` → simülatör + cihaz `.ipa` | `a44d28f` | 49747357289 | ✅ iki iş de yeşil |
+| `android.yml` → debug APK | `a44d28f` | 49747357261 | ✅ ilk denemede yeşil |
+
+### Teslimatlar (Masaüstü)
+
+| Dosya | Boyut | Not |
+|---|---|---|
+| `Stajyeri.ipa` | 4 484 917 B | iOS cihaz derlemesi (`a44d28f`) |
+| `Stajyeri-simulator.zip` | 10 396 673 B | iOS simülatör (`a44d28f`) |
+| `Stajyeri-debug.apk` | 19 996 292 B | Android debug (`a44d28f`) · SHA256 `0B5406CB9CEB95FA8ADBAE1D3B63CF07591C17093268A06F4ABCE96EF57E9BD6` |
 
 ---
 
