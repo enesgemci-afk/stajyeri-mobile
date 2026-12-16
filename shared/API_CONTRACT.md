@@ -89,15 +89,44 @@ GET /rest/v1/job_posts?is_active=eq.true
 - `UNIQUE (job_id, student_id)` → ikinci başvuru `23505`
 - Durum etiketleri (`lib/appStatus.ts`): `pending`→**"İncelemede"**, `approved`→**"Olumlu"**, `rejected`→**"Olumsuz"**
 
-### `favorites`
-`id` (uuid PK), `job_id`, `student_id`, `created_at`
-`UNIQUE (job_id, student_id)`
+### `favorites` ⚠️ CANLI DB'DE YOK
+Beklenen şema: `id` (uuid PK), `job_id`, `student_id`, `created_at`, `UNIQUE (job_id, student_id)`.
 
-### `job_alerts`
-**PK = `student_id`** (öğrenci başına tek kayıt — upsert mantığı!)
-`field_name`, `city`, `created_at`
-Kaydetme: `POST /rest/v1/job_alerts` (insert) veya varsa `PATCH ...?student_id=eq.<id>`.
-Yoksa `POST` 23505 verir → bu durumda `PATCH` yap.
+**Canlı DB (2026-12-16) durumu:** tablo **yok** → `GET /rest/v1/favorites` → `404 PGRST205`.
+Bu nedenle mobil uygulama favorileri **cihazda** saklar (local-first):
+- Android → `LocalFavoritesStore` (SharedPreferences `stajyeri_local_favorites`)
+- iOS → `FavoriteStore` (UserDefaults)
+
+Kapsam (scope) = oturumdaki `profiles.id`; giriş yoksa `guest`.
+İlan detayları yine de canlı `job_posts` tablosundan okunur.
+Giriş yapıldığında `guest` kapsamındaki favoriler otomatik birleştirilir.
+
+### `job_alerts` ⚠️ CANLI DB'DE YOK
+Beklenen şema: **PK = `student_id`** (öğrenci başına tek kayıt — upsert mantığı),
+`field_name`, `city`, `created_at`.
+
+**Canlı DB (2026-12-16) durumu:** tablo **yok** → `GET /rest/v1/job_alerts` → `404 PGRST205`.
+İş uyarısı da **cihazda** saklanır (aynı store, anahtarlar `alert_field_<scope>` / `alert_city_<scope>`).
+
+### `simulator_leads` — 3308 / İMEP Teşvik Simülatörü
+| Kolon | Tip | Not |
+|---|---|---|
+| `id` | uuid PK | |
+| `full_name` | text | zorunlu |
+| `phone` | text | zorunlu |
+| `email` | text | |
+| `company_name` | text | |
+| `city` | text | |
+| `student_count` | int | |
+| `program_type` | text | |
+| `monthly_wage` | numeric | |
+| `note` | text | |
+| `created_at` | timestamptz | |
+
+⚠️ Canlı DB'de tablo **var**, ancak INSERT politikası yok →
+`anon` → `401`, `authenticated` (öğrenci rolü) → `403 / 42501 row-level security`.
+Mobil uygulama bu hatayı gizlemez: `Messages.IMEP_LEAD_FORBIDDEN` /
+`ErrorTexts.imepLeadForbidden` metnini gösterir ve **"Web'den talep oluştur"** düğmesi sunar.
 
 ### `student_cvs`
 | Kolon | Tip | Not |
@@ -186,7 +215,9 @@ bir puanlama döngüsü yok — hepsi "başvuru" adımında duruyor.
 göstermez. Döküm ekranları yalnızca **sayısal boyutların ortalamasını** toplar:
 `select=id,company_id,safety,education_quality,respect,wage_order,would_recommend`.
 
-## 3. RPC'ler (tam liste — imzalar SQL'den doğrulandı)
+## 3. RPC'ler ve Özel Uçlar
+
+### 3.1 RPC listesi (tam liste — imzalar SQL'den doğrulandı)
 
 | Fonksiyon | Parametre | Dönen | Erişim |
 |---|---|---|---|
@@ -200,6 +231,97 @@ göstermez. Döküm ekranları yalnızca **sayısal boyutların ortalamasını**
 
 **Önemli:** `get_company_response_time` anon role'e **grant edilmemiş**. Giriş yapılmamış kullanıcı ilan detayını
 gezerken bu RPC **401/42501** döner → sessizce yoksayılmalı, rozet gizlenmeli. Yanlış hata mesajı gösterme.
+
+### 3.2 Erişim matrisi (canlı DB, 2026-12-16 probe sonuçları)
+
+| Tablo | SELECT | INSERT | UPDATE | DELETE | Not |
+|---|---|---|---|---|---|
+| `profiles` | ✅ | ✅ | ✅ | ✅ | `email` kolonu **yok**; `full_name`, `phone` var |
+| `student_profiles` | ✅ | ✅ | ✅ | ✅ | `field_name`, `education_level`, `school_name` |
+| `company_details` | ✅ | ✅ | ✅ | ✅ | `logo_url`, `logo_color` de var |
+| `job_posts` | ✅ | ✅ | ✅ | ✅ | İşveren paneli CRUD burada çalışır |
+| `applications` | ✅ (herkese açık) | ✅ | ❌ **politika yok** | ✅ | UPDATE 0 satır döner → **yeniden okuma ile doğrulanır** |
+| `trainer_ratings` | ✅ (yalnızca authenticated) | ✅ (onaylı başvuru) | — | ⚠️ RLS | anon → `[]` |
+| `simulator_leads` | ✅ | ❌ **42501** | — | — | Mobil UI dürüst fallback gösterir |
+| `favorites` | ❌ **tablo yok** | ❌ | ❌ | ❌ | Mobil **cihazda** saklar |
+| `job_alerts` | ❌ **tablo yok** | ❌ | ❌ | ❌ | Mobil **cihazda** saklar |
+
+### 3.3 Rol kontrolü (`profiles.user_type`)
+```
+GET /rest/v1/profiles?id=eq.<uid>&select=id,user_type,full_name,phone
+```
+`user_type`: `student` | `employer`. İşveren Paneli açılışında bu değer okunur;
+`student` rolünde kullanıcıya **"Bu hesap öğrenci hesabı. İlan yönetmek için işveren
+hesabıyla giriş yapın."** uyarısı gösterilir (panel yine de açılır — veri sızdırmaz,
+kendi verisini gösterir).
+
+### 3.4 `simulator_leads` — 3308 / İMEP Teşvik Simülatörü (talep formu)
+Simülasyonun kendisi **istemci tarafında** çalışır (web `lib/incentiveEngine.ts` ile birebir);
+tek sunucu çağrısı danışmanlık talebi formudur:
+```
+POST /rest/v1/simulator_leads
+{ full_name, phone, email, company_name, city, student_count,
+  program_type, monthly_wage, note }
+```
+⚠️ Canlı DB'de INSERT politikası yok → `403 / 42501 row-level security`.
+Mobil davranış (dürüst fallback):
+1. Hata mesajı gizlenmez → `Messages.IMEP_LEAD_FORBIDDEN` / `ErrorTexts.imepLeadForbidden`:
+   *"Talep gönderimi bu cihazdan şu anda kullanılamıyor. Web formundan danışmanlık talebi oluşturabilirsiniz."*
+2. Ekranda **"Web'den talep oluştur"** düğmesi sunulur →
+   `https://www.stajyeri.net/tesvik-simulasyon` (`AppConstants.publicSite` + `publicURL(path:)`).
+
+### 3.5 İşveren Paneli uçları (şirket + ilan + başvuru)
+
+**Şirket profili**
+```
+GET    /rest/v1/company_details?profile_id=eq.<uid>
+       &select=id,profile_id,company_name,tax_number,industrial_zone,city,district,
+              has_master_trainer,website,company_logo_url,created_at
+       &order=created_at.desc&limit=1
+POST   /rest/v1/company_details   (Prefer: return=representation)
+       { profile_id, company_name, city, district, tax_number, industrial_zone,
+         has_master_trainer, website }
+PATCH  /rest/v1/company_details?id=eq.<id>   (Prefer: return=representation)
+       { company_name?, city?, district?, tax_number?, industrial_zone?,
+         has_master_trainer?, website? }
+```
+
+**İlanlar**
+```
+GET    /rest/v1/job_posts?company_id=eq.<companyId>
+       &select=id,company_id,title,description,field_name,program_type,city,district,
+              has_shuttle,has_lunch,quota,wage_info,is_active,created_at
+       &order=created_at.desc
+POST   /rest/v1/job_posts   (Prefer: return=representation)
+       { company_id, title, description, field_name, program_type, city, district,
+         quota, has_shuttle, has_lunch, wage_info, is_active }
+PATCH  /rest/v1/job_posts?id=eq.<id>   (Prefer: return=representation)
+       { title?, description?, field_name?, program_type?, city?, district?,
+         quota?, has_shuttle?, has_lunch?, wage_info?, is_active? }
+DELETE /rest/v1/job_posts?id=eq.<id>
+```
+
+**Başvurular (gömülü filtre — yalnızca kendi ilanları)**
+```
+GET /rest/v1/applications?job_posts.company_id=eq.<companyId>
+  &select=id,status,phone,message,created_at,responded_at,student_id,
+          job_posts!inner(id,title,field_name,program_type,city,district),
+          student_profiles!inner(field_name,education_level,profiles(full_name,phone))
+  &order=created_at.desc
+```
+
+**Durum güncelleme (⚠️ yetki yok — dürüst fallback)**
+```
+PATCH /rest/v1/applications?id=eq.<id>   { status, responded_at }
+```
+Canlı DB'de UPDATE politikası **yok** → PATCH hata vermez, **0 satır** döner.
+Bu yüzden mobil uygulama PATCH sonrası satırı **yeniden okur**
+(`GET /rest/v1/applications?id=eq.<id>&select=id,status`); durum değişmemişse
+`Messages.EMPLOYER_STATUS_FORBIDDEN` / `ErrorTexts.employerStatusForbidden` gösterilir:
+*"Başvuru durumu veritabanı yetkisi nedeniyle bu cihazdan güncellenemiyor.
+Web işveren panelinden güncelleyebilirsiniz."* → **"Web işveren panelinde aç"**
+düğmesi (`https://www.stajyeri.net/isveren/basvurular`) sunulur.
+Sessizce başarılı gösterilmez.
 
 ## 4. Öğrenci Akışları
 
@@ -225,13 +347,15 @@ GET /rest/v1/job_posts?id=eq.<id>
 Ek: `rpc/get_company_trust_scores {p_company_id}`, `rpc/get_company_response_time {p_company_id}`
 Benzer ilanlar: aynı `field_name`, yoksa aynı `city`, `neq id`, `limit 6`, ilk 3'ü.
 
-### 4.3 Favori
+### 4.3 Favori — ⚠️ local-first (cihazda saklanır)
+Canlı DB'de `favorites` tablosu **yok** (§2, §3.2). Bu yüzden:
 ```
-GET  /rest/v1/favorites?student_id=eq.<studentProfileId>&select=job_id
-POST /rest/v1/favorites            { job_id, student_id }
-DELETE /rest/v1/favorites?student_id=eq.<id>&job_id=eq.<id>
+// Cihazda saklanır (Android: SharedPreferences, iOS: UserDefaults)
+favori id'leri → scope = profiles.id (giriş yoksa "guest")
 ```
-Giriş yoksa öğrenci girişine yönlendir.
+- İlan detayındaki kalp simgesi → `toggleFavorite(jobId)` → cihazda ekle/çıkar.
+- Favoriler ekranı → id'ler `GET /rest/v1/job_posts?id=in.(<ids>)` ile canlıdan okunur.
+- Giriş yapıldığında `guest` kapsamındaki favoriler hesap kapsamına taşınır.
 
 ### 4.4 Başvuru — SIRA ÇOK ÖNEMLİ
 1. `student_profiles` yoksa oluştur:
@@ -264,18 +388,19 @@ GET /rest/v1/applications?student_id=eq.<id>&order=created_at.desc
 ekranına gitmek için `company_id` gerekir.
 Durum etiketi: **İncelemede / Olumlu / Olumsuz**.
 
-### 4.6 Favorilerim + iş uyarısı
+### 4.6 Favorilerim + iş uyarısı — ⚠️ local-first (cihazda saklanır)
 ```
-GET /rest/v1/favorites?student_id=eq.<id>&select=job_id
-GET /rest/v1/job_posts?id=in.(<ids>)&select=...
-GET /rest/v1/job_alerts?student_id=eq.<id>&select=field_name,city&limit=1
+// Cihazda saklanır: favori ilan id'leri + uyarı (alan, şehir)
+GET /rest/v1/job_posts?id=in.(<ids>)&select=...    // favori ilanların detayı (canlı)
 ```
-Son 30 günün eşleşen ilanları:
+Son 30 günün eşleşen ilanları (canlı `job_posts`):
 ```
 GET /rest/v1/job_posts?is_active=eq.true&created_at=gte.<now-30d>
   &select=id,title,field_name,program_type,city,district,created_at,company_details(company_name)
   &order=created_at.desc&limit=9
 ```
+İş uyarısı: alan ve şehir ikisi de boşsa uyarı kapalıdır (kayıt silinir).
+Ekranda bilgi notu: *"Favorilerin ve iş uyarın bu cihazda saklanır."*
 
 ### 4.7 CV
 - Oku: `GET /rest/v1/student_cvs?profile_id=eq.<uid>&select=*` (`maybeSingle`)
@@ -364,20 +489,34 @@ POST /rest/v1/rpc/get_company_trust_scores { "p_company_id": "<companyId>" }
 
 ## 8. ⚠️ RLS Gerçeği ve Güvenlik Notu
 
+### 8.1 Canlı DB'de olmayan/yetkisiz olan uçlar (2026-12-16)
+| Uç | Durum | Mobil davranış |
+|---|---|---|
+| `favorites` (tüm uçlar) | **404 PGRST205 — tablo yok** | Favoriler **cihazda** saklanır (§4.3) |
+| `job_alerts` (tüm uçlar) | **404 PGRST205 — tablo yok** | İş uyarısı **cihazda** saklanır (§4.6) |
+| `PATCH /applications` | **0 satır** (UPDATE politikası yok) | Satır yeniden okunur; değişmediyse dürüst hata + web yönlendirmesi (§3.5) |
+| `POST /simulator_leads` | **403 / 42501 row-level security** | Hata mesajı gösterilir + "Web'den talep oluştur" düğmesi (§3.4) |
+
+### 8.2 Kaynak SQL'de `using (true)` olan politikalar
 Kaynak SQL'de şu politikalar **`using (true)`** — yani anon dahil herkes OKUYABİLİR:
 
 | Tablo | Politika | Etki |
 |---|---|---|
 | `applications` | `for select using (true)` | **Tüm başvurular (telefon, mesaj, doğum yılı) herkese açık** |
-| `favorites` | `for select using (true)` | Favoriler herkese açık |
-| `job_alerts` | `for select using (true)` | İş alarmları herkese açık |
+| `favorites` | `for select using (true)` | Favoriler herkese açık — ⚠️ canlı DB'de tablo yok |
+| `job_alerts` | `for select using (true)` | İş alarmları herkese açık — ⚠️ canlı DB'de tablo yok |
 | `trainer_ratings` | anon **kapalı**, authenticated açık | ✅ Yorum/öğrenci adı/usta adı misafire sızmaz — boyut dökümü üyelere özel |
 
 **Mobil uygulamada bunu kötüye kullanma:**
 - Yalnızca kendi verini oku (`?student_id=eq.<kendi id>` / `?profile_id=eq.<uid>`).
 - Listeleri geniş çekip istemcide süzme; mümkünse filtre ekle.
 - Bu politikalar web tarafında da böyle; kullanıcıya gösterilecek veri seçiminde dikkatli ol.
+- `applications` SELECT herkese açık olduğu için **öğrencinin telefonu/mesajı/doğum yılı**
+  yalnızca işverenin kendi ilanlarına başvurular için gömülü filtre ile okunur.
 
 **Öneri (web repo'suna yapılacak iyileştirme):** bu üç tabloya
 `to authenticated using (student_id in (select id from student_profiles where profile_id = auth.uid()))`
 kuralı eklenmeli. Mobil buna göre savunmacı yazılmalı.
+
+**DB yetkisi olmayan bir işlem sessizce başarılı gösterilmez** — kuralı tüm yeni
+özelliklerde geçerlidir (İMEP talebi, başvuru durumu).
