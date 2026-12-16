@@ -31,47 +31,79 @@ Web, Android ve iOS tek görsel dili paylaşır. Bu dosya **tek doğruluk kayna�
 
 Aile: **Plus Jakarta Sans** (web). Android → `FontFamily.SansSerif` + custom TTF; iOS → `UIFont(name: "Plus JakartaSans")`, fallback `SF Pro`.
 
-| Rol | Boyut | Ağırlık | Renk |
-|---|---|---|---|
-| Hero başlık | 34–40 | 800 (black) | `navy` / beyaz |
-| Ekran başlığı | 22–24 | 800 | `navy` |
-| Bölüm başlığı | 17–18 | 800 | `navy` |
-| Kart başlığı | 14–15 | 700 | `navy` |
-| Gövde | 13–14 | 500 | `textStrong` |
-| Meta / yardımcı | 11–12 | 600 | `textSoft` |
-| Etiket / rozet | 9–10 | 900, uppercase, +letterSpacing | duruma göre |
+| Rol | Boyut | Ağırlık | Renk | Android token | iOS token |
+|---|---|---|---|---|---|
+| Hero başlık | 34–40 | 800 (black) | `navy` / beyaz | `displayLarge/Medium` | `fontHeroTitle()` |
+| Ekran başlığı | 24 | 800 | `navy` | `headlineMedium` | `fontScreenTitle()` (30) |
+| Bölüm başlığı | **19** | **600 (semibold)** | `navy` | `titleLarge` + SemiBold | `fontSectionTitle()` |
+| Kart başlığı | **16** | 700 | `navy` | `titleSmall` | `fontCardTitle()` |
+| Gövde | **14–15** | 500 | `textStrong` | `bodyLarge/Medium` | `fontBody()` |
+| Meta / yardımcı | **12.5** | 600 | `textSoft` | `bodySmall` | `fontCaption()` |
+| Etiket / rozet | 9–10 | 900, uppercase, +letterSpacing | duruma göre | `labelSmall` | `fontBadge()` |
+
+> **Parite notu:** Bölüm başlığı, kart başlığı, gövde ve meta ölçekleri
+> **v2'de iki platformda birebir eşitlendi** (Android sp ≈ iOS pt).
 
 ## Radius & Boşluk
 
-| Token | Değer |
-|---|---|
-| `radiusSm` | 8 (buton/chip küçük) |
-| `radiusMd` | 12 (input, buton) |
-| `radiusLg` | 16 (kart) |
-| `radiusXl` | 24 (hero kart, modal) |
-| `radiusFull` | 999 (rozet, avatar) |
-| Ekran yatay padding | 16 |
-| Kart iç padding | 16–20 |
-| Bölüm arası | 24–32 |
+| Token | Değer | Android | iOS |
+|---|---|---|---|
+| `radiusSm` | 8 (buton/chip küçük) | `Dimens.radiusSm` | `AppRadius.sm` |
+| `radiusMd` | 12 (input, buton) | `Dimens.radiusMd` | `AppRadius.md` |
+| `radiusLg` | 16 (kart) | `Dimens.radiusLg` | `AppRadius.lg` |
+| `radiusXl` | 24 (hero kart, modal) | `Dimens.radiusXl` | `AppRadius.xl` |
+| `radiusFull` | 999 (rozet, avatar, hap) | `Dimens.radiusFull` | `AppRadius.full` |
+| `space4…space40` | 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 (8pt ızgara) | `Dimens.space*` | `AppSpacing.*` |
+| Ekran yatay padding | 16 | `Dimens.screenPadding` | `AppSpacing.lg` |
+| Kart iç padding | 16 | `Dimens.cardPadding` | `AppSpacing.lg` |
+| Bölüm arası | 24–32 | `Dimens.sectionGap` | `AppSpacing.xl` |
+| Chip dokunma hedefi | 44 | `Dimens.chipTouchTarget` | `minHeight: 44` |
+| Genel dokunma hedefi | 48 | `Dimens.minTouchTarget` | `minHeight: 48` |
 
-## Gölge
+## Yükselti (gölge)
 
-- Kart: `0 4px 20px rgba(10,25,49,0.06)` (Android: elevation 2dp; iOS: `radius 10, opacity 0.06`)
-- Hero/CTA: `0 10px 40px rgba(10,25,49,0.10)`
-- Accent buton: `0 8px 24px rgba(255,107,0,0.25)`
+| Token | Değer | Android | iOS |
+|---|---|---|---|
+| `elevationCard` | kart gölgesi | 2dp | `cardShadow()` — `radius 10, opacity 0.06` |
+| `elevationRaised` | yükseltilmiş yüzey / CTA | 6dp | `raisedShadow()` — `radius 16, opacity 0.10` |
+| `elevationHero` | hero alan | 10dp | `heroShadow()` — `radius 20, opacity 0.10` |
+| Aksiyon gölgesi | marka renkli | `Primary` spot/ambient | `actionShadow()` — `primary.opacity(0.30)` |
+| İkon tile gölgesi | ikon renginde | 8dp, `ambient/spot = tint` | `Color(hex:).opacity(0.30), radius 8` |
+
+## Hareket (motion)
+
+| Token | Süre | Kullanım | Android | iOS |
+|---|---|---|---|---|
+| `fast` | 0.18 sn | basma geri bildirimi | ripple | `PressableStyle` (ölçek 0.97 + opaklık 0.92) |
+| `normal` | 0.28 sn | kart/rozet geçişi | — | `AppMotion.normal` |
+| `shimmer` | 0.9 sn | skeleton yükleme | `infiniteRepeatable` + `FastOutSlowInEasing` | `SkeletonBlock` opacity animasyonu |
 
 ## Bileşen Kalıpları
 
-**Kart** — `surface` zemin, `radiusLg`, 1px `border`, kart gölgesi.
-**Birincil buton** — `primary` zemin, beyaz metin, `radiusMd`, yükseklik 48.
-**Accent buton** — gradient `accent → accentLight`, beyaz metin, `radiusMd`.
+**Kart** — `surface` zemin, `radiusLg`, 1px `border`, kart gölgesi (`elevationCard`).
+**Birincil buton** — `primary` zemin, beyaz metin, `radiusMd`, yükseklik 48, `actionShadow` gölgesi.
+**Accent buton** — gradient `accent → accentLight`, beyaz metin, `radiusMd`; pasifken %45 opaklık.
 **İkincil buton** — beyaz zemin, `border` border, `textStrong` metin.
 **Input** — `#F8FAFC` zemin, `border` border, focus `primary` border + 2px `primarySoft20` ring, `radiusMd`, iç padding yatay 14 / dikey 12.
-**Rozet (badge)** — `radiusFull`, 9px uppercase 900, dolgu `primarySoft`/`accentSoft`.
-**Chip (filtre)** — `radiusFull`, seçili: `primarySoft` zemin + `primary` metin/border; pasif: beyaz + `border`.
-**Bottom bar (iOS/Android)** — beyaz zemin, üst 1px `border`, aktif ikon `primary`, pasif `textFaint`.
-**Empty state** — ortalanmış ikon (48), `textSoft` açıklama, opsiyonel birincil buton.
-**Skeleton** — `#E2E8F0` bloklar, 12 radius, hafif shimmer.
+**Rozet (badge)** — `radiusFull`, 9px uppercase 900, dolgu `primarySoft`/`accentSoft`, ince kenarlık.
+**Chip (filtre)** — `radiusFull`, min yükseklik 44, seçili: `primarySoft` zemin + `primary` metin/border; pasif: beyaz + `border`.
+**Bottom bar (iOS/Android)** — beyaz zemin, üst 1px `border` ayracı, aktif ikon `primary`, pasif `textFaint`.
+**Empty state** — 84px **yuvarlak yumuşak ikon rozeti** (`primarySoft` zemin / `danger.opacity(0.10)` hata durumunda), 32px ikon, başlık + açıklama, opsiyonel birincil buton.
+**Skeleton** — `#E2E8F0` bloklar, 12 radius, 900 ms shimmer.
+
+## Dokunsal Geri Bildirim (haptic)
+
+İki platformda **birebir** aynı eylemler:
+
+| Eylem | iOS | Android |
+|---|---|---|
+| Seçim değişimi (test seçeneği, filtre) | `Haptics.selection()` | `Haptics.selection(haptic)` |
+| Kopyalama (Patika, Ön Yazı) | `Haptics.light()` | `Haptics.light(haptic)` |
+| Favoriye ekleme/çıkarma | `Haptics.light()` | `Haptics.light(haptic)` |
+| Başarılı gönderim | `Haptics.success()` | `Haptics.success(haptic)` |
+| Uyarı | `Haptics.warning()` | `Haptics.warning(haptic)` |
+
+Kaynak: `ios/DesignSystem/Haptics.swift` · `android/.../ui/components/Haptics.kt`
 
 ## İkon
 

@@ -58,6 +58,32 @@ Soru metinleri, seçenek metinleri, grup açıklamaları ve alan listeleri yazı
 farkı olmadan aktarılmıştır; sonuçta ilk 3 grup ve önerilen MESEM alanları çıkar.
 Bunu doğrulayan denetleyici: `compare-fieldtest.cjs` (web = Android = iOS).
 
+## Tasarım Sistemi (v2)
+
+İki uygulama **ortak token katmanını** paylaşır; sayılar elle kopyalanmaz.
+Tam sözleşme: `mobile/shared/DESIGN_TOKENS.md`.
+
+| Token grubu | Android | iOS |
+|---|---|---|
+| Köşe yarıçapı | `Dimens.radiusSm/Md/Lg/Xl/Full` = 8/12/16/24/999 | `AppRadius.sm/md/lg/xl/full` = 8/12/16/24/999 |
+| Boşluk (8pt ızgara) | `Dimens.space4…space40` | `AppSpacing.*` |
+| Yükselti | `Dimens.elevationCard/Raised/Hero` = 2/6/10 dp | `cardShadow()` · `raisedShadow()` · `heroShadow()` |
+| Hareket | (animasyon sabitleri) | `AppMotion.fast/normal/shimmer` |
+| Tipografi | `ui/theme/Type.kt` | `DesignSystem/Theme.swift` (`font*` uzantıları) |
+| Dokunsal geri bildirim | `ui/components/Haptics.kt` | `DesignSystem/Haptics.swift` |
+
+Tipografi ölçeği v2'de **birebir eşitlendi**: bölüm başlığı 19, kart başlığı 16,
+gövde 14–15, meta 12.5.
+
+Ortak bileşenlerde v2 cila: 84dp yuvarlak boş/hata durumu rozeti (Android),
+skeleton shimmer (Android), 44dp pill chip, `AccentButton` pasif opaklığı,
+`PrimaryButton` elevation + iOS `actionShadow`, iOS arama alanı odak halkası,
+iOS `PressableStyle` basma geri bildirimi.
+
+Dokunsal geri bildirim iki platformda **aynı 4 etkileşimde** bağlı:
+Alan Seçim Testi seçimi · Staj Patikası kopyalama · Ön Yazı şablonu kopyalama ·
+İlan detayı favoriye ekleme/çıkarma.
+
 ## Teknoloji
 
 | | Android | iOS |

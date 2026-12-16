@@ -3,6 +3,7 @@
 **Tarih:** Aralık 2026 · **Kapsam:** iOS + Android Ana Sayfa (görsel ağırlıklı)
 
 **Durum:** iOS ✅ derlendi (simülatör + cihaz) · Android ✅ derlendi (CI yeşil)
+**Tasarım v2:** token standardizasyonu + iki platformda görsel cila · `533db6c` / `fdf301f`
 
 ---
 
@@ -159,7 +160,8 @@ i) MESEM rehberi       — MesemGuideCard
 - [x] Tüm Swift dosyalarında parantez/süslü/parantez dengesi doğrulandı (özel denetleyici)
 - [x] HTML: div/button/label dengesi, JS söz dizimi, yinelenen id, kırık görsel, tanımsız onclick → **0 hata**
 - [x] Katalog HTML'i doğrulandı → **temiz**
-- [x] Kotlin 85 dosya → 0 gerçek hata · ikon beyaz listesi → 0 ihlal
+- [x] Kotlin 86 dosya → 0 gerçek hata · ikon beyaz listesi → 0 ihlal
+- [x] iOS 88 Swift dosyası → parantez/süslü/parantez dengesi 0 dengesiz
 - [x] Alan Seçim Testi paritesi: `compare-fieldtest.cjs` → web = Android = iOS
       (6 soru · 6 grup · 36 puan ağırlığı birebir aynı)
 
@@ -220,6 +222,9 @@ boş durum bileşeni ve navigasyon bağımsız olarak incelendi:
 | `ios.yml` → simülatör + cihaz `.ipa` **(CI havuz düzeltmesi)** | macos-15 + macos-latest | `eadec6b` | 49659689147 | ✅ | `stajyeri-iphone-ipa` (4,3 MB) · `stajyeri-ios-simulator` (10,3 MB) |
 | `ios.yml` → simülatör + cihaz `.ipa` **(bağımsız kod incelemesi düzeltmeleri)** | macos-15 + macos-latest | `ecb644d` | 49670905776 | ✅ | Alan Seçim Testi web paritesi + platform ihlali düzeltmeleri — ilk denemede iki iş de yeşil |
 | `android.yml` → debug APK **(bağımsız kod incelemesi düzeltmeleri)** | ubuntu | `ecb644d` | 49670905568 | ✅ | aynı düzeltmeler |
+| `ios.yml` → simülatör + cihaz `.ipa` **(tasarım v2)** | macos-15 + macos-latest | `533db6c` | 49722418834 | ✅ | token standardizasyonu + görsel cila + haptic — ilk denemede iki iş de yeşil |
+| `android.yml` → debug APK **(tasarım v2)** | ubuntu | `533db6c` | 49722418918 | ❌ | `LocalHapticFeedback` yanlış paket (aşağıdaki geçmiş) |
+| `android.yml` → debug APK **(tasarım v2 — düzeltme)** | ubuntu | `fdf301f` | 49723158276 | ✅ | import paket düzeltmesi — ilk denemede yeşil |
 
 > `2858a5a` = 2. tur düzeltmelerinin (6 bulgu) derlenmiş hâli.
 > `31bbcfb` = 3. tur parite düzeltmesi (NASIL ÇALIŞIR? başlığı kartın dışına alındı,
@@ -254,6 +259,7 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `44824b8` | ❌ fail | simülatör işi 15 dk "queued" kalıp iptal (3 deneme) | **Deneme 1:** simülatör işi `needs: device` ile cihaz işine bağlandı → cihaz işi bitince simülatör hemen başladı ama yine runner alamadı |
 | `eadec6b` | ✅ **OK** | — | **Deneme 2 (çözüm):** Simülatör işi `macos-latest` havuzuna alındı; iki iş farklı havuzlardan **paralel** çalışıyor → ilk denemede iki iş de yeşil |
 | `ecb644d` | ✅ **OK** | — | Bağımsız kod incelemesi bulgularının düzeltmeleri (Alan Seçim Testi web paritesi, ücret hesaplayıcı platform ihlali, Patika → alan filtreli ilanlar) — iOS iki iş + Android ilk denemede yeşil |
+| `533db6c` | ✅ **OK** | — | Tasarım v2 (token standardizasyonu, boş/hata durumu rozetleri, shimmer, chip/buton cilası, hero glow, haptic) — iOS iki iş ilk denemede yeşil |
 
 > ⚠️ **Tuzak:** `ios.yml` içinde `concurrency: cancel-in-progress: true` var.
 > Yeni bir push, **koşan** iOS derlemesini iptal eder. `.ipa` almak için
@@ -285,6 +291,8 @@ Tüm doğrulama GitHub Actions üzerinden yapıldı.
 | `f9f7726` | ❌ fail | `PatikaScreen.kt — Icons.Rounded.Info unresolved reference` | `import androidx.compose.material.icons.rounded.Info` eklendi |
 | `0104d03` | ✅ **OK** | — | 4 araç + boş durum + 6 kartlık ana sayfa ızgarası derlendi |
 | `1013852` | ✅ **OK** | — | Staj Patikası kartının ikonu ayrıştırıldı (`Map` → `Flag`) |
+| `533db6c` | ❌ fail | `Unresolved reference 'LocalHapticFeedback'` (`ui.hapticfeedback` → `ui.platform`) | 4 dosyada import paketi düzeltildi (`fdf301f`); `kotlin-check.cjs`'e 5e kuralı eklendi |
+| `fdf301f` | ✅ **OK** | — | Tasarım v2 (token standardizasyonu, boş/hata durumu rozetleri, shimmer, chip/buton cilası, hero glow, haptic) — ilk denemede yeşil |
 
 ### `popUpTo(0)` semantiği — kaynak kodla doğrulama
 
@@ -450,7 +458,77 @@ karşılaştırması.
 
 ---
 
-## 📂 Dosya Haritası
+## 🎨 Tasarım v2 — İki Platformda Görsel Cila (`533db6c`)
+
+Tasarım sözleşmesinin (yer sabitliği, 8pt ızgara, renk rolleri, platform paritesi)
+motoru sağlamlaştırıldı: artık sayılar, boşluklar ve köşe yarıçapları **elle
+kopyalanmıyor**, iki platformun **ortak token katmanından** geliyor.
+
+### Token standardizasyonu
+
+| Token | Android (`Dimens`) | iOS (`AppRadius` / `AppSpacing`) | Değişiklik |
+|---|---|---|---|
+| Köşe yarıçapı | `radiusSm/Md/Lg/Xl` 8/12/16/24 | `AppRadius.sm/md/lg/xl` 8/12/16/24 | iOS `lg` 14→16, `xl` 20→24 |
+| Tam yuvarlak | `radiusFull` 999 | `AppRadius.full` 999 | **yeni** (rozet/hap) |
+| Boşluk ölçeği | `space4…space40` | `AppSpacing` (xs/sm/md/lg/xl) | 8pt ızgara, **yeni** Android ölçeği |
+| Yükselti | `elevationCard` 2dp · `elevationRaised` 6dp · `elevationHero` 10dp | `cardShadow()` · `raisedShadow()` · `heroShadow()` | `raisedShadow()` **yeni** |
+| Hareket | (animasyon sabitleri) | `AppMotion.fast/normal/shimmer` | **yeni** iOS motion token'ı |
+| Kart başlığı | `titleSmall` 15→16sp | `fontCardTitle()` 16pt | eşitlendi |
+| Gövde | `bodyLarge` 14→15sp · `bodyMedium` 13→14sp | `fontBody()` | eşitlendi |
+| Meta | `bodySmall` 12→12.5sp | 12.5pt | eşitlendi |
+| Bölüm başlığı | `titleLarge` + SemiBold | `fontSectionTitle()` 21→**19**pt | eşitlendi |
+
+### Ortak bileşenlerde görsel cila
+
+| Bileşen | Değişiklik |
+|---|---|
+| Android `EmptyState` / `ErrorState` | 84dp **yuvarlak yumuşak ikon rozeti** (iOS `EmptyStateView`/`ErrorStateView` ile birebir) |
+| Android `SkeletonBox` | **shimmer** animasyonu (900 ms, `FastOutSlowInEasing`) |
+| iOS `SkeletonBlock` | `AppMotion.shimmer` token'ına bağlandı |
+| Android `SelectChip` | 44dp dokunma hedefi + pill (`radiusFull`) |
+| Android `AccentButton` | `enabled=false` → %45 opaklık + tıklanamaz |
+| Android `PrimaryButton` | `elevationCard` gölgesi (basınca gölge sönüyor) |
+| Android `Badge` / iOS `BadgeView` | pill radius + ince kenarlık (aynı görünüm) |
+| iOS `PrimaryButton` | `actionShadow()` — marka renkli aksiyon gölgesi |
+| iOS `SearchField` | **odak halkası** (1.5pt primary + 2pt `primarySoft20`) |
+| iOS `ChipView` / `ProfessionCard` | `PressableStyle` basma geri bildirimi (ölçek 0.97 + opaklık 0.92) |
+
+### Kart / hero derinliği (parite)
+
+| Yer | Değişiklik |
+|---|---|
+| Android hero | Marka renkli **dış glow** (`ambientColor/spotColor = Primary`) + beyaz hap CTA gölgesi |
+| Android ilan / meslek / araç kartları | `shadowElevation = Dimens.elevationCard` (sabit `2.dp` yerine token) |
+| Android renkli ikon tile'ları | 8dp marka renkli gölge (iOS `Color(hex:).opacity(0.30)` karşılığı) |
+| Android alt sekme çubuğu | **1dp ince ayraç** (iOS tab bar gölgesiyle aynı ayrım) |
+| Android boş pazaryeri | Yuvarlak 72dp rozet + `titleLarge` başlık + `bodyMedium` metin (iOS ile aynı) |
+
+### Dokunsal geri bildirim (yeni — iki platformda birebir)
+
+| Dosya | İçerik |
+|---|---|
+| `ios/DesignSystem/Haptics.swift` (YENİ) | `selection()` · `light()` · `medium()` · `success()` · `warning()` |
+| `android/.../ui/components/Haptics.kt` (YENİ) | Aynı 5 eylem (`LocalHapticFeedback` üzerinden) |
+
+Bağlanan etkileşimler (hepsi iki platformda aynı):
+Alan Seçim Testi seçimi · Staj Patikası kopyalama · Ön Yazı şablonu kopyalama ·
+İlan detayı favoriye ekleme/çıkarma.
+
+### CI sonucu — tasarım v2
+
+| Workflow | Commit | Koşu ID | Durum |
+|---|---|---|---|
+| `ios.yml` → simülatör + cihaz `.ipa` | `533db6c` | 49722418834 | ✅ iki iş de yeşil |
+| `android.yml` → debug APK | `533db6c` | 49722418918 | ❌ `LocalHapticFeedback` yanlış paket |
+| `android.yml` → debug APK **(düzeltme)** | `fdf301f` | 49723158276 | ✅ ilk denemede yeşil |
+
+> **CI'nin yakaladığı hata:** `LocalHapticFeedback` `androidx.compose.ui.platform`
+> paketinde, `androidx.compose.ui.hapticfeedback` paketinde **değil**.
+> `kotlin-check.cjs`'e yeni **5e kuralı** eklendi (Compose `Local*` sembollerinin
+> kanonik paketi); kural gerçek hatayı yakaladığı probe dosyasıyla test edildi.
+
+---
+
 
 ```
 mobile/
@@ -460,7 +538,9 @@ mobile/
 │   └── HomeViewModel.swift   (loadState artık tüm aktif ilanları tutuyor)
 ├── ios/Features/Tools/        (YENİ — Patika · Mülakat · Ön Yazı · Blog · Hub)
 ├── ios/Features/Jobs/MarketplaceEmptyView.swift (YENİ — boş pazaryeri on-boarding)
-├── ios/DesignSystem/Theme.swift      (BrandWordmark.Variant)
+├── ios/DesignSystem/Theme.swift      (BrandWordmark.Variant + AppMotion + radius 16/24)
+├── ios/DesignSystem/Components.swift (PressableStyle · odak halkası · actionShadow)
+├── ios/DesignSystem/Haptics.swift    (YENİ — dokunsal geri bildirim)
 ├── ios/App/MainTabView.swift          (temizlik)
 ├── ios/Features/Jobs/JobListView.swift (onAppear fix)
 ├── android/app/src/main/java/com/stajyeri/android/
@@ -468,7 +548,10 @@ mobile/
 │   ├── ui/home/HomeSections.kt   (YENİ — görsel bileşenler + bottom sheet rehber)
 │   ├── ui/home/HomeViewModel.kt  (HomeUiState + HomeInsights)
 │   ├── ui/tools/                 (YENİ — Patika · Mülakat · Ön Yazı · Blog · Hub)
+│   ├── ui/components/CommonUi.kt (token katmanı: Dimens + ortak bileşenler)
+│   ├── ui/components/Haptics.kt  (YENİ — dokunsal geri bildirim)
 │   ├── ui/components/MarketplaceEmpty.kt (YENİ — boş pazaryeri on-boarding)
+│   ├── ui/theme/Type.kt          (v2 tipografi ölçeği)
 │   └── StajyeriApp.kt            (yeni callback'ler bağlandı)
 ├── scripts/                      (YENİ — seed-demo-data · cleanup-demo-data)
 ├── android/app/src/main/res/drawable-nodpi/
@@ -502,8 +585,20 @@ gozlem-katalogu.html    → 34 ekran kartı + 11 test akışı (A10 = Kariyer Ar
    Profil › Kariyer Araçları › 4 aracın (Patika · Mülakat · Ön Yazı · Blog) açılması
 2. **Android'de doğrula** — `Stajyeri-debug.apk` ile aynı 10 bloklu yapı,
    bottom sheet rehber, hızlı başvuru akışı, aynı 4 araç + hub ekranı
-3. **Boş pazaryeri deneyimi** — canlı DB boşken İlanlar sekmesi on-boarding'i
+3. **Tasarım v2 cihaz kontrolü (yeni)** — iki platformda **aynı anda** bak:
+   - Boş/hata durumu rozeti: 84dp yuvarlak, aynı ikon boyutu
+   - Kart gölgeleri: ilan / araç / meslek kartlarında aynı derinlik
+   - Hero: marka renkli dış glow + beyaz hap CTA
+   - Alt sekme çubuğu: ince ayraç (iOS blur alt barı ile uyum)
+   - Filtre çipleri: 44dp dokunma hedefi, pill biçim
+   - Arama alanı: odak halkası (iOS'ta belirgin, Android'de primary kenarlık)
+   - Haptic: Alan Seçim Testi seçimi, kopyalama, favori — ikisinde de hissedilmeli
+   - Skeleton: liste yüklenirken shimmer (Android) / opacity animasyonu (iOS)
+4. **Boş pazaryeri deneyimi** — canlı DB boşken İlanlar sekmesi on-boarding'i
    göstermeli; demo veriyle `node scripts/seed-demo-data.mjs --force` → geri al:
    `node scripts/cleanup-demo-data.mjs --force`
-4. **App Store hazırlığı** — Version Bump + PrivacyInfo.xcstrings
-5. **Mağaza görselleri** — V3 vitrin ekran görüntüleri (iOS + Android)
+5. **Android tam karanlık mod** (kapsam dışı bırakıldı) — token kullanımı
+   yüzlerce dosyaya yayıldığı için yarım/kırık karanlık mod riski var;
+   ayrı bir turda, renk token'larından başlanarak yapılmalı
+6. **App Store hazırlığı** — Version Bump + PrivacyInfo.xcstrings
+7. **Mağaza görselleri** — V3 vitrin ekran görüntüleri (iOS + Android)
