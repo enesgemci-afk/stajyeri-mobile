@@ -1,7 +1,9 @@
 # Stajyeri.net — Mobil API Kontratı
 
 > **Kaynak:** `stajyeri-web/supabase/00_install_all.sql` + `stajyeri-web/lib/constants.ts`
-> Bu belge kaynak koddan doğrulanmıştır (03.11.2026). Tersine mühendislik DEĞİL, gerçek şemadır.
+> Bu belge kaynak koddan doğrulanmıştır. **Son canlı DB doğrulaması: 16 Aralık 2026**
+> (§2 tabloları, §3.1–3.5 yeni uçlar, §8.1 RLS gerçeği).
+> Şema kaynak SQL'den alınmıştır; erişim durumu canlı probe ile doğrulanmıştır.
 
 Android (Kotlin) ve iOS (Swift) uygulamaları **aynı Supabase projesine** doğrudan bağlanır.
 Ara katman yoktur; her iki uygulama da PostgREST (REST) + GoTrue (auth) uçlarını kullanır.
@@ -109,22 +111,29 @@ Beklenen şema: **PK = `student_id`** (öğrenci başına tek kayıt — upsert 
 İş uyarısı da **cihazda** saklanır (aynı store, anahtarlar `alert_field_<scope>` / `alert_city_<scope>`).
 
 ### `simulator_leads` — 3308 / İMEP Teşvik Simülatörü
+Gerçek şema (web `supabase/00_install_all.sql` + web formu + mobil DTO'lar birebir):
+
 | Kolon | Tip | Not |
 |---|---|---|
-| `id` | uuid PK | |
-| `full_name` | text | zorunlu |
-| `phone` | text | zorunlu |
-| `email` | text | |
-| `company_name` | text | |
-| `city` | text | |
-| `student_count` | int | |
-| `program_type` | text | |
-| `monthly_wage` | numeric | |
-| `note` | text | |
-| `created_at` | timestamptz | |
+| `id` | uuid PK | default `gen_random_uuid()` |
+| `company_name` | text | opsiyonel (firma adı) |
+| `contact_name` | text | **NOT NULL** — ad soyad |
+| `phone` | text | **NOT NULL** — telefon |
+| `employee_count` | int | çalışan sayısı |
+| `intern_type` | text | staj türü |
+| `in_osb` | boolean | **NOT NULL**, default `true` |
+| `estimated_support` | text | tahmini destek metni (web: aylık/yıllık teşvik özeti) |
+| `created_at` | timestamptz | **NOT NULL**, default `now()` |
+
+> ℹ️ Bu tabloda `full_name`, `email`, `city`, `student_count`, `program_type`,
+> `monthly_wage`, `note` **kolonları YOKTUR**. Sözleşmenin önceki sürümünde
+> bu isimler geçiyordu; düzeltildi. Kaynak: web `supabase/00_install_all.sql`
+> satır 554-564, web `app/tesvik-simulasyon/page.tsx` satır 62-70.
 
 ⚠️ Canlı DB'de tablo **var**, ancak INSERT politikası yok →
 `anon` → `401`, `authenticated` (öğrenci rolü) → `403 / 42501 row-level security`.
+(Kontrol SQL'inde `to anon, authenticated with check (true)` politikası tanımlı;
+canlı DB'de bu politika **etkin değil** — canlı gözlem esas alınır.)
 Mobil uygulama bu hatayı gizlemez: `Messages.IMEP_LEAD_FORBIDDEN` /
 `ErrorTexts.imepLeadForbidden` metnini gösterir ve **"Web'den talep oluştur"** düğmesi sunar.
 
@@ -260,8 +269,8 @@ Simülasyonun kendisi **istemci tarafında** çalışır (web `lib/incentiveEngi
 tek sunucu çağrısı danışmanlık talebi formudur:
 ```
 POST /rest/v1/simulator_leads
-{ full_name, phone, email, company_name, city, student_count,
-  program_type, monthly_wage, note }
+{ company_name?, contact_name, phone, employee_count?,
+  intern_type?, in_osb, estimated_support? }
 ```
 ⚠️ Canlı DB'de INSERT politikası yok → `403 / 42501 row-level security`.
 Mobil davranış (dürüst fallback):
@@ -269,6 +278,10 @@ Mobil davranış (dürüst fallback):
    *"Talep gönderimi bu cihazdan şu anda kullanılamıyor. Web formundan danışmanlık talebi oluşturabilirsiniz."*
 2. Ekranda **"Web'den talep oluştur"** düğmesi sunulur →
    `https://www.stajyeri.net/tesvik-simulasyon` (`AppConstants.publicSite` + `publicURL(path:)`).
+
+Gövde şekli **web formu ile birebir** olmalıdır:
+web `app/tesvik-simulasyon/page.tsx` satır 62-70 ve web SQL
+`supabase/00_install_all.sql` satır 554-564 esas alınır.
 
 ### 3.5 İşveren Paneli uçları (şirket + ilan + başvuru)
 
