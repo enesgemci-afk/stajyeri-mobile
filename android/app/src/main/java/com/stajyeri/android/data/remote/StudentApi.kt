@@ -3,11 +3,7 @@ package com.stajyeri.android.data.remote
 import com.stajyeri.android.data.remote.dto.ApplicationDto
 import com.stajyeri.android.data.remote.dto.ApplicationInsert
 import com.stajyeri.android.data.remote.dto.ApplicationInsertLegacy
-import com.stajyeri.android.data.remote.dto.FavoriteDto
-import com.stajyeri.android.data.remote.dto.FavoriteInsert
 import com.stajyeri.android.data.remote.dto.GuardianConsentInsert
-import com.stajyeri.android.data.remote.dto.JobAlertDto
-import com.stajyeri.android.data.remote.dto.JobAlertInsert
 import com.stajyeri.android.data.remote.dto.NotificationDto
 import com.stajyeri.android.data.remote.dto.NotificationReadUpdate
 import com.stajyeri.android.data.remote.dto.ProfileDto
@@ -106,51 +102,11 @@ interface StudentApi {
         @Query("select") select: String,
     ): List<ApplicationDto>
 
-    // ---------- favorites (§4.3, §4.6) ----------
-
-    @GET("rest/v1/favorites")
-    suspend fun getFavorites(
-        @Query("student_id") studentIdEq: String,
-        @Query("select") select: String,
-    ): List<FavoriteDto>
-
-    @Headers("Prefer: return=representation")
-    @POST("rest/v1/favorites")
-    suspend fun addFavorite(@Body body: FavoriteInsert): List<FavoriteDto>
-
-    @Headers("Prefer: return=representation")
-    @DELETE("rest/v1/favorites")
-    suspend fun removeFavorite(
-        @Query("student_id") studentIdEq: String,
-        @Query("job_id") jobIdEq: String,
-    ): List<FavoriteDto>
-
-    // ---------- job_alerts (§4.6) ----------
-
-    @GET("rest/v1/job_alerts")
-    suspend fun getJobAlerts(
-        @Query("student_id") studentIdEq: String,
-        @Query("select") select: String,
-    ): List<JobAlertDto>
-
-    @Headers("Prefer: return=representation")
-    @POST("rest/v1/job_alerts")
-    suspend fun createJobAlert(@Body body: JobAlertInsert): List<JobAlertDto>
-
-    /** PK = student_id → insert 23505 verirse mevcut kayıt güncellenir. */
-    @Headers("Prefer: return=representation")
-    @PATCH("rest/v1/job_alerts")
-    suspend fun updateJobAlert(
-        @Query("student_id") studentIdEq: String,
-        @Body body: JobAlertInsert,
-    ): List<JobAlertDto>
-
-    /** Öğrenci başına tek kayıt (PK = student_id) → öğrenciye ait uyarıyı siler. */
-    @Headers("Prefer: return=representation")
-    @DELETE("rest/v1/job_alerts")
-    suspend fun deleteJobAlert(
-        @Query("student_id") studentIdEq: String,
-    ): List<JobAlertDto>
+    // ---------- favorites / job_alerts (§4.3, §4.6) ----------
+    // ⚠️ Canlı DB'de `favorites` ve `job_alerts` tabloları YOK (404 PGRST205).
+    // Bu uçlar kaldırıldı; favoriler ve iş uyarısı **cihazda** saklanır:
+    // `data/local/LocalFavoritesStore.kt` + `FavoritesRepository`.
+    // Bkz. `shared/API_CONTRACT.md` §4.3, §4.6 ve §8.1.
 
     // ---------- guardian_consents (§4.4) ----------
 

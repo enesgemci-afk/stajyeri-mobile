@@ -70,33 +70,11 @@ data class ApplicationDto(
     @SerialName("job_posts") val job: JobPostNestedDto? = null,
 )
 
-// ---------- favorites ----------
-
-@Serializable
-data class FavoriteDto(
-    @SerialName("job_id") val jobId: String = "",
-)
-
-@Serializable
-data class FavoriteInsert(
-    @SerialName("job_id") val jobId: String,
-    @SerialName("student_id") val studentId: String,
-)
-
-// ---------- job_alerts ----------
-
-@Serializable
-data class JobAlertDto(
-    @SerialName("field_name") val fieldName: String? = null,
-    val city: String? = null,
-)
-
-@Serializable
-data class JobAlertInsert(
-    @SerialName("student_id") val studentId: String,
-    @SerialName("field_name") val fieldName: String? = null,
-    val city: String? = null,
-)
+// ---------- favorites / job_alerts ----------
+// ⚠️ Canlı DB'de `favorites` ve `job_alerts` tabloları YOK (404 PGRST205).
+// Bu yüzden sunucu uçları ve DTO'ları kaldırıldı; favoriler ve iş uyarısı
+// **cihazda** saklanır: `data/local/LocalFavoritesStore.kt` (SharedPreferences).
+// Bkz. `shared/API_CONTRACT.md` §4.3, §4.6 ve §8.1.
 
 // ---------- guardian_consents ----------
 
