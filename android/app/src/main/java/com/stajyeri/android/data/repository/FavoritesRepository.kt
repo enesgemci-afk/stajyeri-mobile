@@ -28,7 +28,7 @@ class FavoritesRepository(
 
     /** Oturum kapsamı: `profiles.id`; giriş yoksa misafir kapsamı. */
     private fun scope(): String {
-        val scope = sessionManager.userId?.takeIf { it.isNotBlank() }
+        val scope = sessionManager.uid?.takeIf { it.isNotBlank() }
             ?: LocalFavoritesStore.GUEST_SCOPE
         localStore.mergeGuestInto(scope)
         return scope

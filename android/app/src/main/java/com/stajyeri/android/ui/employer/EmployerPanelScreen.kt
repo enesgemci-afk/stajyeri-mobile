@@ -503,15 +503,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.companySection(
     ) -> Unit,
 ) {
     val company = current.company
-    var name by rememberSaveable(company?.id) { mutableStateOf(company?.companyName.orEmpty()) }
-    var city by rememberSaveable(company?.id) { mutableStateOf(company?.city.orEmpty()) }
-    var district by rememberSaveable(company?.id) { mutableStateOf(company?.district.orEmpty()) }
-    var tax by rememberSaveable(company?.id) { mutableStateOf(company?.taxNumber.orEmpty()) }
-    var zone by rememberSaveable(company?.id) { mutableStateOf(company?.industrialZone.orEmpty()) }
-    var master by rememberSaveable(company?.id) { mutableStateOf(company?.hasMasterTrainer == true) }
-    var site by rememberSaveable(company?.id) { mutableStateOf(company?.website.orEmpty()) }
 
     item {
+        // Compose state yalnızca @Composable bağlamda tutulabilir.
+        var name by rememberSaveable(company?.id) { mutableStateOf(company?.companyName.orEmpty()) }
+        var city by rememberSaveable(company?.id) { mutableStateOf(company?.city.orEmpty()) }
+        var district by rememberSaveable(company?.id) { mutableStateOf(company?.district.orEmpty()) }
+        var tax by rememberSaveable(company?.id) { mutableStateOf(company?.taxNumber.orEmpty()) }
+        var zone by rememberSaveable(company?.id) { mutableStateOf(company?.industrialZone.orEmpty()) }
+        var master by rememberSaveable(company?.id) { mutableStateOf(company?.hasMasterTrainer == true) }
+        var site by rememberSaveable(company?.id) { mutableStateOf(company?.website.orEmpty()) }
+
         StajyeriCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(

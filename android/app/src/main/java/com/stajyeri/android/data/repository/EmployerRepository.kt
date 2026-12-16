@@ -35,7 +35,7 @@ class EmployerRepository(
 
     /** Oturumdaki profilin rolü. */
     suspend fun getRole(): Result<String?> = try {
-        val userId = sessionManager.userId
+        val userId = sessionManager.uid
         if (userId.isNullOrBlank()) {
             Result.success(null)
         } else {
@@ -52,7 +52,7 @@ class EmployerRepository(
 
     /** Kullanıcı profili (ad, telefon). */
     suspend fun getProfile(): Result<EmployerProfileDto?> = try {
-        val userId = sessionManager.userId
+        val userId = sessionManager.uid
         if (userId.isNullOrBlank()) {
             Result.success(null)
         } else {
@@ -70,7 +70,7 @@ class EmployerRepository(
     // ---------- Şirket profili ----------
 
     suspend fun getCompany(): Result<EmployerCompanyDto?> = try {
-        val userId = sessionManager.userId
+        val userId = sessionManager.uid
         if (userId.isNullOrBlank()) {
             Result.success(null)
         } else {
@@ -95,7 +95,7 @@ class EmployerRepository(
         hasMasterTrainer: Boolean,
         website: String?,
     ): Result<EmployerCompanyDto> = try {
-        val userId = sessionManager.userId
+        val userId = sessionManager.uid
         if (userId.isNullOrBlank()) {
             Result.failure(ApiException(message = Messages.SESSION_REQUIRED))
         } else {
