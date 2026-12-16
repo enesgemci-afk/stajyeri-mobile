@@ -32,12 +32,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stajyeri.android.ui.components.Dimens
+import com.stajyeri.android.ui.components.Haptics
 import com.stajyeri.android.ui.components.NoticeCard
 import com.stajyeri.android.ui.components.PrimaryButton
 import com.stajyeri.android.ui.components.SecondaryButton
@@ -68,6 +70,7 @@ fun FieldTestScreen(
         factory = viewModelFactory { initializer { FieldTestViewModel() } }
     )
     val state by viewModel.state.collectAsState()
+    val haptic = LocalHapticFeedback.current
 
     Scaffold(
         containerColor = Bg,
@@ -140,7 +143,11 @@ fun FieldTestScreen(
                     OptionCard(
                         emoji = option.emoji,
                         text = option.label,
-                        onClick = { viewModel.selectAnswer(question.id, index) },
+                        onClick = {
+                            // Dokunsal geri bildirim — seçim değişimi hissedilir (iOS ile aynı)
+                            Haptics.selection(haptic)
+                            viewModel.selectAnswer(question.id, index)
+                        },
                     )
                     Spacer(Modifier.height(10.dp))
                 }

@@ -76,7 +76,8 @@ struct MarketplaceEmptyView: View {
                 .foregroundColor(.white)
                 .cornerRadius(AppRadius.md)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
+        .actionShadow()
         .accessibilityLabel("Alan Seçim Testini Çöz")
     }
 
@@ -92,7 +93,7 @@ struct MarketplaceEmptyView: View {
                              title: "CV'ni Hazırla",
                              subtitle: "Başvuruya hazır özgeçmişini oluştur.")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
 
                 Rectangle()
                     .fill(AppColor.border)
@@ -105,7 +106,7 @@ struct MarketplaceEmptyView: View {
                              title: "Staj Patikası",
                              subtitle: "Çıraktan ustaya yol haritanı çıkar.")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
 
                 Rectangle()
                     .fill(AppColor.border)
@@ -118,7 +119,7 @@ struct MarketplaceEmptyView: View {
                              title: "Mülakat Soruları",
                              subtitle: "İlk staj mülakatında sorulacak sorular ve cevapları.")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
             }
         }
     }
@@ -136,7 +137,7 @@ struct MarketplaceEmptyView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 15.5, weight: .regular))
+                    .font(.system(size: 15.5, weight: .medium))
                     .foregroundColor(AppColor.textStrong)
                 Text(subtitle)
                     .font(.system(size: 12.5, weight: .regular))

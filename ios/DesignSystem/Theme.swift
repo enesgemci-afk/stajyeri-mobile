@@ -172,9 +172,9 @@ extension View {
     func fontScreenTitle() -> some View {
         modifier(AppFontModifier(size: 30, weight: .bold, relativeTo: .largeTitle))
     }
-    /// Bölüm başlığı — 21pt / semibold
+    /// Bölüm başlığı — 19pt / semibold
     func fontSectionTitle() -> some View {
-        modifier(AppFontModifier(size: 21, weight: .semibold, relativeTo: .title3))
+        modifier(AppFontModifier(size: 19, weight: .semibold, relativeTo: .title3))
     }
     /// Kart başlığı — 16pt / semibold
     func fontCardTitle() -> some View {
@@ -241,17 +241,32 @@ enum AppSpacing {
 
 // MARK: - Radius
 
+/// Köşe yarıçapı ölçeği — Android `Dimens` ile **birebir** aynı.
+/// 8 · 12 · 16 · 24 · tam
 enum AppRadius {
     /// 8 — küçük rozet, ikon kutusu
     static let sm: CGFloat = 8
     /// 12 — buton, input
     static let md: CGFloat = 12
-    /// 14 — gruplu liste köşesi
-    static let lg: CGFloat = 14
-    /// 20 — hero kart, modal
-    static let xl: CGFloat = 20
-    /// 999 — tam yuvarlak (rozet, avatar)
+    /// 16 — kart köşesi (Android `radiusLg`)
+    static let lg: CGFloat = 16
+    /// 24 — hero kart, modal, büyük panel (Android `radiusXl`)
+    static let xl: CGFloat = 24
+    /// 999 — tam yuvarlak (rozet, avatar, hap buton)
     static let full: CGFloat = 999
+}
+
+// MARK: - Hareket (motion)
+
+/// Süre ölçeği — Android `Dimens` animasyon süreleriyle eşleşir.
+/// Hızlı geri bildirim (basma) · normal (geçiş) · yumuşak (giriş).
+enum AppMotion {
+    /// 0.18 sn — basma/roket geri bildirimi
+    static let fast: Double = 0.18
+    /// 0.28 sn — kart/rozet geçişi
+    static let normal: Double = 0.28
+    /// 0.9 sn — skeleton shimmer döngüsü
+    static let shimmer: Double = 0.9
 }
 
 // MARK: - Gölge
@@ -260,6 +275,10 @@ extension View {
     /// Kart gölgesi — açık görünümde yumuşak, koyu görünümde görünmez.
     func cardShadow() -> some View {
         self.shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 6)
+    }
+    /// Yükseltilmiş yüzey gölgesi — ikincil kartlar, açılır menüler.
+    func raisedShadow() -> some View {
+        self.shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 8)
     }
     /// Aksiyon butonu gölgesi (marka rengiyle uyumlu).
     func actionShadow(_ color: Color = AppColor.primary) -> some View {

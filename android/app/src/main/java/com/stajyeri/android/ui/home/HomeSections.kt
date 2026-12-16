@@ -67,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -242,6 +243,13 @@ fun HomeHeroBanner(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = Dimens.elevationHero,
+                shape = RoundedCornerShape(Dimens.radiusXl),
+                clip = false,
+                ambientColor = Primary,
+                spotColor = Primary,
+            )
             .clip(RoundedCornerShape(Dimens.radiusXl))
             .background(
                 Brush.linearGradient(
@@ -250,7 +258,7 @@ fun HomeHeroBanner(
                     end = Offset(1000f, 600f),
                 )
             )
-            .padding(20.dp),
+            .padding(Dimens.space20),
     ) {
         // Dekoratif geometri (arka plan, dokunmaya kapalı)
         Box(modifier = Modifier.fillMaxSize()) {
@@ -286,8 +294,8 @@ fun HomeHeroBanner(
             // Eyebrow rozeti
             Box(
                 modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(Dimens.radiusXl))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(Dimens.radiusFull))
+                    .padding(horizontal = Dimens.space12, vertical = 5.dp),
             ) {
                 Text(
                     text = eyebrow.uppercase(),
@@ -312,13 +320,18 @@ fun HomeHeroBanner(
                 color = Color.White.copy(alpha = 0.88f),
             )
 
-            // Tek birincil eylem
+            // Tek birincil eylem — beyaz hap buton + yumuşak gölge (iOS ile birebir)
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(Dimens.radiusXl))
+                    .shadow(
+                        elevation = Dimens.elevationRaised,
+                        shape = RoundedCornerShape(Dimens.radiusFull),
+                        clip = false,
+                    )
+                    .clip(RoundedCornerShape(Dimens.radiusFull))
                     .background(Color.White)
                     .clickable { onPrimary() }
-                    .padding(horizontal = 20.dp, vertical = 13.dp),
+                    .padding(horizontal = Dimens.space20, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -436,18 +449,25 @@ fun ProfessionCard(
         shape = RoundedCornerShape(Dimens.radiusLg),
         color = SurfaceColor,
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) Primary else Border),
-        shadowElevation = 2.dp,
+        shadowElevation = Dimens.elevationCard,
     ) {
         Column(
             modifier = Modifier
                 .clickable { onClick() }
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(Dimens.space12),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
-            // Renkli ikon tile
+            // Renkli ikon tile — marka renginde yumuşak gölge (iOS ile birebir)
             Box(
                 modifier = Modifier
                     .size(50.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = RoundedCornerShape(Dimens.radiusMd),
+                        clip = false,
+                        ambientColor = category.colorA,
+                        spotColor = category.colorA,
+                    )
                     .background(
                         Brush.linearGradient(listOf(category.colorA, category.colorB)),
                         RoundedCornerShape(Dimens.radiusMd),
@@ -766,18 +786,25 @@ fun ToolTileCard(
         shape = RoundedCornerShape(Dimens.radiusLg),
         color = SurfaceColor,
         border = BorderStroke(1.dp, Border),
-        shadowElevation = 2.dp,
+        shadowElevation = Dimens.elevationCard,
     ) {
         Column(
             modifier = Modifier
                 .clickable { onClick() }
                 .padding(Dimens.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(42.dp)
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = RoundedCornerShape(Dimens.radiusMd),
+                            clip = false,
+                            ambientColor = tint,
+                            spotColor = tint,
+                        )
                         .background(
                             Brush.linearGradient(
                                 listOf(tint, tint.copy(alpha = 0.72f))
@@ -841,13 +868,13 @@ fun FeaturedJobCard(
         shape = RoundedCornerShape(Dimens.radiusLg),
         color = SurfaceColor,
         border = BorderStroke(1.dp, Border),
-        shadowElevation = 2.dp,
+        shadowElevation = Dimens.elevationCard,
     ) {
         Column(
             modifier = Modifier
                 .clickable { onClick() }
                 .padding(Dimens.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             Row(verticalAlignment = Alignment.Top) {
                 CompanyLogo(

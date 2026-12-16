@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,6 +55,7 @@ import com.stajyeri.android.rememberAppContainer
 import com.stajyeri.android.ui.components.CompanyLogo
 import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.ErrorState
+import com.stajyeri.android.ui.components.Haptics
 import com.stajyeri.android.ui.components.InfoRow
 import com.stajyeri.android.ui.components.JobCard
 import com.stajyeri.android.ui.components.LoadingState
@@ -91,6 +93,7 @@ fun JobDetailScreen(
         }
     )
     val state by viewModel.uiState.collectAsState()
+    val haptic = LocalHapticFeedback.current
 
     Scaffold(
         containerColor = Bg,
@@ -102,7 +105,11 @@ fun JobDetailScreen(
                 actions = {
                     val current = state as? JobDetailUiState.Success
                     IconButton(
-                        onClick = { viewModel.toggleFavorite() },
+                        onClick = {
+                            // Dokunsal geri bildirim — favoriye eklendi/çıkarıldı (iOS ile aynı)
+                            Haptics.light(haptic)
+                            viewModel.toggleFavorite()
+                        },
                         modifier = Modifier.size(48.dp),
                     ) {
                         Icon(

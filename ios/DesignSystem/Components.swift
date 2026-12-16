@@ -10,6 +10,24 @@
 import SwiftUI
 import UIKit
 
+// MARK: - Basma geri bildirimi
+
+/// Dokunulan kart/çipte hafif ölçek + opaklık geri bildirimi.
+/// Android'deki ripple (dalga) karşılığıdır — her iki platformda aynı his.
+struct PressableStyle: ButtonStyle {
+    /// Basıldığında ölçek (1 = değişmez).
+    var scale: CGFloat = 0.97
+    /// Basıldığında opaklık.
+    var opacity: Double = 0.92
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(configuration.isPressed ? opacity : 1)
+            .animation(.easeOut(duration: AppMotion.fast), value: configuration.isPressed)
+    }
+}
+
 // MARK: - Butonlar
 
 /// Birincil buton — primary zemin, beyaz metin, radiusMd, yükseklik 48.
@@ -42,6 +60,7 @@ struct PrimaryButton: View {
             .cornerRadius(AppRadius.md)
         }
         .disabled(!isEnabled || isLoading)
+        .actionShadow()
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
     }
@@ -166,6 +185,10 @@ struct BadgeView: View {
         .background(style.background)
         .foregroundColor(style.foreground)
         .clipShape(Capsule())
+        // İnce kenarlık — Android `Badge` ile aynı (yalnızca kapsül, dolu değil)
+        .overlay(
+            Capsule().stroke(style.foreground.opacity(0.16), lineWidth: 0.5)
+        )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(text)
     }
@@ -193,7 +216,7 @@ struct ChipView: View {
                 )
                 .clipShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
     }
@@ -233,7 +256,7 @@ struct SkeletonBlock: View {
             .fill(AppColor.border)
             .frame(height: height)
             .opacity(shimmer ? 0.55 : 1.0)
-            .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: shimmer)
+            .animation(.easeInOut(duration: AppMotion.shimmer).repeatForever(autoreverses: true), value: shimmer)
             .onAppear { shimmer = true }
             .accessibilityHidden(true)
     }
@@ -273,6 +296,7 @@ struct EmptyStateView: View {
                 Circle()
                     .fill(AppColor.primarySoft)
                     .frame(width: 84, height: 84)
+                    .shadow(color: AppColor.primary.opacity(0.14), radius: 12, x: 0, y: 6)
                 Image(systemName: icon)
                     .font(.system(size: 32, weight: .regular))
                     .foregroundColor(AppColor.primary)
@@ -315,6 +339,7 @@ struct ErrorStateView: View {
                 Circle()
                     .fill(AppColor.danger.opacity(0.10))
                     .frame(width: 84, height: 84)
+                    .shadow(color: AppColor.danger.opacity(0.12), radius: 12, x: 0, y: 6)
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 32, weight: .regular))
                     .foregroundColor(AppColor.danger)
@@ -349,12 +374,13 @@ struct SearchField: View {
     let placeholder: String
     @Binding var text: String
     var onSubmit: (() -> Void)? = nil
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: AppSpacing.sm) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(AppColor.textFaint)
+                .foregroundColor(isFocused ? AppColor.primary : AppColor.textFaint)
                 .accessibilityHidden(true)
 
             TextField(placeholder, text: $text)
@@ -362,6 +388,7 @@ struct SearchField: View {
                 .foregroundColor(AppColor.textStrong)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .focused($isFocused)
                 .onSubmit { onSubmit?() }
 
             if !text.isEmpty {
@@ -381,7 +408,12 @@ struct SearchField: View {
         .background(AppColor.bg)
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                .stroke(AppColor.border, lineWidth: 1)
+                .stroke(isFocused ? AppColor.primary : AppColor.border,
+                        lineWidth: isFocused ? 1.5 : 1)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
+                .stroke(AppColor.primarySoft20, lineWidth: isFocused ? 2 : 0)
         )
         .cornerRadius(AppRadius.md)
     }

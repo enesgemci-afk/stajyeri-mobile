@@ -108,7 +108,7 @@ fun JobCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(Dimens.radiusLg),
         color = SurfaceColor,
-        shadowElevation = 2.dp,
+        shadowElevation = Dimens.elevationCard,
         border = androidx.compose.foundation.BorderStroke(1.dp, Border),
     ) {
         Column(modifier = Modifier.padding(Dimens.cardPadding)) {
@@ -118,7 +118,7 @@ fun JobCard(
                     logoColor = job.company?.logoColor,
                     companyName = job.company?.companyName,
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Dimens.space12))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = job.title.ifBlank { "İlan" },
@@ -136,14 +136,14 @@ fun JobCard(
                     )
                 }
                 if (trailing != null) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Dimens.space8))
                     trailing()
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Dimens.space8))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                 SoftBadge(text = job.fieldName?.takeIf { it.isNotBlank() } ?: "Alan belirtilmemiş")
                 SoftBadge(
                     text = AppConstants.programLabel(job.programType),
@@ -153,7 +153,7 @@ fun JobCard(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Dimens.space8))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -162,7 +162,7 @@ fun JobCard(
                     tint = TextSoft,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Dimens.space4))
                 Text(
                     text = listOfNotNull(job.city, job.district)
                         .filter { it.isNotBlank() }
@@ -171,14 +171,14 @@ fun JobCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = TextStrong,
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Dimens.space12))
                 Icon(
                     Icons.Rounded.Schedule,
                     contentDescription = null,
                     tint = TextSoft,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Dimens.space4))
                 Text(
                     text = formatRelativeDate(job.createdAt),
                     style = MaterialTheme.typography.bodySmall,
@@ -186,11 +186,11 @@ fun JobCard(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Dimens.space8))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space12),
             ) {
                 if (job.hasShuttle == true) {
                     IconLabel(icon = Icons.Rounded.DirectionsBus, label = "Servis")
@@ -213,7 +213,7 @@ private fun IconLabel(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(Dimens.space4))
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),

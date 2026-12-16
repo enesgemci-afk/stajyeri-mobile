@@ -31,6 +31,9 @@ final class OnYaziViewModel: ObservableObject {
         UIPasteboard.general.string = example.body
         copiedExampleID = example.id
 
+        // Dokunsal geri bildirim — kopyalandı (Android ile aynı)
+        Haptics.light()
+
         // Önceki geri bildirim görevi iptal edilir — yeni kopyayı erken sıfırlamasın.
         copyResetTask?.cancel()
         copyResetTask = Task { [weak self] in

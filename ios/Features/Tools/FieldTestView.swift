@@ -316,6 +316,9 @@ struct FieldTestView: View {
     private func select(_ option: TestOption, for questionId: Int) {
         selectedOptions[questionId] = option.id
 
+        // Dokunsal geri bildirim — seçim değişimi hissedilir (Android ile aynı)
+        Haptics.selection()
+
         withAnimation {
             if currentIndex + 1 < testQuestions.count {
                 currentIndex += 1

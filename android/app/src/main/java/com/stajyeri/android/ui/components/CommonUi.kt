@@ -1,5 +1,11 @@
 package com.stajyeri.android.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -39,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,17 +83,42 @@ import com.stajyeri.android.ui.theme.TextMuted
 import com.stajyeri.android.ui.theme.TextSoft
 import com.stajyeri.android.ui.theme.TextStrong
 
-// ---------- Tasarım sabitleri (DESIGN_TOKENS.md) ----------
-
+/**
+ * Tasarım sabitleri (DESIGN_TOKENS.md).
+ *
+ * Ölçek iOS `AppSpacing` / `AppRadius` ile **birebir** aynıdır:
+ *   Radius  : 8 · 12 · 16 · 24 · tam
+ *   Boşluk : 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40  (8pt ızgara)
+ */
 object Dimens {
+    // ---------- Radius ----------
     val radiusSm = 8.dp
     val radiusMd = 12.dp
     val radiusLg = 16.dp
     val radiusXl = 24.dp
+    val radiusFull = 999.dp
+
+    // ---------- Boşluk (8pt ızgara) ----------
+    val space4 = 4.dp
+    val space8 = 8.dp
+    val space12 = 12.dp
+    val space16 = 16.dp
+    val space20 = 20.dp
+    val space24 = 24.dp
+    val space32 = 32.dp
+    val space40 = 40.dp
+
+    // ---------- Ölçü ----------
     val screenPadding = 16.dp
     val cardPadding = 16.dp
     val sectionGap = 24.dp
     val minTouchTarget = 48.dp
+    val chipTouchTarget = 44.dp
+
+    // ---------- Yükselti (gölge) ----------
+    val elevationCard = 2.dp
+    val elevationRaised = 6.dp
+    val elevationHero = 10.dp
 }
 
 // ---------- Kart ----------
@@ -103,7 +136,7 @@ fun StajyeriCard(
         modifier = base,
         shape = RoundedCornerShape(Dimens.radiusLg),
         color = Surface,
-        shadowElevation = 2.dp,
+        shadowElevation = Dimens.elevationCard,
         border = androidx.compose.foundation.BorderStroke(1.dp, Border),
     ) {
         Column(
@@ -137,6 +170,11 @@ fun PrimaryButton(
             disabledContainerColor = BorderSoft,
             disabledContentColor = TextSoft,
         ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = Dimens.elevationCard,
+            pressedElevation = 0.dp,
+            disabledElevation = 0.dp,
+        ),
     ) {
         if (loading) {
             CircularProgressIndicator(
@@ -166,6 +204,7 @@ fun AccentButton(
         modifier = modifier
             .fillMaxWidth()
             .height(Dimens.minTouchTarget)
+            .alpha(if (enabled) 1f else 0.45f)
             .background(
                 brush = Brush.horizontalGradient(listOf(Accent, AccentLight)),
                 shape = RoundedCornerShape(Dimens.radiusMd),
@@ -230,8 +269,8 @@ fun Badge(
 ) {
     Box(
         modifier = modifier
-            .border(1.dp, borderColor, RoundedCornerShape(Dimens.radiusXl))
-            .background(containerColor, RoundedCornerShape(Dimens.radiusXl))
+            .border(1.dp, borderColor, RoundedCornerShape(Dimens.radiusFull))
+            .background(containerColor, RoundedCornerShape(Dimens.radiusFull))
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
@@ -298,12 +337,16 @@ fun LoadingState(modifier: Modifier = Modifier, label: String = "Yükleniyor..."
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(Dimens.space32),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = Primary)
-        Spacer(Modifier.height(12.dp))
+        CircularProgressIndicator(
+            color = Primary,
+            strokeWidth = 3.dp,
+            modifier = Modifier.size(32.dp),
+        )
+        Spacer(Modifier.height(Dimens.space12))
         Text(text = label, style = MaterialTheme.typography.bodySmall, color = TextSoft)
     }
 }
@@ -317,17 +360,25 @@ fun ErrorState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
+            .padding(Dimens.space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            Icons.Rounded.Warning,
-            contentDescription = null,
-            tint = Danger,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.height(12.dp))
+        // Yuvarlak yumuşak ikon rozeti (iOS ErrorStateView ile birebir)
+        Box(
+            modifier = Modifier
+                .size(84.dp)
+                .background(Danger.copy(alpha = 0.10f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Warning,
+                contentDescription = null,
+                tint = Danger,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        Spacer(Modifier.height(Dimens.space12))
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
@@ -335,7 +386,7 @@ fun ErrorState(
             textAlign = TextAlign.Center,
         )
         if (onRetry != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Dimens.space16))
             SecondaryButton(text = "Tekrar Dene", onClick = onRetry, modifier = Modifier.width(200.dp))
         }
     }
@@ -353,19 +404,32 @@ fun EmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(Dimens.space32),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = TextFaint, modifier = Modifier.size(48.dp))
-        Spacer(Modifier.height(12.dp))
+        // Yuvarlak yumuşak ikon rozeti (iOS EmptyStateView ile birebir)
+        Box(
+            modifier = Modifier
+                .size(84.dp)
+                .background(PrimarySoft, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = Primary,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        Spacer(Modifier.height(Dimens.space12))
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = Navy,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Dimens.space4))
         Text(
             text = description,
             style = MaterialTheme.typography.bodySmall,
@@ -373,19 +437,29 @@ fun EmptyState(
             textAlign = TextAlign.Center,
         )
         if (actionText != null && onAction != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Dimens.space16))
             PrimaryButton(text = actionText, onClick = onAction, modifier = Modifier.width(220.dp))
         }
     }
 }
 
-/** Skeleton bloklar (yükleniyor listeleri için). */
+/** Skeleton bloklar (yükleniyor listeleri için) — hafif shimmer animasyonlu. */
 @Composable
 fun SkeletonBox(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition()
+    val shimmer by transition.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(96.dp)
+            .alpha(shimmer)
             .background(Border, RoundedCornerShape(Dimens.radiusMd)),
     )
 }
@@ -404,7 +478,12 @@ fun SectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = Navy)
+        // Bölüm başlığı — iOS fontSectionTitle() ile aynı ölçek (19pt semibold)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = Navy,
+        )
         if (actionText != null && onAction != null) {
             TextButton(onClick = onAction, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(text = actionText, color = Primary, style = MaterialTheme.typography.bodySmall)
@@ -501,9 +580,9 @@ fun SelectChip(
     val border = if (selected) Primary else Border
     Box(
         modifier = modifier
-            .heightIn(min = 40.dp)
-            .border(1.dp, border, RoundedCornerShape(Dimens.radiusXl))
-            .background(background, RoundedCornerShape(Dimens.radiusXl))
+            .heightIn(min = Dimens.chipTouchTarget)
+            .border(1.dp, border, RoundedCornerShape(Dimens.radiusFull))
+            .background(background, RoundedCornerShape(Dimens.radiusFull))
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,

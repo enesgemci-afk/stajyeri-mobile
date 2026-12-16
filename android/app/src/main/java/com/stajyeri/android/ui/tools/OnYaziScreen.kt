@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stajyeri.android.ui.components.Dimens
+import com.stajyeri.android.ui.components.Haptics
 import com.stajyeri.android.ui.components.SectionHeader
 import com.stajyeri.android.ui.components.StajyeriCard
 import com.stajyeri.android.ui.components.StajyeriTopBar
@@ -58,6 +60,7 @@ fun OnYaziScreen(onBack: () -> Unit) {
     )
     val state by viewModel.state.collectAsState()
     val clipboardManager = LocalClipboardManager.current
+    val haptic = LocalHapticFeedback.current
 
     Scaffold(
         containerColor = Bg,
@@ -179,6 +182,8 @@ fun OnYaziScreen(onBack: () -> Unit) {
                             copied = state.copiedId == example.id,
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(example.body))
+                                // Dokunsal geri bildirim — kopyalandı (iOS ile aynı)
+                                Haptics.light(haptic)
                                 viewModel.markCopied(example.id)
                             },
                         )

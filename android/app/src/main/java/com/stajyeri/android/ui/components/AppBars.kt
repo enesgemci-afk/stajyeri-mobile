@@ -2,7 +2,10 @@ package com.stajyeri.android.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -30,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.stajyeri.android.ui.theme.Accent
+import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Navy
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
@@ -100,38 +104,47 @@ fun StajyeriBottomBar(
     currentRoute: String?,
     onTabSelected: (String) -> Unit,
 ) {
-    NavigationBar(
-        containerColor = Surface,
-        tonalElevation = 0.dp,
-    ) {
-        bottomTabs.forEach { tab ->
-            val selected = currentRoute == tab.route
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onTabSelected(tab.route) },
-                icon = {
-                    Icon(
-                        imageVector = if (selected) tab.selectedIcon else tab.icon,
-                        contentDescription = tab.label,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
-                label = {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Primary,
-                    selectedTextColor = Primary,
-                    unselectedIconColor = TextFaint,
-                    unselectedTextColor = TextFaint,
-                    indicatorColor = PrimarySoft,
-                ),
-            )
+    Column {
+        // İnce üst ayraç — iOS tab bar gölgesiyle aynı ayrım (yer sabitliği)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Border),
+        )
+        NavigationBar(
+            containerColor = Surface,
+            tonalElevation = 0.dp,
+        ) {
+            bottomTabs.forEach { tab ->
+                val selected = currentRoute == tab.route
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onTabSelected(tab.route) },
+                    icon = {
+                        Icon(
+                            imageVector = if (selected) tab.selectedIcon else tab.icon,
+                            contentDescription = tab.label,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Primary,
+                        selectedTextColor = Primary,
+                        unselectedIconColor = TextFaint,
+                        unselectedTextColor = TextFaint,
+                        indicatorColor = PrimarySoft,
+                    ),
+                )
+            }
         }
     }
 }

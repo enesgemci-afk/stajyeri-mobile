@@ -389,7 +389,7 @@ struct ProfessionCard: View {
             .shadow(color: Color.black.opacity(isSelected ? 0.10 : 0.05),
                     radius: isSelected ? 12 : 8, x: 0, y: 4)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(category.displayName). \(category.tagline)")
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)

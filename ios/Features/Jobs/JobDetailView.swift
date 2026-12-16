@@ -98,6 +98,8 @@ struct JobDetailView: View {
             if isGuest {
                 showLoginPrompt = true
             } else {
+                // Dokunsal geri bildirim — favoriye eklendi/çıkarıldı (Android ile aynı)
+                Haptics.light()
                 Task { await viewModel.toggleFavorite() }
             }
         } label: {
@@ -452,6 +454,8 @@ struct JobDetailView: View {
                 if isGuest {
                     showLoginPrompt = true
                 } else {
+                    // Dokunsal geri bildirim (Android ile aynı)
+                    Haptics.light()
                     Task { await viewModel.toggleFavorite() }
                 }
             }

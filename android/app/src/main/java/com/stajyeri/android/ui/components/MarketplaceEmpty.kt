@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assignment
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.stajyeri.android.ui.theme.Accent
@@ -64,42 +67,42 @@ fun MarketplaceEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Dimens.screenPadding, vertical = 24.dp),
+            .padding(horizontal = Dimens.screenPadding, vertical = Dimens.space24),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // ---------- Başlık ----------
         Box(
             modifier = Modifier
                 .size(72.dp)
-                .background(PrimarySoft, RoundedCornerShape(Dimens.radiusXl)),
+                .background(PrimarySoft, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.Work,
                 contentDescription = null,
                 tint = Primary,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(30.dp),
             )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Dimens.space16))
         Text(
             text = "Şu an açık staj ilanı yok",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             color = Navy,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Dimens.space8))
         Text(
             text = "Pazaryeri yeni açılıyor — işletmeler ilanlarını ekledikçe burada görünecek. " +
                 "Bu arada kendini hazırla: ilan geldiğinde başvurman tek dokunuş.",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = TextSoft,
             textAlign = TextAlign.Center,
         )
 
         // ---------- Tekincil eylem ----------
         if (onOpenFieldTest != null) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Dimens.space24))
             PrimaryButton(
                 text = "Alan Seçim Testini Çöz",
                 onClick = onOpenFieldTest,
@@ -108,7 +111,7 @@ fun MarketplaceEmptyState(
         }
 
         // ---------- Rehber satırları ----------
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(Dimens.space24))
         StajyeriCard {
             GuidanceRow(
                 icon = Icons.Rounded.Description,
@@ -156,13 +159,14 @@ private fun GuidanceRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(vertical = 8.dp),
+            .padding(vertical = Dimens.space12)
+            .heightIn(min = 50.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .background(PrimarySoft, RoundedCornerShape(Dimens.radiusMd)),
+                .background(PrimarySoft, RoundedCornerShape(Dimens.radiusSm)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -172,7 +176,7 @@ private fun GuidanceRow(
                 modifier = Modifier.size(18.dp),
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Dimens.space12))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -204,7 +208,7 @@ private fun EmployerPrompt(onClick: (() -> Unit)?) {
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .background(AccentSoft, RoundedCornerShape(Dimens.radiusMd))
-            .padding(12.dp),
+            .padding(Dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -213,7 +217,7 @@ private fun EmployerPrompt(onClick: (() -> Unit)?) {
             tint = Accent,
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(Dimens.space8))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "İşveren misin?",

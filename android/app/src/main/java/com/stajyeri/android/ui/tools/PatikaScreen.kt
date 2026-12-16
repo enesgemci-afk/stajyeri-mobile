@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -48,6 +49,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stajyeri.android.core.AppConstants
 import com.stajyeri.android.ui.components.Dimens
+import com.stajyeri.android.ui.components.Haptics
 import com.stajyeri.android.ui.components.NoticeCard
 import com.stajyeri.android.ui.components.PickerField
 import com.stajyeri.android.ui.components.PrimaryButton
@@ -81,6 +83,7 @@ fun PatikaScreen(
     val state by viewModel.state.collectAsState()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     val result = state.durum?.let { durum ->
         state.hedef?.let { hedef -> PatikaData.buildPatika(durum, hedef) }
@@ -134,6 +137,8 @@ fun PatikaScreen(
                         onOpenJobs = onOpenJobs,
                         onCopy = {
                             clipboardManager.setText(AnnotatedString(summary))
+                            // Dokunsal geri bildirim — kopyalandı (iOS ile aynı)
+                            Haptics.light(haptic)
                             viewModel.markCopied()
                         },
                         copied = state.copied,

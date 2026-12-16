@@ -97,6 +97,9 @@ final class PatikaViewModel: ObservableObject {
         UIPasteboard.general.string = text
         copiedSummary = true
 
+        // Dokunsal geri bildirim — kopyalandı (Android ile aynı)
+        Haptics.light()
+
         // Önceki geri bildirim görevi iptal edilir — yeni kopyayı erken sıfırlamasın.
         copyResetTask?.cancel()
         copyResetTask = Task { [weak self] in
