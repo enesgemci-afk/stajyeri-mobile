@@ -403,7 +403,7 @@ struct HomeView: View {
                     )
                 } else {
                     VStack(spacing: AppSpacing.md) {
-                        ForEach(Array(personalJobs.prefix(3)), id: \.element.id) { job in
+                        ForEach(Array(personalJobs.prefix(3)), id: \.id) { job in
                             JobPostCardView(job: job,
                                             applicantCount: viewModel.applicantCount(for: job.id)) {
                                 if isGuest {
