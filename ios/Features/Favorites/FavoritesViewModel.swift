@@ -16,6 +16,9 @@ final class FavoritesViewModel: ObservableObject {
     @Published private(set) var matchingJobs: [JobPost] = []
     @Published private(set) var loadState: Loadable<[JobPost]> = .idle
 
+    /// Gerçek başvuru sayıları (API_CONTRACT §4.1.1) — kartlardaki sosyal kanıt.
+    @Published private(set) var applicantCounts: [String: Int] = [:]
+
     // MARK: - İş uyarısı
 
     @Published var alertFieldName = ""
@@ -28,6 +31,11 @@ final class FavoritesViewModel: ObservableObject {
 
     var hasJobAlert: Bool {
         !alertFieldName.isEmpty || !alertCity.isEmpty
+    }
+
+    /// Belirli bir ilanın gerçek başvuru sayısı (0 ise gösterilmez).
+    func applicantCount(for jobId: String) -> Int? {
+        applicantCounts[jobId]
     }
 
     // MARK: - Yükleme
@@ -64,6 +72,12 @@ final class FavoritesViewModel: ObservableObject {
             }
 
             loadState = .loaded(favorites)
+
+            // Gerçek başvuru sayıları — tek toplu istek (başarısız olursa boş kalır).
+            let ids = Set((favorites + matchingJobs).map { $0.id })
+            applicantCounts = (try? await jobService.fetchApplicantCounts(
+                jobIds: Array(ids)
+            )) ?? [:]
         } catch {
             loadState = .failed(JobListViewModel.message(for: error))
         }

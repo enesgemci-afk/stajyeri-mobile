@@ -15,9 +15,18 @@ final class HomeViewModel: ObservableObject {
     @Published private(set) var featuredJobs: [JobPost] = []
     @Published private(set) var loadState: Loadable<[JobPost]> = .idle
 
+    /// Gerçek başvuru sayıları (API_CONTRACT §4.1.1) — kartlardaki sosyal kanıt.
+    /// Sabit metin havuzu **kullanılmaz**; sayı 0 ise kartta gösterilmez.
+    @Published private(set) var applicantCounts: [String: Int] = [:]
+
     private let jobService = JobService()
 
     var isLoading: Bool { loadState.isLoading }
+
+    /// Belirli bir ilanın gerçek başvuru sayısı (0 ise gösterilmez).
+    func applicantCount(for jobId: String) -> Int? {
+        applicantCounts[jobId]
+    }
 
     func loadIfNeeded() async {
         if case .idle = loadState {
@@ -35,6 +44,11 @@ final class HomeViewModel: ObservableObject {
             // buradan hesaplar (istemci tarafı, ekstra ağ isteği yok).
             // "Öne Çıkan İlanlar" bölümü kendi içinde prefix(3) uygular.
             loadState = .loaded(jobs)
+
+            // Gerçek başvuru sayıları — tek toplu istek (başarısız olursa boş kalır).
+            applicantCounts = (try? await jobService.fetchApplicantCounts(
+                jobIds: jobs.map { $0.id }
+            )) ?? [:]
         } catch {
             loadState = .failed(JobListViewModel.message(for: error))
         }

@@ -142,6 +142,35 @@ Aile: **Plus Jakarta Sans** (web). Android → `FontFamily.SansSerif` + custom T
 **Empty state** — 84px **yuvarlak yumuşak ikon rozeti** (`primarySoft` zemin / `danger.opacity(0.10)` hata durumunda), 32px ikon, başlık + açıklama, opsiyonel birincil buton.
 **Skeleton** — `#E2E8F0` bloklar, 12 radius, 900 ms shimmer.
 
+### İlan kartı v2 (öğrenci çekiciliği)
+
+İki platformda **birebir** aynı anatomide — Android `JobCard.kt` · iOS `JobPostCardView.swift`:
+
+| Katman | İçerik | Token |
+|---|---|---|
+| 1 | logo 48 + başlık (2 satır) + "şirket · şehir/ilçe" + sağda **ücret** pill (yeşil) veya **kontenjan** pill (turuncu, "3 kişi") | `primary` / `success` / `accent` |
+| 2 | en fazla **3 etiket**: "Onaylı işletme" (güven) · alan · servis/yemek | `success` / `primarySoft` / `neutral` |
+| 3 | **gerçek** "N kişi başvurdu" + "Yeni" (48 saatten yeni) + tarih | `primary` / `accent` / `textFaint` |
+| 4 | tek teal eylem — "Hızlı Başvur" | `primary` zemin, `onBrand` metin |
+
+- Sosyal kanıt **gerçek** veridir (`applications` sayımı, API_CONTRACT §4.1.1);
+  sabit metin havuzu **yoktur**. Sayı 0 ise satır **gösterilmez**.
+- **Kompakt kart** (`JobCompactCard.kt` / `JobCardView.swift`) yalnızca
+  "Benzer İlanlar" yatay karuselinde kullanılır.
+
+### Başvuru pipeline şeridi (4 adım)
+
+Android `ApplicationStepper.kt` · iOS `ApplicationStepperView.swift` — yeni eylem **eklemez**:
+
+| Adım | Kaynak | Bitti | Aktif | Olumsuz | Bekliyor |
+|---|---|---|---|---|---|
+| Başvurdun | `created_at` | teal dolu + ✓ | — | — | — |
+| Veli onayı | `guardian_status` | teal dolu + ✓ | teal halka + nokta | kırmızı + ✕ | gri boş |
+| İşveren yanıtı | `responded_at` | teal dolu + ✓ | teal halka + nokta | kırmızı + ✕ | gri boş |
+| Staj onayı | `status` | teal dolu + ✓ | — | kırmızı + ✕ | gri boş |
+
+Daire 26px · bağlantı çizgisi 2px (`primary` tamamlanan, `border` bekleyen).
+
 ## Dokunsal Geri Bildirim (haptic)
 
 İki platformda **birebir** aynı eylemler:

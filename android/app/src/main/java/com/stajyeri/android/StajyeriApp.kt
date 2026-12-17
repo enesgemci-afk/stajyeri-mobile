@@ -153,6 +153,12 @@ fun StajyeriApp() {
                     onOpenToolsHub = { navController.navigate(Routes.TOOLS_HUB) },
                     onOpenPatika = { navController.navigate(Routes.PATIKA) },
                     onOpenInterview = { navController.navigate(Routes.INTERVIEW) },
+                    onRequireLogin = {
+                        navController.navigate(Routes.LOGIN) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onQuickApply = { jobId -> navController.navigate(Routes.apply(jobId)) },
                 )
             }
 

@@ -28,6 +28,12 @@ class FavoritesViewModel(private val container: AppContainer) : ViewModel() {
     private val _uiState = MutableStateFlow<FavoritesUiState>(FavoritesUiState.Loading)
     val uiState: StateFlow<FavoritesUiState> = _uiState.asStateFlow()
 
+    /**
+     * Gerçek başvuru sayıları (API_CONTRACT §4.1.1) — kartlardaki sosyal kanıt.
+     */
+    private val _applicantCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val applicantCounts: StateFlow<Map<String, Int>> = _applicantCounts.asStateFlow()
+
     private var pendingNotice: String? = null
 
     init {
@@ -60,6 +66,12 @@ class FavoritesViewModel(private val container: AppContainer) : ViewModel() {
                 notice = pendingNotice,
             )
             pendingNotice = null
+
+            // Gerçek başvuru sayıları — tek toplu istek.
+            val ids = (favorites.getOrDefault(emptyList()) + matching).map { it.id }.distinct()
+            _applicantCounts.value = container.jobRepository
+                .getApplicantCounts(ids)
+                .getOrDefault(emptyMap())
         }
     }
 

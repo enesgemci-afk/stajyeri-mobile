@@ -51,3 +51,12 @@ data class JobPostNestedDto(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("company_details") val company: CompanyDetailsDto? = null,
 )
+
+/**
+ * Başvuru sayısı için `applications` satırının **yalnızca** `job_id` kolonu.
+ * API_CONTRACT.md §4.1.1 — telefon/mesaj/doğum yılı hiçbir zaman okunmaz.
+ */
+@Serializable
+data class ApplicationJobIdDto(
+    @SerialName("job_id") val jobId: String? = null,
+)

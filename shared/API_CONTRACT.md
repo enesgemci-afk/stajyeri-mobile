@@ -341,9 +341,11 @@ Sessizce başarılı gösterilmez.
 ### 4.1 İlan listeleme
 ```
 GET /rest/v1/job_posts?is_active=eq.true
-  &select=id,title,field_name,program_type,city,district,quota,has_lunch,has_shuttle,wage_info,created_at,company_details(company_name,logo_url,logo_color)
+  &select=id,title,field_name,program_type,city,district,quota,has_lunch,has_shuttle,wage_info,created_at,company_details(company_name,has_master_trainer,logo_url,logo_color)
   &order=created_at.desc
 ```
+> `has_master_trainer` listede **zorunludur**: kart v2'deki "Onaylı işletme"
+> güven rozeti bu kolondan türetilir (Android + iOS aynı select'i kullanır).
 Filtreleme **istemci tarafında**:
 - `field_name` — **iki sekme**: MESEM alanları ve Üniversite alanları ayrı listelenir (bkz. `constants.json`)
 - `program_type` — 5 değer (MESEM_4_1, MTAL_3_DAYS, SUMMER_INTERN, UNIV_MANDATORY, UNIV_VOLUNTARY)
@@ -351,6 +353,19 @@ Filtreleme **istemci tarafında**:
 - yayın tarihi: `all` | `today` | `7` | `30` gün
 - serbest metin: `title, description, field_name, city, district, company_details.company_name`
 Sıralama: `newest` | `oldest`.
+
+#### 4.1.1 Başvuru sayısı (kart sosyal kanıtı) — v2 kart
+`job_posts` tablosunda başvuru sayısı kolonu **yok**. Gerçek sayı, `applications`
+tablosundan **tek toplu istek** ile sayılır:
+```
+GET /rest/v1/applications?select=job_id&job_id=in.(<ilan-id>,<ilan-id>,...)
+```
+- Yalnızca `job_id` seçilir — telefon / mesaj / doğum yılı **hiçbir zaman** okunmaz.
+- Görünen ilanların id'leri tek çağrıda gönderilir; yanıt istemcide `job_id` başına sayılır.
+- Canlı DB (2026-12-16): RLS `for select using (true)` → erişim **açık**, hata vermez.
+- Boş DB'de yanıt boş dizidir → kartta sayı satırı **gösterilmez** (sıfır yazılmaz).
+- ⚠️ Bu sayı **gerçek** veridir; eski sürümdeki sabit havuz metinleri
+  ("Son 2 saatte 8 başvuru") **kaldırılmıştır** — uydurma sosyal kanıt gösterilmez.
 
 ### 4.2 İlan detayı
 ```

@@ -69,9 +69,20 @@ fun formatRelativeDate(iso: String?): String {
     }
 }
 
+/**
+ * İlan 48 saatten yeni mi?
+ *
+ * Kartın sağ altında turuncu "Yeni" işareti için kullanılır — öğrencinin gözü
+ * en taze ilana gitsin. Web ile aynı eşik (48 saat).
+ */
+fun isRecentPost(iso: String?, hours: Long = 48): Boolean {
+    val instant = parseInstant(iso) ?: return false
+    val ageHours = java.time.Duration.between(instant, Instant.now()).toHours()
+    return ageHours in 0..hours
+}
+
 /** Telefon numarasından rakamları ayırır (uzunluk kontrolü için). */
 fun phoneDigits(phone: String?): String = phone?.filter { it.isDigit() }.orEmpty()
-
 fun isValidPhone(phone: String?): Boolean = phoneDigits(phone).length >= 10
 
 fun isValidEmail(email: String?): Boolean {

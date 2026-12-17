@@ -5,7 +5,7 @@
 //  İlanlar sekmesi — YER SABİTLİĞİ SÖZLEŞMESİ §1, §4, §5.
 //  Large Title "İlanlar" · "{N} aktif staj ilanı" · TEK arama alanı ·
 //  aktif filtre çipleri (tek dokunuşla temizlenir) · filtre butonu (sağ üst) ·
-//  sıralama (En Yeni / Çok Başvuru) · ListGroup satırları (JobRowView).
+//  sıralama (En Yeni / Çok Başvuru) · ilan kartları (JobPostCardView).
 //
 //  İçerik (JobListContent) Ana Sayfa arama sonuçlarında da kullanılır.
 //
@@ -268,23 +268,19 @@ struct JobListContent: View {
 
     private var jobList: some View {
         ScrollView {
-            ListGroup {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(sortedJobs.enumerated()), id: \.element.id) { index, job in
-                        JobRowView(job: job,
-                                   socialProof: JobRowView.socialProof(at: index)) {
-                            if session.userId == nil {
-                                router.requireLogin()
-                            } else {
-                                applyJob = job
-                            }
-                        }
-                        if index < sortedJobs.count - 1 {
-                            ListDivider()
+            LazyVStack(spacing: AppSpacing.md) {
+                ForEach(sortedJobs) { job in
+                    JobPostCardView(job: job,
+                                    applicantCount: viewModel.applicantCount(for: job.id)) {
+                        if session.userId == nil {
+                            router.requireLogin()
+                        } else {
+                            applyJob = job
                         }
                     }
                 }
             }
+            .padding(.horizontal, AppSpacing.screen)
             .padding(.bottom, AppSpacing.bottomBar)
         }
         .refreshable {

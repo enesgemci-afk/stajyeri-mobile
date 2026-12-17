@@ -20,7 +20,16 @@ final class JobListViewModel: ObservableObject {
     /// Filtre sheet'i görünürlüğü.
     @Published var showFilterSheet = false
 
+    /// Gerçek başvuru sayıları (API_CONTRACT §4.1.1) — kartlardaki sosyal kanıt.
+    /// Hata/boş yanıt → boş harita; kart sayı satırı gösterilmez.
+    @Published private(set) var applicantCounts: [String: Int] = [:]
+
     private let jobService = JobService()
+
+    /// Belirli bir ilanın gerçek başvuru sayısı (0 ise gösterilmez).
+    func applicantCount(for jobId: String) -> Int? {
+        applicantCounts[jobId]
+    }
 
     /// Filtrelenmiş + sıralanmış ilanlar.
     var filteredJobs: [JobPost] {
@@ -48,6 +57,10 @@ final class JobListViewModel: ObservableObject {
             let jobs = try await jobService.fetchJobs()
             allJobs = jobs
             loadState = .loaded(jobs)
+            // Gerçek başvuru sayıları — tek toplu istek (başarısız olursa boş kalır).
+            applicantCounts = (try? await jobService.fetchApplicantCounts(
+                jobIds: jobs.map { $0.id }
+            )) ?? [:]
         } catch {
             loadState = .failed(Self.message(for: error))
         }

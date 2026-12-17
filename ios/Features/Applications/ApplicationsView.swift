@@ -174,14 +174,11 @@ struct ApplicationsView: View {
                 HStack(spacing: AppSpacing.sm) {
                     StatusBadge(text: application.statusText,
                                 color: statusColor(application.status))
-
-                    if application.guardianStatus == "pending" {
-                        StatusBadge(text: "Veli onayı bekleniyor", color: AppColor.amber)
-                    }
-                    if application.isResponded {
-                        StatusBadge(text: "İşveren yanıt verdi", color: AppColor.success)
-                    }
                 }
+
+                // Görsel ilerleme şeridi — "Başvurdun → Veli onayı → İşveren yanıtı → Staj onayı".
+                // Durum rozetini tekrar etmez; yeni eylem de eklemez.
+                ApplicationStepperView(application: application)
 
                 HStack {
                     IconLabel(systemName: "calendar", text: "Başvuru: \(application.createdText)")

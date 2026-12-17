@@ -70,6 +70,13 @@ class JobsViewModel(private val container: AppContainer) : ViewModel() {
     private val _districts = MutableStateFlow<List<String>>(emptyList())
     val districts: StateFlow<List<String>> = _districts.asStateFlow()
 
+    /**
+     * Gerçek başvuru sayıları (API_CONTRACT §4.1.1) — kartlardaki sosyal kanıt.
+     * Hata/boş yanıt → boş harita; kart sayı satırı gösterilmez.
+     */
+    private val _applicantCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val applicantCounts: StateFlow<Map<String, Int>> = _applicantCounts.asStateFlow()
+
     init {
         load()
     }
@@ -81,11 +88,24 @@ class JobsViewModel(private val container: AppContainer) : ViewModel() {
                 .onSuccess { jobs ->
                     allJobs.value = jobs
                     recompute()
+                    loadApplicantCounts(jobs)
                 }
                 .onFailure {
                     _uiState.value = JobsUiState.Error(ErrorMapper.toUserMessage(it))
                 }
         }
+    }
+
+    /** Görünen ilanların gerçek başvuru sayıları — tek toplu istek. */
+    private suspend fun loadApplicantCounts(jobs: List<JobPostDto>) {
+        if (jobs.isEmpty()) {
+            _applicantCounts.value = emptyMap()
+            return
+        }
+        val counts = container.jobRepository
+            .getApplicantCounts(jobs.map { it.id })
+            .getOrDefault(emptyMap())
+        _applicantCounts.value = counts
     }
 
     fun updateFilter(transform: (JobFilter) -> JobFilter) {

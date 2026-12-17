@@ -19,6 +19,10 @@ final class JobService {
     /// Detay sorgusu (API_CONTRACT.md §4.2).
     static let detailSelect = "*,company_details(company_name,has_master_trainer,logo_url,logo_color)"
 
+    /// Başvuru sayısı için `applications` select'i — **yalnızca** `job_id`.
+    /// Gizlilik: telefon / mesaj / doğum yılı hiçbir zaman okunmaz.
+    static let applicationJobIdSelect = "job_id"
+
     // MARK: - İlanlar
 
     /// GET /rest/v1/job_posts?is_active=eq.true&...&order=created_at.desc
@@ -93,6 +97,32 @@ final class JobService {
             query.append(URLQueryItem(name: "city", value: "eq.\(city)"))
         }
         return try await client.fetch([JobPost].self, .table("job_posts", query: query))
+    }
+
+    // MARK: - Başvuru sayısı (kart sosyal kanıtı)
+
+    /// Gerçek başvuru sayısı (API_CONTRACT §4.1.1).
+    ///
+    /// Kartlardaki sosyal kanıt **gerçek** veridir: `applications` tablosundan
+    /// yalnızca `job_id` kolonu okunur (telefon/mesaj/doğum yılı asla seçilmez).
+    /// Görünen ilanların id'leri tek toplu istekte gönderilir.
+    ///
+    /// Hata veya boş yanıt → boş harita (kart sayı satırı gösterilmez).
+    func fetchApplicantCounts(jobIds: [String]) async throws -> [String: Int] {
+        guard !jobIds.isEmpty else { return [:] }
+        let list = jobIds.joined(separator: ",")
+        let query = [
+            URLQueryItem(name: "select", value: Self.applicationJobIdSelect),
+            URLQueryItem(name: "job_id", value: "in.(\(list))")
+        ]
+        let rows = try await client.fetch([ApplicationJobId].self,
+                                         .table("applications", query: query))
+        var result: [String: Int] = [:]
+        for row in rows {
+            guard let jobId = row.jobId, !jobId.isEmpty else { continue }
+            result[jobId, default: 0] += 1
+        }
+        return result
     }
 
     // MARK: - Güven skoru

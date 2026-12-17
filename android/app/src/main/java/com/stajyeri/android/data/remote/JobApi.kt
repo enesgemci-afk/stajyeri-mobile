@@ -1,5 +1,6 @@
 package com.stajyeri.android.data.remote
 
+import com.stajyeri.android.data.remote.dto.ApplicationJobIdDto
 import com.stajyeri.android.data.remote.dto.JobPostDto
 import com.stajyeri.android.data.remote.dto.NotifyEmployerRequest
 import com.stajyeri.android.data.remote.dto.ResponseTimeRequest
@@ -71,4 +72,14 @@ interface JobApi {
 
     @POST("rest/v1/rpc/notify_employer_new_application")
     suspend fun notifyEmployerNewApplication(@Body body: NotifyEmployerRequest)
+
+    /**
+     * Başvuru sayısı (API_CONTRACT §4.1.1) — yalnızca `job_id` seçilir.
+     * Kartlardaki sosyal kanıt **gerçek** veridir (sabit metin havuzu yok).
+     */
+    @GET("rest/v1/applications")
+    suspend fun getApplicationJobIds(
+        @Query("job_id") jobIdIn: String,
+        @Query("select") select: String,
+    ): List<ApplicationJobIdDto>
 }

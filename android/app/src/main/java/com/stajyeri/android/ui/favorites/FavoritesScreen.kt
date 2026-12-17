@@ -60,6 +60,9 @@ fun FavoritesScreen(
     )
     val state by viewModel.uiState.collectAsState()
 
+    // Gerçek başvuru sayıları (§4.1.1) — kartlardaki sosyal kanıt.
+    val applicantCounts by viewModel.applicantCounts.collectAsState()
+
     var alertField by remember { mutableStateOf<String?>(null) }
     var alertCity by remember { mutableStateOf<String?>(null) }
     var initialized by remember { mutableStateOf(false) }
@@ -182,7 +185,11 @@ fun FavoritesScreen(
                         }
                     } else {
                         items(items = current.favorites, key = { it.id }) { job ->
-                            JobCard(job = job, onClick = { onOpenJob(job.id) })
+                            JobCard(
+                                job = job,
+                                onClick = { onOpenJob(job.id) },
+                                applicantCount = applicantCounts[job.id],
+                            )
                         }
                     }
 
@@ -201,7 +208,11 @@ fun FavoritesScreen(
                         }
                     } else {
                         items(items = current.matching, key = { "m_${it.id}" }) { job ->
-                            JobCard(job = job, onClick = { onOpenJob(job.id) })
+                            JobCard(
+                                job = job,
+                                onClick = { onOpenJob(job.id) },
+                                applicantCount = applicantCounts[job.id],
+                            )
                         }
                     }
                 }

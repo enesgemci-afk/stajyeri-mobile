@@ -84,27 +84,26 @@ struct FavoritesContentView: View {
                         message: "Beğendiğin ilanları kalp simgesiyle favorilerine ekle; buradan kolayca takip et."
                     )
                 } else {
-                    ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
-                        JobRowView(job: job,
-                                   socialProof: JobRowView.socialProof(at: index)) {
-                            if session.userId == nil {
-                                router.requireLogin()
-                            } else {
-                                applyJob = job
+                    LazyVStack(spacing: AppSpacing.md) {
+                        ForEach(jobs) { job in
+                            JobPostCardView(job: job,
+                                            applicantCount: viewModel.applicantCount(for: job.id)) {
+                                if session.userId == nil {
+                                    router.requireLogin()
+                                } else {
+                                    applyJob = job
+                                }
                             }
-                        }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                Task { await viewModel.removeFavorite(job) }
-                            } label: {
-                                Label("Favorilerden çıkar", systemImage: "heart.slash")
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    Task { await viewModel.removeFavorite(job) }
+                                } label: {
+                                    Label("Favorilerden çıkar", systemImage: "heart.slash")
+                                }
                             }
-                        }
-
-                        if index < jobs.count - 1 {
-                            ListDivider()
                         }
                     }
+                    .padding(AppSpacing.md)
                 }
             }
         }
@@ -190,21 +189,19 @@ struct FavoritesContentView: View {
                     message: "Son 30 günde uyarı kriterlerine uyan yeni ilan eklenmedi."
                 )
             } else {
-                ListGroup {
-                    ForEach(Array(viewModel.matchingJobs.enumerated()), id: \.element.id) { index, job in
-                        JobRowView(job: job,
-                                   socialProof: JobRowView.socialProof(at: index)) {
+                LazyVStack(spacing: AppSpacing.md) {
+                    ForEach(viewModel.matchingJobs) { job in
+                        JobPostCardView(job: job,
+                                        applicantCount: viewModel.applicantCount(for: job.id)) {
                             if session.userId == nil {
                                 router.requireLogin()
                             } else {
                                 applyJob = job
                             }
                         }
-                        if index < viewModel.matchingJobs.count - 1 {
-                            ListDivider()
-                        }
                     }
                 }
+                .padding(.horizontal, AppSpacing.screen)
             }
         }
     }

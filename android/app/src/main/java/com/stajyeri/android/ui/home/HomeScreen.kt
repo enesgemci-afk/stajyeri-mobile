@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
@@ -66,6 +65,7 @@ import com.stajyeri.android.ui.components.CompanyLogo
 import com.stajyeri.android.ui.components.CountBadge
 import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.EmptyState
+import com.stajyeri.android.ui.components.JobCard
 import com.stajyeri.android.ui.components.MarketplaceEmptyState
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.SkeletonBox
@@ -102,17 +102,6 @@ import com.stajyeri.android.ui.theme.TextStrong
 //  Karusel kartları "keşfet" eyleminin filtre varyantıdır — ayrı eylem sayılmaz.
 // ============================================================
 
-/** Sosyal kanıt metinleri (sabit, deterministik — iOS ile aynı). */
-private val socialProofPool = listOf(
-    "Son 2 saatte 8 başvuru",
-    "Son 5 saatte 12 başvuru",
-    "Bugün 6 başvuru",
-    "Son 24 saatte 15 başvuru",
-)
-
-private fun socialProofAt(index: Int): String =
-    socialProofPool[Math.abs(index) % socialProofPool.size]
-
 @Composable
 fun HomeScreen(
     onOpenJob: (String) -> Unit,
@@ -134,6 +123,9 @@ fun HomeScreen(
     )
     val state by viewModel.uiState.collectAsState()
     val insights by viewModel.insights.collectAsState()
+
+    // Gerçek başvuru sayıları (§4.1.1) — kartlardaki sosyal kanıt.
+    val applicantCounts by viewModel.applicantCounts.collectAsState()
 
     // Okunmamış bildirim sayısı CANLI: repository singleton'ı üzerindeki ortak
     // akıştan okunur. Bildirimler ekranında okunan bildirim anında rozeti günceller
@@ -326,17 +318,17 @@ fun HomeScreen(
                             )
                         }
                     } else {
-                        itemsIndexed(
+                        items(
                             items = visibleJobs.take(3),
-                            key = { _, job -> job.id },
-                        ) { index, job ->
-                            FeaturedJobCard(
+                            key = { job -> job.id },
+                        ) { job ->
+                            JobCard(
                                 job = job,
-                                socialProof = socialProofAt(index),
                                 onClick = { onOpenJob(job.id) },
                                 onQuickApply = {
                                     if (isGuest) onRequireLogin() else onQuickApply(job.id)
                                 },
+                                applicantCount = applicantCounts[job.id],
                             )
                         }
                     }

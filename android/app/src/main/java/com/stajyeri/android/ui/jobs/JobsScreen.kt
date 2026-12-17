@@ -64,6 +64,8 @@ fun JobsScreen(
     onOpenToolsHub: () -> Unit = {},
     onOpenPatika: () -> Unit = {},
     onOpenInterview: () -> Unit = {},
+    onRequireLogin: () -> Unit = {},
+    onQuickApply: (String) -> Unit = {},
 ) {
     val container = rememberAppContainer()
     val viewModel: JobsViewModel = viewModel(
@@ -72,6 +74,9 @@ fun JobsScreen(
     val state by viewModel.uiState.collectAsState()
     val filter by viewModel.filter.collectAsState()
     val districts by viewModel.districts.collectAsState()
+
+    // Gerçek başvuru sayıları (§4.1.1) — kartlardaki sosyal kanıt.
+    val applicantCounts by viewModel.applicantCounts.collectAsState()
 
     var filtersOpen by remember { mutableStateOf(false) }
     var fieldDialogOpen by remember { mutableStateOf(false) }
@@ -181,7 +186,19 @@ fun JobsScreen(
                                 )
                             }
                             items(items = current.jobs, key = { it.id }) { job ->
-                                JobCard(job = job, onClick = { onOpenJob(job.id) })
+                                JobCard(
+                                    job = job,
+                                    onClick = { onOpenJob(job.id) },
+                                    onQuickApply = {
+                                        // Misafir hızlı başvuruya basamaz → giriş daveti.
+                                        if (container.sessionManager.isLoggedIn) {
+                                            onQuickApply(job.id)
+                                        } else {
+                                            onRequireLogin()
+                                        }
+                                    },
+                                    applicantCount = applicantCounts[job.id],
+                                )
                             }
                         }
                     }

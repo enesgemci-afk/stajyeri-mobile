@@ -78,6 +78,37 @@ struct JobPost: Codable, Identifiable, Equatable, Hashable {
         formatter.unitsStyle = .full
         return formatter.localizedString(for: createdAt, relativeTo: Date())
     }
+
+    /// Kısa göreli tarih — "Bugün" / "Dün" / "3 gün önce" / "12 Ekim 2026".
+    /// Android `formatRelativeDate` ile **birebir** aynı metni üretir.
+    var createdShortText: String {
+        guard let createdAt else { return "-" }
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day],
+                                           from: calendar.startOfDay(for: createdAt),
+                                           to: calendar.startOfDay(for: Date())).day ?? 0
+        switch days {
+        case ...0:
+            return "Bugün"
+        case 1:
+            return "Dün"
+        case 2..<30:
+            return "\(days) gün önce"
+        default:
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR")
+            formatter.dateFormat = "d MMMM yyyy"
+            return formatter.string(from: createdAt)
+        }
+    }
+
+    /// İlan 48 saatten yeni mi? (kartın turuncu "Yeni" rozeti)
+    /// Web ile aynı eşik (48 saat) — Android `isRecentPost` ile birebir.
+    var isFresh: Bool {
+        guard let createdAt else { return false }
+        let ageHours = Date().timeIntervalSince(createdAt) / 3600
+        return ageHours >= 0 && ageHours <= 48
+    }
 }
 
 // MARK: - Türkçe arama desteği

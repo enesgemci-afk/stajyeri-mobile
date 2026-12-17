@@ -71,3 +71,11 @@ struct ApplicationLegacyCreateRequest: Codable {
     var phone: String?
     var message: String?
 }
+
+// MARK: - Başvuru sayısı (kart sosyal kanıtı)
+
+/// `applications` tablosundan **yalnızca** `job_id` kolonu.
+/// API_CONTRACT.md §4.1.1 — telefon / mesaj / doğum yılı hiçbir zaman okunmaz.
+struct ApplicationJobId: Codable {
+    let jobId: String?
+}

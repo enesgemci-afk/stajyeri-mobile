@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flight
 import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.MenuBook
@@ -80,7 +79,6 @@ import androidx.compose.ui.unit.sp
 import com.stajyeri.android.R
 import com.stajyeri.android.core.AppConstants
 import com.stajyeri.android.core.containsTr
-import com.stajyeri.android.core.formatRelativeDate
 import com.stajyeri.android.data.remote.dto.JobPostDto
 import com.stajyeri.android.ui.components.CompanyLogo
 import com.stajyeri.android.ui.components.Dimens
@@ -92,10 +90,8 @@ import com.stajyeri.android.ui.theme.AccentSoft
 import com.stajyeri.android.ui.theme.Border
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Navy
-import com.stajyeri.android.ui.theme.OnBrand
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
-import com.stajyeri.android.ui.theme.Success
 import com.stajyeri.android.ui.theme.Surface as SurfaceColor
 import com.stajyeri.android.ui.theme.TextFaint
 import com.stajyeri.android.ui.theme.TextMuted
@@ -847,192 +843,6 @@ fun ToolTileCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-// ---------- Öne çıkan ilan kartı (zengin görünüm) ----------
-
-/**
- * Ana sayfadaki öne çıkan ilan kartı — logo, başlık, meta, etiketler ve
- * sosyal kanıt tek kartta birleşir.
- */
-@Composable
-fun FeaturedJobCard(
-    job: JobPostDto,
-    socialProof: String,
-    onClick: () -> Unit,
-    onQuickApply: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(Dimens.radiusLg),
-        color = SurfaceColor,
-        border = BorderStroke(1.dp, Border),
-        shadowElevation = Dimens.elevationCard,
-    ) {
-        Column(
-            modifier = Modifier
-                .clickable { onClick() }
-                .padding(Dimens.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                CompanyLogo(
-                    logoUrl = job.company?.resolvedLogoUrl,
-                    logoColor = job.company?.logoColor,
-                    companyName = job.company?.companyName,
-                    size = 48,
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = job.title.ifBlank { "İlan" },
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextStrong,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = listOfNotNull(
-                            job.company?.companyName?.takeIf { it.isNotBlank() } ?: "İşletme",
-                            listOfNotNull(job.city, job.district)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" / ")
-                                .ifBlank { null },
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSoft,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            // Etiketler
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (job.company?.hasMasterTrainer == true) {
-                    TrustPill(text = "Onaylı işletme")
-                }
-                SoftBadge(
-                    text = job.fieldName?.takeIf { it.isNotBlank() } ?: "Alan belirtilmemiş"
-                )
-                amenityText(job)?.let { amenity ->
-                    SoftBadge(
-                        text = amenity,
-                        containerColor = Border.copy(alpha = 0.55f),
-                        contentColor = TextSoft,
-                        borderColor = Border,
-                    )
-                }
-            }
-
-            // Sosyal kanıt + ücret
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.Group,
-                    contentDescription = null,
-                    tint = TextFaint,
-                    modifier = Modifier.size(13.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = socialProof,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSoft,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.weight(1f))
-                if (!job.wageInfo.isNullOrBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .background(Success.copy(alpha = 0.14f), RoundedCornerShape(Dimens.radiusXl))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = job.wageInfo,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = Success,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // Alt satır: hızlı başvuru + tarih
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(Dimens.radiusXl))
-                        .background(Primary)
-                        .clickable { onQuickApply() }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = "Hızlı Başvur",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = OnBrand,
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = formatRelativeDate(job.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextFaint,
-                )
-            }
-        }
-    }
-}
-
-/** Servis / yemek etiketlerinden tek bir rozet metni üretir. */
-private fun amenityText(job: JobPostDto): String? {
-    val shuttle = job.hasShuttle == true
-    val lunch = job.hasLunch == true
-    return when {
-        shuttle && lunch -> "Servis + Yemek"
-        shuttle -> "Servis"
-        lunch -> "Yemek"
-        else -> null
-    }
-}
-
-@Composable
-private fun TrustPill(text: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .background(Success.copy(alpha = 0.16f), RoundedCornerShape(Dimens.radiusXl))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = Success,
-        )
-    }
-}
-
-@Composable
-private fun MiniIconLabel(icon: ImageVector, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = TextSoft, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = TextSoft,
-            maxLines = 1,
-        )
     }
 }
 

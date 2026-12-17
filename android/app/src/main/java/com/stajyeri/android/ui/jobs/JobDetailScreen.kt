@@ -57,7 +57,7 @@ import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.Haptics
 import com.stajyeri.android.ui.components.InfoRow
-import com.stajyeri.android.ui.components.JobCard
+import com.stajyeri.android.ui.components.JobCompactCard
 import com.stajyeri.android.ui.components.LoadingState
 import com.stajyeri.android.ui.components.NoticeCard
 import com.stajyeri.android.ui.components.PrimaryButton
@@ -371,7 +371,8 @@ fun JobDetailScreen(
                         item {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 items(items = current.similar, key = { it.id }) { similarJob ->
-                                    JobCard(
+                                    // Karuselde kompakt kart (iOS `JobCardView` ile eşleşir).
+                                    JobCompactCard(
                                         job = similarJob,
                                         onClick = { onOpenJob(similarJob.id) },
                                         modifier = Modifier.width(300.dp),

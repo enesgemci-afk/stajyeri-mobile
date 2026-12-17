@@ -47,6 +47,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     private val _insights = MutableStateFlow(HomeInsights())
     val insights: StateFlow<HomeInsights> = _insights.asStateFlow()
 
+    /**
+     * Gerçek başvuru sayıları (API_CONTRACT §4.1.1) — kartlardaki sosyal kanıt.
+     * Sabit metin havuzu **kullanılmaz**; sayı 0 ise kartta gösterilmez.
+     */
+    private val _applicantCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val applicantCounts: StateFlow<Map<String, Int>> = _applicantCounts.asStateFlow()
+
     /** İstek yarışı koruması: yeni yükleme eskisini iptal eder. */
     private var loadJob: Job? = null
     private var insightsJob: Job? = null
@@ -76,6 +83,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 onSuccess = { list ->
                     // İptal edilmiş bir yükleme hata durumu yazmamalı.
                     if (isActive) _uiState.value = HomeUiState.Success(jobs = list)
+                    // Gerçek başvuru sayıları — kartlardaki sosyal kanıt (§4.1.1).
+                    loadApplicantCounts(list)
                 },
                 onFailure = {
                     if (isActive) _uiState.value = HomeUiState.Error(ErrorMapper.toUserMessage(it))
@@ -92,6 +101,18 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         // (iOS: `await loadIfNeeded(); await loadInsights()` — ilan hatası
         //  kişiselleştirilmiş hero'yu düşürmez.)
         loadInsights()
+    }
+
+    /** Görünen ilanların gerçek başvuru sayıları — tek toplu istek. */
+    private suspend fun loadApplicantCounts(jobs: List<JobPostDto>) {
+        if (jobs.isEmpty()) {
+            _applicantCounts.value = emptyMap()
+            return
+        }
+        val counts = container.jobRepository
+            .getApplicantCounts(jobs.map { it.id })
+            .getOrDefault(emptyMap())
+        _applicantCounts.value = counts
     }
 
     /** Öğrenci alanı, son 30 gündeki eşleşen ilan sayısı ve CV doluluk oranı. */

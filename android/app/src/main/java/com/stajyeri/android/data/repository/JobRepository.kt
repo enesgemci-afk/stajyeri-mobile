@@ -161,6 +161,30 @@ class JobRepository(private val jobApi: JobApi) {
         )
     }
 
+    /**
+     * Gerçek başvuru sayısı (API_CONTRACT §4.1.1).
+     *
+     * Kartlardaki sosyal kanıt **gerçek** veridir: `applications` tablosundan
+     * yalnızca `job_id` kolonu okunur (telefon/mesaj/doğum yılı asla seçilmez).
+     * Görünen ilanların id'leri tek toplu istekte gönderilir.
+     *
+     * Hata veya boş yanıt → boş harita (kart sayı satırı gösterilmez).
+     */
+    suspend fun getApplicantCounts(jobIds: List<String>): Result<Map<String, Int>> = safeCall {
+        if (jobIds.isEmpty()) return@safeCall emptyMap()
+        val encoded = jobIds.joinToString(",", prefix = "in.(", postfix = ")")
+        val rows = runCatching {
+            jobApi.getApplicationJobIds(
+                jobIdIn = encoded,
+                select = Queries.APPLICATION_JOB_ID_SELECT,
+            )
+        }.getOrNull().orEmpty()
+
+        rows.mapNotNull { it.jobId?.takeIf { id -> id.isNotBlank() } }
+            .groupingBy { it }
+            .eachCount()
+    }
+
     /** Güven skoru (RPC §3). Yanıt şeması esnek olduğu için toleranslı okunur. */
     suspend fun getCompanyTrustScore(companyId: String): Result<TrustScore> = safeCall {
         if (companyId.isBlank()) return@safeCall TrustScore.empty()

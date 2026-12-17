@@ -19,9 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assignment
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Schedule
@@ -40,29 +38,24 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stajyeri.android.core.AppConstants
-import com.stajyeri.android.core.formatDate
 import com.stajyeri.android.core.formatRelativeDate
 import com.stajyeri.android.data.remote.dto.ApplicationDto
 import com.stajyeri.android.rememberAppContainer
 import com.stajyeri.android.ui.components.ApplicationStatusBadge
+import com.stajyeri.android.ui.components.ApplicationStepper
 import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.EmptyState
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.LoadingState
-import com.stajyeri.android.ui.components.NoticeCard
 import com.stajyeri.android.ui.components.PrimaryButton
 import com.stajyeri.android.ui.components.SecondaryButton
 import com.stajyeri.android.ui.components.SoftBadge
 import com.stajyeri.android.ui.components.StajyeriCard
 import com.stajyeri.android.ui.components.StajyeriTopBar
-import com.stajyeri.android.ui.theme.Accent
-import com.stajyeri.android.ui.theme.AccentSoft
 import com.stajyeri.android.ui.theme.Bg
 import com.stajyeri.android.ui.theme.Navy
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
-import com.stajyeri.android.ui.theme.Success
-import com.stajyeri.android.ui.theme.SuccessSoft
 import com.stajyeri.android.ui.theme.TextSoft
 import com.stajyeri.android.ui.theme.TextStrong
 
@@ -199,26 +192,12 @@ private fun ApplicationCard(
             job?.programType?.let {
                 SoftBadge(text = AppConstants.programLabel(it))
             }
-            if (application.guardianStatus == AppConstants.GUARDIAN_PENDING) {
-                SoftBadge(
-                    text = "Veli onayı bekleniyor",
-                    containerColor = AccentSoft,
-                    contentColor = Accent,
-                    borderColor = AccentSoft,
-                )
-            }
         }
 
-        // İşveren yanıtı
-        if (application.respondedAt != null) {
-            Spacer(Modifier.height(10.dp))
-            NoticeCard(
-                text = "İşveren yanıt verdi · ${formatDate(application.respondedAt)}",
-                icon = Icons.Rounded.CheckCircle,
-                containerColor = SuccessSoft,
-                contentColor = Success,
-            )
-        }
+        // Görsel ilerleme şeridi — "Başvurdun → Veli onayı → İşveren yanıtı → Staj onayı".
+        // Durum rozeti ve "veli onayı bekleniyor" bandını tekrar etmez; yeni eylem de eklemez.
+        Spacer(Modifier.height(12.dp))
+        ApplicationStepper(application = application)
 
         Spacer(Modifier.height(12.dp))
 

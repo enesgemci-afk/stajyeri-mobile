@@ -10,7 +10,7 @@
 //    c) Arama — TEK alan; tıklayınca İlanlar sekmesine gider
 //    d) İstatistik şeridi — renkli ikonlu kritik sayılar (sözleşme §5)
 //    e) MESLEK ALANLARI karuseli — yatay sürüklenen görsel kartlar
-//    f) Öne Çıkan İlanlar (üye: "Sana Özel") — JobRowView
+//    f) Öne Çıkan İlanlar (üye: "Sana Özel") — JobPostCardView
 //    g) NASIL ÇALIŞIR? — 4+1 görsel adım akışı
 //    h) KARIYER ARAÇLARI — renkli ikonlu 2 sütunlu ızgara
 //    i) MESEM rehberi — kademeli açılım (CollapsibleSection)
@@ -402,10 +402,10 @@ struct HomeView: View {
                         action: { router.openJobs() }
                     )
                 } else {
-                    VStack(spacing: AppSpacing.sm) {
-                        ForEach(Array(personalJobs.prefix(3).enumerated()), id: \.element.id) { index, job in
-                            FeaturedJobCard(job: job,
-                                            socialProof: JobRowView.socialProof(at: index)) {
+                    VStack(spacing: AppSpacing.md) {
+                        ForEach(Array(personalJobs.prefix(3)), id: \.element.id) { job in
+                            JobPostCardView(job: job,
+                                            applicantCount: viewModel.applicantCount(for: job.id)) {
                                 if isGuest {
                                     router.requireLogin()
                                 } else {
@@ -635,116 +635,6 @@ struct HomeView: View {
             cvHint = "\(missing.count) alan eksik. Deneyim alanını doldurunca hızlı başvuru açılır."
         } else {
             cvHint = "\(missing.count) alan eksik: \(missing.joined(separator: ", "))"
-        }
-    }
-}
-
-// MARK: - Öne çıkan ilan kartı (zengin görünüm)
-
-/// Ana sayfadaki öne çıkan ilan kartı — logo, başlık, meta, etiketler ve
-/// hızlı başvuru butonu tek kartta birleşir.
-private struct FeaturedJobCard: View {
-    let job: JobPost
-    let socialProof: String
-    let onQuickApply: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            NavigationLink(value: job) {
-                VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                    HStack(alignment: .top, spacing: AppSpacing.sm) {
-                        CompanyLogoView(logoUrl: job.companyDetails?.logoUrl,
-                                        name: job.companyName,
-                                        size: 48,
-                                        cornerRadius: 13)
-
-                        VStack(alignment: .leading, spacing: AppSpacing.xxs) {
-                            Text(job.title)
-                                .fontCardTitle()
-                                .foregroundColor(AppColor.textStrong)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-
-                            Text("\(job.companyName ?? "İşletme") · \(job.locationText)")
-                                .fontMeta()
-                                .foregroundColor(AppColor.textSoft)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-
-                    // Etiketler (kart başına en fazla 3)
-                    HStack(spacing: AppSpacing.xs) {
-                        if job.companyDetails?.hasMasterTrainer == true {
-                            TrustBadge()
-                        }
-                        BadgeView(text: job.fieldDisplay, style: .primary)
-                        if let amenity = amenityText {
-                            BadgeView(text: amenity, style: .neutral)
-                        }
-                    }
-                    .lineLimit(1)
-
-                    // Sosyal kanıt + ücret
-                    HStack(spacing: AppSpacing.xs) {
-                        Image(systemName: "person.2.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(AppColor.textFaint)
-                            .accessibilityHidden(true)
-                        Text(socialProof)
-                            .fontMeta()
-                            .foregroundColor(AppColor.textSoft)
-                            .lineLimit(1)
-
-                        Spacer(minLength: AppSpacing.xs)
-
-                        if let wage = job.wageInfo, !wage.isEmpty {
-                            Text(wage)
-                                .fontBadge()
-                                .foregroundColor(AppColor.success)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(AppColor.success.opacity(0.14))
-                                .clipShape(Capsule())
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                .padding(AppSpacing.md)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            // Hızlı başvuru
-            HStack(spacing: AppSpacing.sm) {
-                QuickApplyButton(action: onQuickApply)
-
-                Spacer(minLength: AppSpacing.xs)
-
-                Text(job.createdText)
-                    .fontMeta()
-                    .foregroundColor(AppColor.textFaint)
-                    .lineLimit(1)
-            }
-        }
-        .padding(AppSpacing.sm)
-        .background(AppColor.surface)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
-                .stroke(AppColor.border, lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var amenityText: String? {
-        switch (job.hasShuttle == true, job.hasLunch == true) {
-        case (true, true): return "Servis + Yemek"
-        case (true, false): return "Servis"
-        case (false, true): return "Yemek"
-        default: return nil
         }
     }
 }
