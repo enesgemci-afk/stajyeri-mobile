@@ -205,15 +205,14 @@ fun JobCard(
 
 /**
  * Servis / yemek bilgisi tek etikette toplanır (kart başına en fazla 3 etiket).
- * iOS `JobCardView.amenityText` ile birebir.
+ * iOS `JobPostCardView.amenityText` ile birebir.
  */
-private fun amenityText(job: JobPostDto): String? =
-    when (job.hasShuttle == true, job.hasLunch == true) {
-        (true, true) -> "Servis + Yemek"
-        (true, false) -> "Servis"
-        (false, true) -> "Yemek"
-        else -> null
-    }
+private fun amenityText(job: JobPostDto): String? = when {
+    job.hasShuttle == true && job.hasLunch == true -> "Servis + Yemek"
+    job.hasShuttle == true -> "Servis"
+    job.hasLunch == true -> "Yemek"
+    else -> null
+}
 
 /**
  * Ücret rozeti (yeşil = kazanç). Ücret yoksa **kontenjan** gösterilir
