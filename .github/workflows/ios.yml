@@ -43,10 +43,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     # NOT: Bu iş "macos-15" yerine "macos-latest" havuzunu kullanır.
-    # İki iOS işi aynı havuzda çalıştığında simülatör işi kuyrukta kalıp
-    # 15 dakika sonra GitHub tarafından iptal ediliyordu (cihaz işi yeşil,
-    # koşu sonucu: failure). Farklı havuz + paralel çalıştırma sayesinde
-    # ikisi de aynı anda runner alabiliyor.
+    # GitHub "macos-latest" etiketini macOS 26 (Arm64) imajına taşıdı;
+    # "macos-15" havuzu küçüldü ve kapasitesi doldu (koşu 50167585602:
+    # simülatör yeşil, cihaz .ipa 15 dk kuyrukta kalıp iptal).
+    # Cihaz (.ipa) işi de artık aynı havuzda çalışıyor.
     #
     # Cihaz derlemesi kırılırsa da simülatör kontrolü yapılsın (tanı için).
     if: ${{ !cancelled() }}
@@ -218,7 +218,15 @@ jobs:
   # ---------------------------------------------------------------
   device:
     name: Derle (Cihaz .ipa)
-    runs-on: macos-15
+    # NOT (2026-12-18): Bu iş daha once "macos-15" havuzundaydi ve
+    # 15 dakika kuyrukta kalip GitHub tarafindan IPTAL ediliyordu
+    # (kosu 50167585602: simulator YESIL, cihaz .ipa iptal).
+    # Sebep: GitHub "macos-latest" etiketini macOS 26 (Arm64) imajina
+    # tasidi; macos-15 havuzu kuculdu ve kapasitesi doldu.
+    # Cozum: her iki is de "macos-latest" (macOS 26 Arm64) havuzuna alindi.
+    # Bu havuz ayni gun 4 saniyede runner verdi; Xcode'in en guncel surumu
+    # zaten "En guncel Xcode'u sec" adimi ile seciliyor.
+    runs-on: macos-latest
     timeout-minutes: 45
 
     defaults:
