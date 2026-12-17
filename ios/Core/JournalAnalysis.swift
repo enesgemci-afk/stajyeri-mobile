@@ -145,9 +145,8 @@ enum JournalAnalysisEngine {
             && !excusedDates.contains(todayStart)
 
         var missingDays: [Date] = []
-        if !entryDates.isEmpty,
-           let first = entryDates.min(),
-           let last = addDays(-1, to: todayStart) {
+        if !entryDates.isEmpty, let first = entryDates.min() {
+            let last = addDays(-1, to: todayStart)
             var cursor = first
             while cursor <= last {
                 if isoWeekday(cursor) <= weekdayCount
@@ -258,9 +257,10 @@ enum JournalAnalysisEngine {
         let first = sorted.first.map { startOfDay($0.date) }
 
         var lines: [String] = []
+        let trimmedSchool = schoolName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         lines.append("STAJ DEFTERİ")
         lines.append("Öğrenci: \(studentName.isEmpty ? "-" : studentName)")
-        lines.append("Okul: \(schoolName?.trimmingCharacters(in: .whitespacesAndNewlines).flatMap { $0.isEmpty ? nil : $0 } ?? "-")")
+        lines.append("Okul: \(trimmedSchool.isEmpty ? "-" : trimmedSchool)")
         lines.append("İşletme: \(companyName.isEmpty ? "-" : companyName)")
         lines.append("İlan: \(jobTitle.isEmpty ? "-" : jobTitle)")
         lines.append("Kayıt dönemi: \(first.map { dayFormatter.string(from: $0) } ?? "-") – \(dayFormatter.string(from: startOfDay(today)))")
