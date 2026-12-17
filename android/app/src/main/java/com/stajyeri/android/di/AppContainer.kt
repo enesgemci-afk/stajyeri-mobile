@@ -3,6 +3,7 @@ package com.stajyeri.android.di
 import android.content.Context
 import com.stajyeri.android.data.SessionManager
 import com.stajyeri.android.data.local.LocalFavoritesStore
+import com.stajyeri.android.data.local.LocalJournalStore
 import com.stajyeri.android.data.remote.SupabaseClient
 import com.stajyeri.android.data.repository.ApplicationRepository
 import com.stajyeri.android.data.repository.AuthRepository
@@ -85,6 +86,13 @@ class AppContainer(context: Context) {
     val stajEntryRepository: StajEntryRepository by lazy {
         StajEntryRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
     }
+
+    /**
+     * Staj Defteri cihaz ayarları — **local-first**.
+     * Canlı DB'de "izin günü" ve "hedef saat" kavramları yok; bu ikisi
+     * cihazda saklanır (API_CONTRACT.md §4.9).
+     */
+    val localJournalStore by lazy { LocalJournalStore(appContext) }
 
     val trainerRatingRepository: TrainerRatingRepository by lazy {
         TrainerRatingRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)

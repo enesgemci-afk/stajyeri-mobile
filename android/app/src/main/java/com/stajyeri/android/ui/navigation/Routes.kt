@@ -36,7 +36,7 @@ object Routes {
 
     const val JOB_DETAIL = "job_detail/{jobId}"
     const val APPLY = "apply/{jobId}"
-    const val STAJ_ENTRIES = "staj_entries/{applicationId}/{studentId}"
+    const val STAJ_ENTRIES = "staj_entries/{applicationId}/{studentId}/{status}"
     const val TRAINER_RATING = "trainer_rating/{applicationId}/{companyId}/{studentId}"
     const val BLOG_POST = "blog/{slug}"
 
@@ -46,8 +46,8 @@ object Routes {
     // edildiği için tutarlı davranış sağlanır.
     fun jobDetail(jobId: String) = "job_detail/${Uri.encode(jobId)}"
     fun apply(jobId: String) = "apply/${Uri.encode(jobId)}"
-    fun stajEntries(applicationId: String, studentId: String) =
-        "staj_entries/${Uri.encode(applicationId)}/${Uri.encode(studentId)}"
+    fun stajEntries(applicationId: String, studentId: String, status: String) =
+        "staj_entries/${Uri.encode(applicationId)}/${Uri.encode(studentId)}/${Uri.encode(status)}"
 
     /** Staj Kalite Puanı — onaylı başvurudan işletmeyi değerlendirme. */
     fun trainerRating(applicationId: String, companyId: String, studentId: String) =

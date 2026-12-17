@@ -47,6 +47,12 @@ object Messages {
     const val STAJ_ENTRY_DUPLICATE = "Bu tarih için zaten bir kayıt var. Başka bir gün seçin."
     const val STAJ_ENTRY_ONLY_APPROVED =
         "Staj Defteri'ni yalnızca başvurusu onaylanan (Olumlu) stajlar için kullanabilirsin."
+    const val STAJ_ENTRY_DAILY_NOTICE =
+        "3308 sayılı Kanun gereği staj defterini günlük olarak doldur. Her gün için yapılan işi yaz; aynı güne ikinci kayıt eklenemez."
+    const val STAJ_ENTRY_EMPTY_HINT =
+        "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
+    const val STAJ_ENTRY_EMPTY_HINT_BLOCKED =
+        "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
     const val STAJ_ENTRY_SAVED = "Staj defteri kaydı eklendi."
     const val STAJ_ENTRY_UPDATED = "Staj defteri kaydı güncellendi."
     const val STAJ_ENTRY_DELETED = "Staj defteri kaydı silindi."

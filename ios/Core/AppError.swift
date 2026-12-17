@@ -62,6 +62,12 @@ enum ErrorTexts {
     static let kvkk = "Devam etmek için KVKK Aydınlatma Metni'ni onaylamanız gerekiyor."
     static let emailRegistered = "Bu e-posta adresi ile zaten bir hesabınız var. Lütfen giriş yapın."
 
+    // Staj Defteri (API_CONTRACT §4.9) — Android `Messages` ile birebir
+    static let stajEntryOnlyApproved = "Staj Defteri'ni yalnızca başvurusu onaylanan (Olumlu) stajlar için kullanabilirsin."
+    static let stajEntryDailyNotice = "3308 sayılı Kanun gereği staj defterini günlük olarak doldur. Her gün için yapılan işi yaz; aynı güne ikinci kayıt eklenemez."
+    static let stajEntryEmptyHint = "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
+    static let stajEntryEmptyHintBlocked = "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
+
     // İMEP / 3308 Teşvik Simülatörü
     static let imepLeadInvalid = "Lütfen ad soyad ve telefon alanlarını doldurun."
     static let imepLeadSent = "Talebiniz alındı! İMEP danışmanımız en kısa sürede sizi arayacak."

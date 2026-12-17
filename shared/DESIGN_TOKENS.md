@@ -171,6 +171,31 @@ Android `ApplicationStepper.kt` · iOS `ApplicationStepperView.swift` — yeni e
 
 Daire 26px · bağlantı çizgisi 2px (`primary` tamamlanan, `border` bekleyen).
 
+### Defter kontrol paneli (Staj Defteri)
+
+Android `JournalControlCard.kt` · iOS `JournalControlCard.swift` — iki platformda
+**birebir** aynı sıra ve metinler:
+
+| Katman | İçerik | Token |
+|---|---|---|
+| 1 | başlık "Defter Kontrolü" + sağda ilerleme açıklaması | `primary` ikon · `textStrong` · `textSoft` |
+| 2 | ilerleme halkası 64 (7px) + 3 sayı kutusu: Gün · Saat · Seri | `primary` (hedef varsa) / `success` (yoksa) · `fill2` kutu |
+| 3 | durum bandı (bilgi / dikkat / başarı) | `primary` · `accent` (uyarı) · `success` |
+| 4 | eksik gün satırları — tarihe dokununca o güne yaz, "İzin" ile çıkar | `fill2` zemin · `border` ayraç · `textStrong` |
+| 5 | hedef saat alanı + "okulundan öğren" ipucu | Input token · `textFaint` ipucu |
+| 6 | eylemler — "Bu günü yaz" (yalnızca eksikse) · "Haftayı Kopyala" · "Defteri Paylaş" | `primary` birincil · `secondary` iki buton |
+
+- **Durum rengi anlamı:** bilgi = `primary` (teal), dikkat = `accent` (turuncu),
+  başarı = `success` (yeşil). Gri yalnızca pasif/ikincil metindir.
+- **Eylem sayısı kuralı:** ekranda toplam **3–4** eylem. "Yeni Gün Ekle" alt
+  sabit çubuktadır; eksik gün satırındaki "İzin" **bağlamsal** bir satır
+  kontrolüdür ve eylem sayısına girmez.
+- **Hedef saat yoksa** halka "3/5" yazar (bu hafta N/5 gün); hedef varsa "%42"
+  yazar ve altında "90 / 240 saat" gösterilir. Uygulama kanuni süreyi
+  **uydurmaz** — hedefi öğrenci okulundan girer.
+- Panelin verisi **cihazda** hesaplanır (`shared/JOURNAL_RULES.md`); izin günü
+  ve hedef saat **local-first** saklanır.
+
 ## Dokunsal Geri Bildirim (haptic)
 
 İki platformda **birebir** aynı eylemler:

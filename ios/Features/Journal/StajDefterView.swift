@@ -2,26 +2,27 @@
 //  StajDefterView.swift
 //  Stajyeri
 //
-//  Staj Defteri: hero (şirket + durum), günlük ListGroup satırları ve
-//  alt sabit "Yeni Gün Ekle" eylem çubuğu. API_CONTRACT.md §4.9.
+//  Staj Defteri — **Kontrol Merkezi**.
+//  Hero (şirket + durum), kontrol kartı (eksik gün · ilerleme · hedef saat),
+//  günlük listesi ve alt sabit "Yeni Gün Ekle" eylem çubuğu.
 //
-//  Tasarım sözleşmesi:
-//    • Teal = eylem, yeşil = onay, turuncu = dikkat, gri = pasif.
-//    • Kutu/çizgi yerine ListGroup + boşluk.
-//    • Yeni gün formu sheet içinde; UNIQUE(application_id, entry_date)
-//      ihlali için "Bu gün için zaten kayıt var." uyarısı gösterilir.
+//  Android `ui/staj/StajEntriesScreen.kt` ile **birebir** aynı sıra ve
+//  metinler. Sözleşme: `shared/JOURNAL_RULES.md`, API_CONTRACT.md §4.9.
 //
 
 import SwiftUI
+import UIKit
 
 struct StajDefterView: View {
 
     let application: Application
 
     @StateObject private var viewModel: StajDefterViewModel
-    @Environment(\.dismiss) private var dismiss
 
     @State private var duplicateWarning: String?
+    @State private var showShareSheet = false
+    @State private var shareReport = ""
+    @State private var targetSaveTask: Task<Void, Never>?
 
     init(application: Application) {
         self.application = application
@@ -29,15 +30,19 @@ struct StajDefterView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                heroSection
-                statsSection
-                noticeSection
-                entriesSection
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                    heroSection
+                    controlSection
+                    noticeSection
+                    entriesSection
+                }
+                .padding(.top, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.bottomBar)
             }
-            .padding(.top, AppSpacing.lg)
-            .padding(.bottom, AppSpacing.bottomBar)
+
+            toastOverlay
         }
         .background(AppColor.bg.ignoresSafeArea())
         .navigationTitle("Staj Defteri")
@@ -50,6 +55,21 @@ struct StajDefterView: View {
         }
         .sheet(isPresented: $viewModel.showEditor) {
             editorSheet
+        }
+        .sheet(isPresented: $showShareSheet) {
+            ActivityView(activityItems: [shareReport])
+        }
+        .onChange(of: viewModel.targetInput) { newValue in
+            handleTargetInputChange(newValue)
+        }
+        .onChange(of: viewModel.toastMessage) { newValue in
+            guard let newValue else { return }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 2_600_000_000)
+                if viewModel.toastMessage == newValue {
+                    viewModel.toastMessage = nil
+                }
+            }
         }
         .alert("Bilgi", isPresented: Binding(
             get: { viewModel.message != nil },
@@ -101,46 +121,49 @@ struct StajDefterView: View {
         }
     }
 
-    // MARK: - İstatistikler
+    // MARK: - Kontrol merkezi
 
-    private var statsSection: some View {
-        HStack(spacing: AppSpacing.xs) {
-            statBox(value: "\(viewModel.entries.count)", label: "Kayıtlı Gün")
-            statBox(value: "\(viewModel.totalHours)", label: "Toplam Saat")
-            statBox(value: dayMonthText(Date()), label: "Bugün")
-        }
+    private var controlSection: some View {
+        JournalControlCard(
+            analysis: viewModel.analysis,
+            targetInput: $viewModel.targetInput,
+            onWriteDay: { day in
+                viewModel.openNew(on: day)
+            },
+            onWriteToday: {
+                viewModel.openNew(on: Date())
+            },
+            onToggleExcused: { day in
+                viewModel.toggleExcused(day)
+            },
+            onCopyWeek: {
+                copyWeeklyReport()
+            },
+            onShareAll: {
+                shareFullReport()
+            }
+        )
         .padding(.horizontal, AppSpacing.md)
-    }
-
-    private func statBox(value: String, label: String) -> some View {
-        VStack(spacing: AppSpacing.xxs) {
-            Text(value)
-                .font(AppFont.font(size: 17, weight: .semibold))
-                .foregroundColor(AppColor.textStrong)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .fontMeta()
-                .foregroundColor(AppColor.textSoft)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.sm)
-        .background(AppColor.fill2)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value)")
     }
 
     // MARK: - Bilgi notu
 
     private var noticeSection: some View {
-        NoticeBanner(
-            text: "3308 sayılı Kanun gereği staj defterini günlük olarak doldur. Her gün için yapılan işi yaz; aynı güne ikinci kayıt eklenemez.",
-            style: .primary,
-            icon: "book.closed"
-        )
+        VStack(spacing: AppSpacing.xs) {
+            NoticeBanner(
+                text: ErrorTexts.stajEntryDailyNotice,
+                style: .primary,
+                icon: "book.closed"
+            )
+
+            if !viewModel.canAddEntry {
+                NoticeBanner(
+                    text: ErrorTexts.stajEntryOnlyApproved,
+                    style: .warning,
+                    icon: "exclamationmark.triangle.fill"
+                )
+            }
+        }
         .padding(.horizontal, AppSpacing.md)
     }
 
@@ -168,8 +191,8 @@ struct StajDefterView: View {
                     icon: "book.closed",
                     title: "Defterin henüz boş",
                     message: viewModel.canAddEntry
-                        ? "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
-                        : "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
+                        ? ErrorTexts.stajEntryEmptyHint
+                        : ErrorTexts.stajEntryEmptyHintBlocked
                 )
             } else {
                 ListGroup(header: "Günlükler",
@@ -288,6 +311,8 @@ struct StajDefterView: View {
         }
     }
 
+    // MARK: - Kaydet
+
     /// Kaydet — aynı güne ikinci kayıt isteğini sunucuya ulaşmadan önce yakalar.
     private func saveTapped() {
         if viewModel.editingEntry == nil {
@@ -301,13 +326,61 @@ struct StajDefterView: View {
         Task { await viewModel.save() }
     }
 
-    // MARK: - Tarih biçimleri
+    // MARK: - Rapor eylemleri
 
-    private func dayMonthText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "tr_TR")
-        formatter.dateFormat = "d MMM"
-        return formatter.string(from: date)
+    private func copyWeeklyReport() {
+        let report = viewModel.buildWeeklyReport()
+        guard !report.isEmpty else {
+            viewModel.toastMessage = "Bu haftanın özeti için kayıt yok."
+            return
+        }
+        UIPasteboard.general.string = report
+        viewModel.toastMessage = "Haftalık özet panoya kopyalandı."
+    }
+
+    private func shareFullReport() {
+        let report = viewModel.buildFullReport()
+        guard !report.isEmpty else {
+            viewModel.toastMessage = "Paylaşılacak defter kaydı yok."
+            return
+        }
+        shareReport = report
+        showShareSheet = true
+    }
+
+    // MARK: - Hedef saat (local-first)
+
+    private func handleTargetInputChange(_ newValue: String) {
+        let digits = newValue.filter { $0.isNumber }
+        if digits != newValue {
+            viewModel.targetInput = digits
+        }
+        targetSaveTask?.cancel()
+        targetSaveTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            viewModel.setTargetHours(Int(digits))
+        }
+    }
+
+    // MARK: - Toast
+
+    @ViewBuilder
+    private var toastOverlay: some View {
+        if let message = viewModel.toastMessage {
+            Text(message)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(AppColor.onBrand)
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, 10)
+                .background(AppColor.primary)
+                .clipShape(Capsule())
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.bottom, AppSpacing.bottomBar)
+                .shadow(color: AppColor.navyDeep.opacity(0.18), radius: 10, y: 4)
+                .transition(.opacity)
+                .accessibilityAddTraits(.isStaticText)
+        }
     }
 }
 
@@ -324,7 +397,7 @@ private struct JournalRow: View {
             // Sol: gün + ay
             VStack(spacing: 2) {
                 Text(dayMonthText)
-                    .font(AppFont.font(size: 15, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundColor(AppColor.primary)
                     .lineLimit(1)
                 Text(weekdayText)
@@ -401,6 +474,19 @@ private struct JournalRow: View {
         guard let hours = entry.hours else { return "—" }
         return "\(hours) sa"
     }
+}
+
+// MARK: - Paylaşım sheet'i
+
+/// iOS aktivite denetleyicisi (Defteri Paylaş → paylaşım sheet'i).
+private struct ActivityView: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 struct StajDefterView_Previews: PreviewProvider {

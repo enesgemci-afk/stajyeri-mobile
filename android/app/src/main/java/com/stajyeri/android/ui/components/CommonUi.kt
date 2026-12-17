@@ -149,6 +149,69 @@ fun StajyeriCard(
     }
 }
 
+// ---------- İlerleme halkası ----------
+
+/**
+ * Yuvarlak ilerleme halkası.
+ *
+ * Kullanım: CV doluluk oranı (Ana Sayfa) ve Staj Defteri ilerlemesi.
+ * `labelOverride` verilirse halka içindeki metin değiştirilir
+ * (defter: hedef saat varsa "%42", yoksa "3/5").
+ */
+@Composable
+fun ProgressRing(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    size: Int = 58,
+    strokeWidth: Float = 7f,
+    color: Color = Primary,
+    labelOverride: String? = null,
+) {
+    val ratio = progress.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier.size(size.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.size(size.dp)) {
+            val stroke = strokeWidth.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = androidx.compose.ui.geometry.Size(
+                this.size.width - stroke,
+                this.size.height - stroke,
+            )
+            drawArc(
+                color = Border,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = arcSize,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = stroke,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                ),
+            )
+            drawArc(
+                color = color,
+                startAngle = -90f,
+                sweepAngle = 360f * ratio,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = arcSize,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = stroke,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                ),
+            )
+        }
+        Text(
+            text = labelOverride ?: "%${(ratio * 100).toInt()}",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = TextStrong,
+        )
+    }
+}
+
 // ---------- Butonlar ----------
 
 @Composable

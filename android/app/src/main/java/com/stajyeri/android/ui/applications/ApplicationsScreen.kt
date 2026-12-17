@@ -62,7 +62,7 @@ import com.stajyeri.android.ui.theme.TextStrong
 @Composable
 fun ApplicationsScreen(
     onOpenJob: (String) -> Unit,
-    onOpenJournal: (String, String) -> Unit,
+    onOpenJournal: (String, String, String) -> Unit,
     onOpenRating: (String, String, String) -> Unit,
 ) {
     val container = rememberAppContainer()
@@ -125,7 +125,7 @@ fun ApplicationsScreen(
 private fun ApplicationCard(
     application: ApplicationDto,
     onOpenJob: (String) -> Unit,
-    onOpenJournal: (String, String) -> Unit,
+    onOpenJournal: (String, String, String) -> Unit,
     onOpenRating: (String, String, String) -> Unit,
 ) {
     val job = application.job
@@ -211,7 +211,7 @@ private fun ApplicationCard(
                 PrimaryButton(
                     text = "Defteri Aç",
                     onClick = {
-                        onOpenJournal(application.id, application.studentId)
+                        onOpenJournal(application.id, application.studentId, application.status)
                     },
                     leadingIcon = Icons.Rounded.MenuBook,
                     modifier = Modifier.weight(1f),

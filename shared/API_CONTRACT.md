@@ -451,6 +451,40 @@ POST   /rest/v1/staj_entries  { application_id, student_id, entry_date, work_don
 ```
 ⚠️ Sadece `applications.status = 'approved'` ise insert çalışır.
 
+#### 4.9.1 Staj Defteri Kontrol Merkezi (yeni uç **yok**)
+
+Defteri "zorunlu belge" üreten bir kontrol merkezine dönüştüren özellik
+**hiçbir yeni API ucu kullanmaz**. Mevcut `staj_entries` okuma/yazma ile
+birlikte hesap **istemci tarafında** yapılır:
+
+| Yetenek | Veri kaynağı | Nerede hesaplanır |
+|---|---|---|
+| Eksik gün tespiti | `staj_entries.entry_date` | cihaz (saf fonksiyon) |
+| İlerleme (gün/saat/seri) | `staj_entries` | cihaz (saf fonksiyon) |
+| Haftalık özet raporu | `staj_entries` | cihaz → pano / paylaşım |
+| Okula teslim belgesi | `staj_entries` + `applications.job_posts` | cihaz → paylaşım |
+| İzin günü | — | **cihazda** (local-first) |
+| Hedef saat | — | **cihazda** (local-first) |
+
+- Motor (saf, test edilebilir): Android `core/JournalAnalysis.kt` ·
+  iOS `Core/JournalAnalysis.swift`
+- Kuralların tek kaynağı: `shared/JOURNAL_RULES.md`
+- Parite denetimi: `scripts/journal-parity.cjs`
+
+**Neden local-first?** Canlı DB'de "izin günü" ve "hedef saat" kavramları
+**yoktur** (`staj_entries` yalnızca `id, application_id, student_id,
+entry_date, work_done, hours, created_at` kolonlarına sahiptir). Favorilerle
+aynı desenle cihazda saklanır; kapsam = `application_id`.
+
+**Hedef saat neden kullanıcıdan alınır?** 3308 kapsamındaki hedef süre
+okulun programına göre değişir. Uygulama kanuni bir sayı uydurmaz; öğrenci
+okulundan öğrendiği değeri girer. Alan boşsa ilerleme halkası
+"bu hafta N/5 gün" anlamına gelir.
+
+**Gizlilik:** Rapor yalnızca öğrencinin **kendi** kayıtlarını içerir; başka
+öğrencinin verisi, yorumu veya puanı rapora girmez. Rapor cihazdan
+paylaşılır, sunucuya yeni bir şey yazılmaz.
+
 ### 4.10 Staj Kalite Puanı — öğrenci değerlendirme döngüsü
 **Nerede görünür:** Başvurularım → onaylı (`approved`) staj → "Stajı Değerlendir".
 İlan detayındaki "İşletme Güven Skoru" kartı bu puanlardan beslenir.

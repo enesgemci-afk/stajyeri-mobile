@@ -203,8 +203,8 @@ fun StajyeriApp() {
             composable(Routes.APPLICATIONS) {
                 ApplicationsScreen(
                     onOpenJob = { jobId -> navController.navigate(Routes.jobDetail(jobId)) },
-                    onOpenJournal = { applicationId, studentId ->
-                        navController.navigate(Routes.stajEntries(applicationId, studentId))
+                    onOpenJournal = { applicationId, studentId, status ->
+                        navController.navigate(Routes.stajEntries(applicationId, studentId, status))
                     },
                     onOpenRating = { applicationId, companyId, studentId ->
                         navController.navigate(Routes.trainerRating(applicationId, companyId, studentId))
@@ -382,11 +382,13 @@ fun StajyeriApp() {
                 arguments = listOf(
                     navArgument("applicationId") { type = NavType.StringType },
                     navArgument("studentId") { type = NavType.StringType },
+                    navArgument("status") { type = NavType.StringType },
                 ),
             ) { entry ->
                 StajEntriesScreen(
                     applicationId = entry.arguments?.getString("applicationId").orEmpty(),
                     studentId = entry.arguments?.getString("studentId").orEmpty(),
+                    applicationStatus = entry.arguments?.getString("status").orEmpty(),
                     onBack = { navController.popBackStack() },
                 )
             }

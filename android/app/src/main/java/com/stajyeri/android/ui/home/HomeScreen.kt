@@ -67,6 +67,7 @@ import com.stajyeri.android.ui.components.Dimens
 import com.stajyeri.android.ui.components.EmptyState
 import com.stajyeri.android.ui.components.JobCard
 import com.stajyeri.android.ui.components.MarketplaceEmptyState
+import com.stajyeri.android.ui.components.ProgressRing
 import com.stajyeri.android.ui.components.ErrorState
 import com.stajyeri.android.ui.components.SkeletonBox
 import com.stajyeri.android.ui.theme.Accent
