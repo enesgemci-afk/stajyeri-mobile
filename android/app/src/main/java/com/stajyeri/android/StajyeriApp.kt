@@ -21,8 +21,6 @@ import com.stajyeri.android.ui.auth.ForgotPasswordScreen
 import com.stajyeri.android.ui.auth.LoginScreen
 import com.stajyeri.android.ui.auth.RegisterScreen
 import com.stajyeri.android.ui.components.StajyeriBottomBar
-import com.stajyeri.android.ui.employer.EmployerJobFormScreen
-import com.stajyeri.android.ui.employer.EmployerPanelScreen
 import com.stajyeri.android.ui.favorites.FavoritesScreen
 import com.stajyeri.android.ui.home.HomeScreen
 import com.stajyeri.android.ui.jobs.JobDetailScreen
@@ -38,7 +36,6 @@ import com.stajyeri.android.ui.staj.StajEntriesScreen
 import com.stajyeri.android.ui.tools.BlogListScreen
 import com.stajyeri.android.ui.tools.BlogPostScreen
 import com.stajyeri.android.ui.tools.FieldTestScreen
-import com.stajyeri.android.ui.tools.ImepSimulatorScreen
 import com.stajyeri.android.ui.tools.InterviewScreen
 import com.stajyeri.android.ui.tools.OnYaziScreen
 import com.stajyeri.android.ui.tools.PatikaScreen
@@ -254,14 +251,15 @@ fun StajyeriApp() {
 
             // ---------- Kariyer Araçları (web pariteliği) ----------
             composable(Routes.TOOLS_HUB) {
+                val context = LocalContext.current
                 ToolsHubScreen(
                     onBack = { navController.popBackStack() },
                     onOpenPatika = { navController.navigate(Routes.PATIKA) },
                     onOpenInterview = { navController.navigate(Routes.INTERVIEW) },
                     onOpenOnYazi = { navController.navigate(Routes.ON_YAZI) },
                     onOpenBlog = { navController.navigate(Routes.BLOG) },
-                    onOpenImep = { navController.navigate(Routes.IMEP_SIMULATOR) },
-                    onOpenEmployer = { navController.navigate(Routes.EMPLOYER_PANEL) },
+                    // Uygulama öğrenci odaklıdır: işveren yönetimi web'de.
+                    onOpenEmployerWeb = { openExternal(context, "https://www.stajyeri.net") },
                 )
             }
 
@@ -299,43 +297,6 @@ fun StajyeriApp() {
                 BlogListScreen(
                     onBack = { navController.popBackStack() },
                     onOpenPost = { slug -> navController.navigate(Routes.blogPost(slug)) },
-                )
-            }
-
-            // ---------- İşveren aracı: 3308 / İMEP Teşvik Simülatörü ----------
-            composable(Routes.IMEP_SIMULATOR) {
-                val context = LocalContext.current
-                ImepSimulatorScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpenLink = { href -> openExternal(context, href) },
-                )
-            }
-
-            // ---------- İşveren Paneli ----------
-            composable(Routes.EMPLOYER_PANEL) {
-                val context = LocalContext.current
-                EmployerPanelScreen(
-                    onBack = { navController.popBackStack() },
-                    onCreateJob = { navController.navigate(Routes.employerJobForm()) },
-                    onEditJob = { jobId -> navController.navigate(Routes.employerJobForm(jobId)) },
-                    onOpenLink = { href -> openExternal(context, href) },
-                )
-            }
-
-            composable(
-                route = Routes.EMPLOYER_JOB_FORM,
-                arguments = listOf(
-                    navArgument("jobId") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    },
-                ),
-            ) { entry ->
-                val jobId = entry.arguments?.getString("jobId").orEmpty()
-                EmployerJobFormScreen(
-                    jobId = jobId.ifBlank { null },
-                    onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() },
                 )
             }
 

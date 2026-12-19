@@ -8,6 +8,14 @@
 Android (Kotlin) ve iOS (Swift) uygulamaları **aynı Supabase projesine** doğrudan bağlanır.
 Ara katman yoktur; her iki uygulama da PostgREST (REST) + GoTrue (auth) uçlarını kullanır.
 
+> **KAPSAM KARARI (2026-12-19) — Uygulama öğrenci odaklıdır.**
+> Mobil uygulama yalnızca **öğrenci** akışlarını içerir: ilan bulma, başvuru,
+> takip, Staj Defteri, CV, kariyer araçları. İşveren yönetimi (panel, ilan formu,
+> başvuru yanıtlama) ve İMEP Teşvik Simülatörü **mobil'de yoktur**; işverenler
+> Kariyer Araçları'ndaki tek satırlık **"İşveren misin?"** yönlendirmesiyle
+> `https://www.stajyeri.net` web sitesine gönderilir (boş pazaryeri ekranındaki
+> çağrıyla aynı desen). §3.4 ve §3.5 yalnızca **web** sözleşmesi olarak korunur.
+
 ```
 Base URL : https://eftlmmunitzrnfenqlbv.supabase.co
 Auth     : GoTrue   →  /auth/v1/...
@@ -110,8 +118,11 @@ Beklenen şema: **PK = `student_id`** (öğrenci başına tek kayıt — upsert 
 **Canlı DB (2026-12-16) durumu:** tablo **yok** → `GET /rest/v1/job_alerts` → `404 PGRST205`.
 İş uyarısı da **cihazda** saklanır (aynı store, anahtarlar `alert_field_<scope>` / `alert_city_<scope>`).
 
-### `simulator_leads` — 3308 / İMEP Teşvik Simülatörü
-Gerçek şema (web `supabase/00_install_all.sql` + web formu + mobil DTO'lar birebir):
+### `simulator_leads` — 3308 / İMEP Teşvik Simülatörü — **mobil'de kullanılmaz**
+> Mobil'den kaldırıldı (öğrenci odaklı kapsam, §3.3). Şema yalnızca **web**
+> (`/tesvik-simulasyon`) sözleşmesi için korunur.
+
+Gerçek şema (web `supabase/00_install_all.sql` + web formu):
 
 | Kolon | Tip | Not |
 |---|---|---|
@@ -248,10 +259,10 @@ gezerken bu RPC **401/42501** döner → sessizce yoksayılmalı, rozet gizlenme
 | `profiles` | ✅ | ✅ | ✅ | ✅ | `email` kolonu **yok**; `full_name`, `phone` var |
 | `student_profiles` | ✅ | ✅ | ✅ | ✅ | `field_name`, `education_level`, `school_name` |
 | `company_details` | ✅ | ✅ | ✅ | ✅ | `logo_url`, `logo_color` de var |
-| `job_posts` | ✅ | ✅ | ✅ | ✅ | İşveren paneli CRUD burada çalışır |
+| `job_posts` | ✅ | ✅ | ✅ | ✅ | İşveren CRUD **yalnızca web'de** (mobil'de kaldırıldı) |
 | `applications` | ✅ (herkese açık) | ✅ | ❌ **politika yok** | ✅ | UPDATE 0 satır döner → **yeniden okuma ile doğrulanır** |
 | `trainer_ratings` | ✅ (yalnızca authenticated) | ✅ (onaylı başvuru) | — | ⚠️ RLS | anon → `[]` |
-| `simulator_leads` | ✅ | ❌ **42501** | — | — | Mobil UI dürüst fallback gösterir |
+| `simulator_leads` | ✅ | ❌ **42501** | — | — | **Yalnızca web** — mobil uç kaldırıldı |
 | `favorites` | ❌ **tablo yok** | ❌ | ❌ | ❌ | Mobil **cihazda** saklar |
 | `job_alerts` | ❌ **tablo yok** | ❌ | ❌ | ❌ | Mobil **cihazda** saklar |
 
@@ -259,12 +270,21 @@ gezerken bu RPC **401/42501** döner → sessizce yoksayılmalı, rozet gizlenme
 ```
 GET /rest/v1/profiles?id=eq.<uid>&select=id,user_type,full_name,phone
 ```
-`user_type`: `student` | `employer`. İşveren Paneli açılışında bu değer okunur;
-`student` rolünde kullanıcıya **"Bu hesap öğrenci hesabı. İlan yönetmek için işveren
-hesabıyla giriş yapın."** uyarısı gösterilir (panel yine de açılır — veri sızdırmaz,
-kendi verisini gösterir).
+`user_type`: `student` | `employer`.
 
-### 3.4 `simulator_leads` — 3308 / İMEP Teşvik Simülatörü (talep formu)
+> **Kapsam kararı (2026-12-19):** Mobil uygulama **öğrenci odaklıdır**. İşveren
+> Paneli, işveren ilan formu ve İMEP Teşvik Simülatörü **mobil'den kaldırıldı**;
+> işverenler Kariyer Araçları'ndaki tek satırlık **"İşveren misin?"** yönlendirmesiyle
+> `https://www.stajyeri.net` web sitesine gönderilir (boş pazaryeri ekranındaki
+> çağrıyla aynı desen). `user_type` kontrolü bu yüzden mobil'de bir akış kapısı
+> değildir; `employer` hesabıyla giren kullanıcı öğrenci arayüzünü görür.
+
+### 3.4 `simulator_leads` — 3308 / İMEP Teşvik Simülatörü (talep formu) — **mobil'de YOK**
+> Bu uç mobil'den **kaldırıldı** (öğrenci odaklı kapsam). Aşağıdaki sözleşme
+> yalnızca **web** (`/tesvik-simulasyon`) için geçerlidir; mobil buralara istek
+> atmaz. İlgili mesaj sabitleri (`IMEP_LEAD_*` / `imepLead*`) ve
+> `ImepRepository` / `ImepService` silindi.
+
 Simülasyonun kendisi **istemci tarafında** çalışır (web `lib/incentiveEngine.ts` ile birebir);
 tek sunucu çağrısı danışmanlık talebi formudur:
 ```
@@ -273,17 +293,18 @@ POST /rest/v1/simulator_leads
   intern_type?, in_osb, estimated_support? }
 ```
 ⚠️ Canlı DB'de INSERT politikası yok → `403 / 42501 row-level security`.
-Mobil davranış (dürüst fallback):
-1. Hata mesajı gizlenmez → `Messages.IMEP_LEAD_FORBIDDEN` / `ErrorTexts.imepLeadForbidden`:
-   *"Talep gönderimi bu cihazdan şu anda kullanılamıyor. Web formundan danışmanlık talebi oluşturabilirsiniz."*
-2. Ekranda **"Web'den talep oluştur"** düğmesi sunulur →
-   `https://www.stajyeri.net/tesvik-simulasyon` (`AppConstants.publicSite` + `publicURL(path:)`).
+Web davranışı (dürüst fallback): hata gizlenmez, kullanıcı web formuna yönlendirilir.
 
 Gövde şekli **web formu ile birebir** olmalıdır:
 web `app/tesvik-simulasyon/page.tsx` satır 62-70 ve web SQL
 `supabase/00_install_all.sql` satır 554-564 esas alınır.
 
-### 3.5 İşveren Paneli uçları (şirket + ilan + başvuru)
+### 3.5 İşveren Paneli uçları (şirket + ilan + başvuru) — **mobil'de YOK**
+
+> Bu uç grubu mobil'den **kaldırıldı** (öğrenci odaklı kapsam; bkz. §3.3).
+> Aşağıdaki sözleşme yalnızca **web işveren paneli** içindir. Mobil'deki
+> `EmployerApi` / `EmployerRepository` / `EmployerService` / `EmployerModels`
+> ve `employer_panel` rotaları silindi. Aşağıda tarihçe olarak korunur.
 
 **Şirket profili**
 ```
@@ -328,13 +349,15 @@ GET /rest/v1/applications?job_posts.company_id=eq.<companyId>
 PATCH /rest/v1/applications?id=eq.<id>   { status, responded_at }
 ```
 Canlı DB'de UPDATE politikası **yok** → PATCH hata vermez, **0 satır** döner.
-Bu yüzden mobil uygulama PATCH sonrası satırı **yeniden okur**
+Bu yüzden **web işveren paneli** PATCH sonrası satırı **yeniden okur**
 (`GET /rest/v1/applications?id=eq.<id>&select=id,status`); durum değişmemişse
-`Messages.EMPLOYER_STATUS_FORBIDDEN` / `ErrorTexts.employerStatusForbidden` gösterilir:
+dürüst hata gösterilir:
 *"Başvuru durumu veritabanı yetkisi nedeniyle bu cihazdan güncellenemiyor.
 Web işveren panelinden güncelleyebilirsiniz."* → **"Web işveren panelinde aç"**
 düğmesi (`https://www.stajyeri.net/isveren/basvurular`) sunulur.
 Sessizce başarılı gösterilmez.
+(Mobil'de bu akış kaldırıldı — mesaj sabitleri `EMPLOYER_STATUS_FORBIDDEN` /
+`employerStatusForbidden` silindi.)
 
 ## 4. Öğrenci Akışları
 
@@ -551,13 +574,13 @@ POST /rest/v1/rpc/get_company_trust_scores { "p_company_id": "<companyId>" }
 
 ## 8. ⚠️ RLS Gerçeği ve Güvenlik Notu
 
-### 8.1 Canlı DB'de olmayan/yetkisiz olan uçlar (2026-12-16)
+### 8.1 Canlı DB'de olmayan/yetkisiz olan uçlar (2026-12-16, güncelleme 2026-12-19)
 | Uç | Durum | Mobil davranış |
 |---|---|---|
 | `favorites` (tüm uçlar) | **404 PGRST205 — tablo yok** | Favoriler **cihazda** saklanır (§4.3) |
 | `job_alerts` (tüm uçlar) | **404 PGRST205 — tablo yok** | İş uyarısı **cihazda** saklanır (§4.6) |
-| `PATCH /applications` | **0 satır** (UPDATE politikası yok) | Satır yeniden okunur; değişmediyse dürüst hata + web yönlendirmesi (§3.5) |
-| `POST /simulator_leads` | **403 / 42501 row-level security** | Hata mesajı gösterilir + "Web'den talep oluştur" düğmesi (§3.4) |
+| `PATCH /applications` | **0 satır** (UPDATE politikası yok) | Mobil'de işveren akışı **kaldırıldı**; uç yalnızca web'de (§3.5) |
+| `POST /simulator_leads` | **403 / 42501 row-level security** | Mobil'de İMEP talebi **kaldırıldı**; uç yalnızca web'de (§3.4) |
 
 ### 8.2 Kaynak SQL'de `using (true)` olan politikalar
 Kaynak SQL'de şu politikalar **`using (true)`** — yani anon dahil herkes OKUYABİLİR:

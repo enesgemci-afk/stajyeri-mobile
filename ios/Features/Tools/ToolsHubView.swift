@@ -64,32 +64,38 @@ struct ToolsHubView: View {
                     .buttonStyle(.plain)
                 }
 
-                // İşveren aracı — ayrı grup (ekranda 3-4 aksiyon kuralı korunur).
-                ListGroup(header: "İşveren aracı") {
-                    NavigationLink {
-                        EmployerPanelView()
-                    } label: {
-                        ListRow(icon: "building.2.fill",
-                                iconColor: AppColor.primary,
-                                iconBackground: AppColor.primarySoft,
-                                title: "İşveren Paneli",
-                                subtitle: "İlanınızı yönetin, başvuruları görün")
-                    }
-                    .buttonStyle(.plain)
+                // İşverenlere tek, küçük çıkış — uygulama öğrenci odaklıdır.
+                // İlan verme ve başvuru yönetimi web'de (www.stajyeri.net).
+                Link(destination: URL(string: "https://www.stajyeri.net")!) {
+                    HStack(spacing: AppSpacing.sm) {
+                        Image(systemName: "building.2")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(AppColor.accent)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
 
-                    ListDivider()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("İşveren misin?")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(AppColor.accent)
+                            Text("İlan vermek ve başvuruları yönetmek için web'i kullan.")
+                                .font(.system(size: 12.5, weight: .regular))
+                                .foregroundColor(AppColor.textSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
 
-                    NavigationLink {
-                        ImepSimulatorView()
-                    } label: {
-                        ListRow(icon: "function",
-                                iconColor: AppColor.accent,
-                                iconBackground: AppColor.accentSoft,
-                                title: "Teşvik Simülatörü",
-                                subtitle: "Stajyer almanın maliyeti ve İMEP desteği (3308)")
+                        Spacer(minLength: AppSpacing.xs)
+
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(AppColor.accent)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
+                    .padding(AppSpacing.md)
+                    .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                    .contentShape(Rectangle())
                 }
+                .accessibilityLabel("İşveren misin? İlan vermek ve başvuruları yönetmek için web'i kullan.")
             }
             .padding(.top, AppSpacing.lg)
             .padding(.bottom, AppSpacing.xxxl)

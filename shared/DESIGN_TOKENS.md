@@ -217,5 +217,6 @@ Yaygınlar: `Search`, `MapPin`, `Briefcase`, `Heart`, `Bell`, `User`, `Building2
 
 ## Ses Dili (UI metinleri)
 
-Türkçe, samimi ama profesyonel. Öğrenciye "sen", form/işveren alanlarında "siz".
+Türkçe, samimi ama profesyonel. Öğrenciye "sen"; işverenlere seslenen tek satırlık
+yönlendirmede ("İşveren misin?") nötr "siz" üslubu.
 Örnek: "Doğru Stajı Keşfet", "Staj Bul", "Favorilerim", "Başvurularım", "Aramana devam et".

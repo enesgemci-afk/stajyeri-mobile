@@ -67,23 +67,6 @@ object Messages {
     const val RATING_TRAINER_NAME_REQUIRED = "Usta öğretici adını yazmalısın."
     const val RATING_LOGIN_REQUIRED = "Değerlendirme yapmak için giriş yapmalısın."
 
-    // İMEP / 3308 Teşvik Simülatörü
-    const val IMEP_LEAD_FORM_INVALID = "Lütfen ad soyad ve telefon alanlarını doldurun."
-    const val IMEP_LEAD_SENT = "Talebiniz alındı! İMEP danışmanımız en kısa sürede sizi arayacak."
-    const val IMEP_LEAD_FORBIDDEN =
-        "Talep gönderimi bu cihazdan şu anda kullanılamıyor. Web formundan danışmanlık talebi oluşturabilirsiniz."
-
-    // İşveren Paneli
-    const val EMPLOYER_STATUS_FORBIDDEN =
-        "Başvuru durumu veritabanı yetkisi nedeniyle bu cihazdan güncellenemiyor. Web işveren panelinden güncelleyebilirsiniz."
-    const val EMPLOYER_LOGIN_REQUIRED = "İşveren paneline erişmek için giriş yapmalısın."
-    const val EMPLOYER_COMPANY_REQUIRED = "Önce şirket bilgilerini kaydetmelisin."
-    const val EMPLOYER_TITLE_REQUIRED = "İlan başlığı zorunludur."
-    const val EMPLOYER_CITY_REQUIRED = "İl zorunludur."
-    const val EMPLOYER_DISTRICT_REQUIRED = "İlçe zorunludur."
-    const val EMPLOYER_COMPANY_NAME_REQUIRED = "Şirket adı zorunludur."
-    const val EMPLOYER_JOB_SAVED = "İlanın kaydedildi."
-    const val EMPLOYER_JOB_UPDATED = "İlan güncellendi."
-    const val EMPLOYER_JOB_DELETED = "İlan silindi."
-    const val EMPLOYER_COMPANY_SAVED = "Şirket bilgileriniz kaydedildi."
+    // NOT: İMEP talep ve İşveren Paneli mesajları kaldırıldı — uygulama
+    // öğrenci odaklıdır; işveren yönetimi web'de (www.stajyeri.net).
 }

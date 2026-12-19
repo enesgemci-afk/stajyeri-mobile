@@ -68,21 +68,6 @@ enum ErrorTexts {
     static let stajEntryEmptyHint = "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
     static let stajEntryEmptyHintBlocked = "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
 
-    // İMEP / 3308 Teşvik Simülatörü
-    static let imepLeadInvalid = "Lütfen ad soyad ve telefon alanlarını doldurun."
-    static let imepLeadSent = "Talebiniz alındı! İMEP danışmanımız en kısa sürede sizi arayacak."
-    static let imepLeadForbidden = "Talep gönderimi bu cihazdan şu anda kullanılamıyor. Web formundan danışmanlık talebi oluşturabilirsiniz."
-
-    // İşveren Paneli
-    static let employerStatusForbidden = "Başvuru durumu veritabanı yetkisi nedeniyle bu cihazdan güncellenemiyor. Web işveren panelinden güncelleyebilirsiniz."
-    static let employerLoginRequired = "İşveren paneline erişmek için giriş yapmalısın."
-    static let employerCompanyRequired = "Önce şirket bilgilerini kaydetmelisin."
-    static let employerTitleRequired = "İlan başlığı zorunludur."
-    static let employerCityRequired = "İl zorunludur."
-    static let employerDistrictRequired = "İlçe zorunludur."
-    static let employerCompanyNameRequired = "Şirket adı zorunludur."
-    static let employerJobSaved = "İlanın kaydedildi."
-    static let employerJobUpdated = "İlan güncellendi."
-    static let employerJobDeleted = "İlan silindi."
-    static let employerCompanySaved = "Şirket bilgileriniz kaydedildi."
+    // NOT: İMEP talep ve İşveren Paneli metinleri kaldırıldı — uygulama
+    // öğrenci odaklıdır; işveren yönetimi web'de (www.stajyeri.net).
 }

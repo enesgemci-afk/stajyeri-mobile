@@ -27,12 +27,9 @@ object Routes {
     const val ON_YAZI = "on_yazi"
     const val BLOG = "blog"
 
-    // İşveren aracı — 3308 / İMEP Teşvik Simülatörü (web `/tesvik-simulasyon`)
-    const val IMEP_SIMULATOR = "imep_simulator"
-
-    // İşveren Paneli — iki taraflı pazaryerinin işveren tarafı
-    const val EMPLOYER_PANEL = "employer_panel"
-    const val EMPLOYER_JOB_FORM = "employer_job_form?jobId={jobId}"
+    // NOT: İşveren yönetimi (panel + ilan formu) ve İMEP Teşvik Simülatörü
+    // mobil'de YOK — uygulama öğrenci odaklıdır. İşverenler web'e yönlendirilir
+    // (ToolsHubScreen → "İşveren misin?" satırı → www.stajyeri.net).
 
     const val JOB_DETAIL = "job_detail/{jobId}"
     const val APPLY = "apply/{jobId}"
@@ -55,10 +52,6 @@ object Routes {
 
     /** Kariyer blogu yazısı — slug URL-encode edilir. */
     fun blogPost(slug: String) = "blog/${Uri.encode(slug)}"
-
-    /** İşveren ilan formu — jobId boşsa yeni ilan. */
-    fun employerJobForm(jobId: String? = null): String =
-        if (jobId.isNullOrBlank()) "employer_job_form?jobId=" else "employer_job_form?jobId=${Uri.encode(jobId)}"
 
     /** Alt sekme çubuğunun gösterildiği rotalar. */
     val tabRoutes = listOf(HOME, JOBS, FAVORITES, APPLICATIONS, PROFILE)

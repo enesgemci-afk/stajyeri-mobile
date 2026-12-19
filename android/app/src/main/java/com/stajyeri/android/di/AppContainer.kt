@@ -8,9 +8,7 @@ import com.stajyeri.android.data.remote.SupabaseClient
 import com.stajyeri.android.data.repository.ApplicationRepository
 import com.stajyeri.android.data.repository.AuthRepository
 import com.stajyeri.android.data.repository.CvRepository
-import com.stajyeri.android.data.repository.EmployerRepository
 import com.stajyeri.android.data.repository.FavoritesRepository
-import com.stajyeri.android.data.repository.ImepRepository
 import com.stajyeri.android.data.repository.JobRepository
 import com.stajyeri.android.data.repository.NotificationRepository
 import com.stajyeri.android.data.repository.ProfileRepository
@@ -98,16 +96,7 @@ class AppContainer(context: Context) {
         TrainerRatingRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
     }
 
-    /** 3308 / İMEP Teşvik Simülatörü — danışmanlık talebi (lead) gönderimi. */
-    val imepRepository: ImepRepository by lazy {
-        ImepRepository(studentApi = supabaseClient.studentApi)
-    }
-
-    /** İşveren Paneli — şirket profili, ilan yönetimi ve başvuru listesi. */
-    val employerRepository: EmployerRepository by lazy {
-        EmployerRepository(
-            employerApi = supabaseClient.employerApi,
-            sessionManager = sessionManager,
-        )
-    }
+    // NOT: İşveren Paneli (employerRepository) ve İMEP talep deposu
+    // (imepRepository) kaldırıldı — uygulama öğrenci odaklıdır; işveren
+    // yönetimi web'de (www.stajyeri.net).
 }

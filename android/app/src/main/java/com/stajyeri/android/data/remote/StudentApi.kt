@@ -9,7 +9,6 @@ import com.stajyeri.android.data.remote.dto.NotificationReadUpdate
 import com.stajyeri.android.data.remote.dto.ProfileDto
 import com.stajyeri.android.data.remote.dto.ProfileUpdate
 import com.stajyeri.android.data.remote.dto.ProfileUpsert
-import com.stajyeri.android.data.remote.dto.SimulatorLeadInsert
 import com.stajyeri.android.data.remote.dto.StajEntryDto
 import com.stajyeri.android.data.remote.dto.StajEntryInsert
 import com.stajyeri.android.data.remote.dto.StajEntryUpdate
@@ -187,11 +186,8 @@ interface StudentApi {
     @POST("rest/v1/trainer_ratings")
     suspend fun createTrainerRating(@Body body: TrainerRatingInsert): List<TrainerRatingDto>
 
-    // ---------- simulator_leads (İMEP danışmanlık talebi) ----------
-
-    @Headers("Prefer: return=representation")
-    @POST("rest/v1/simulator_leads")
-    suspend fun createSimulatorLead(@Body body: SimulatorLeadInsert): List<SimulatorLeadInsert>
+    // NOT: simulator_leads (İMEP danışmanlık talebi) ucu kaldırıldı —
+    // uygulama öğrenci odaklıdır; işveren talebi web'de (/tesvik-simulasyon).
 
     // ---------- notifications (§4.8) ----------
 

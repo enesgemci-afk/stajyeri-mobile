@@ -18,11 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assignment
-import androidx.compose.material.icons.rounded.Business
-import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,6 +46,7 @@ import com.stajyeri.android.ui.theme.Info
 import com.stajyeri.android.ui.theme.InfoSoft
 import com.stajyeri.android.ui.theme.Primary
 import com.stajyeri.android.ui.theme.PrimarySoft
+import com.stajyeri.android.ui.theme.TextMuted
 import com.stajyeri.android.ui.theme.TextSoft
 import com.stajyeri.android.ui.theme.TextStrong
 
@@ -56,8 +57,7 @@ fun ToolsHubScreen(
     onOpenInterview: () -> Unit,
     onOpenOnYazi: () -> Unit,
     onOpenBlog: () -> Unit,
-    onOpenImep: () -> Unit,
-    onOpenEmployer: () -> Unit,
+    onOpenEmployerWeb: () -> Unit,
 ) {
     Scaffold(
         containerColor = Bg,
@@ -109,26 +109,40 @@ fun ToolsHubScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // İşveren aracı — ayrı grup (ekranda 3-4 aksiyon kuralı korunur).
-            Text(
-                text = "İşveren aracı",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = TextStrong,
-            )
-            Spacer(Modifier.height(8.dp))
-            StajyeriCard {
-                ToolMenuRow(
-                    icon = Icons.Rounded.Business,
-                    title = "İşveren Paneli",
-                    subtitle = "İlanınızı yönetin, başvuruları görün",
-                    onClick = onOpenEmployer,
+            // İşverenlere tek, küçük çıkış — uygulama öğrenci odaklıdır.
+            // İlan verme ve başvuru yönetimi web'de (www.stajyeri.net).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenEmployerWeb)
+                    .background(AccentSoft, RoundedCornerShape(Dimens.radiusMd))
+                    .padding(Dimens.space12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Work,
+                    contentDescription = null,
+                    tint = Accent,
+                    modifier = Modifier.size(20.dp),
                 )
-                ToolMenuRow(
-                    icon = Icons.Rounded.Calculate,
-                    title = "Teşvik Simülatörü",
-                    subtitle = "Stajyer almanın maliyeti ve İMEP desteği (3308)",
-                    onClick = onOpenImep,
-                    accentIcon = true,
+                Spacer(Modifier.width(Dimens.space8))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "İşveren misin?",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Accent,
+                    )
+                    Text(
+                        text = "İlan vermek ve başvuruları yönetmek için web'i kullan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = Accent,
+                    modifier = Modifier.size(18.dp),
                 )
             }
 
