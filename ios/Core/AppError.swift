@@ -68,6 +68,14 @@ enum ErrorTexts {
     static let stajEntryEmptyHint = "Her staj gününde yaptığın işi kaydet; staj sonunda defterin hazır olsun."
     static let stajEntryEmptyHintBlocked = "Yalnızca onaylı (Olumlu) başvurular için defter tutulabilir."
 
+    // Hesap silme (Apple App Store 5.1.1(v)) — Android `Messages` ile birebir
+    static let accountDeleteTitle = "Hesabımı Sil"
+    static let accountDeleteMessage = "Hesabın ve tüm verilerin kalıcı olarak silinir: başvuruların, staj defterin, değerlendirmelerin, CV'n ve profilin. Bu işlem geri alınamaz."
+    static let accountDeleteConfirm = "Evet, Hesabımı Sil"
+    static let accountDeleteDone = "Hesabın ve tüm verilerin silindi."
+    static let accountDeletePartialPrefix = "Hesabın silindi; ancak şu veriler silinemedi: "
+    static let accountDeleteFailed = "Hesabın silinemedi. İnternet bağlantını kontrol et ve tekrar dene."
+
     // NOT: İMEP talep ve İşveren Paneli metinleri kaldırıldı — uygulama
     // öğrenci odaklıdır; işveren yönetimi web'de (www.stajyeri.net).
 }

@@ -68,6 +68,17 @@ final class JournalPreferences {
     private func keyExcused(_ scope: String) -> String { "journal_excused_\(scope)" }
     private func keyTarget(_ scope: String) -> String { "journal_target_\(scope)" }
 
+    /// Tüm defter ayarlarını (izin günleri + hedef saat) siler — hesap
+    /// silme akışında çağrılır (Apple 5.1.1(v)).
+    func clearAll() {
+        let prefixes = ["journal_excused_", "journal_target_"]
+        for key in defaults.dictionaryRepresentation().keys {
+            if prefixes.contains(where: { key.hasPrefix($0) }) {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+
     // MARK: - Sınırlar
 
     /// Geçerli hedef saat aralığı (okul programına göre makul sınır).

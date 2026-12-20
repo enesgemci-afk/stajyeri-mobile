@@ -5,6 +5,7 @@ import com.stajyeri.android.data.SessionManager
 import com.stajyeri.android.data.local.LocalFavoritesStore
 import com.stajyeri.android.data.local.LocalJournalStore
 import com.stajyeri.android.data.remote.SupabaseClient
+import com.stajyeri.android.data.repository.AccountRepository
 import com.stajyeri.android.data.repository.ApplicationRepository
 import com.stajyeri.android.data.repository.AuthRepository
 import com.stajyeri.android.data.repository.CvRepository
@@ -94,6 +95,14 @@ class AppContainer(context: Context) {
 
     val trainerRatingRepository: TrainerRatingRepository by lazy {
         TrainerRatingRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
+    }
+
+    /**
+     * Hesap silme (Apple App Store 5.1.1(v)) — tüm kişisel veriyi
+     * adım adım siler, dürüst rapor döner.
+     */
+    val accountRepository: AccountRepository by lazy {
+        AccountRepository(studentApi = supabaseClient.studentApi, sessionManager = sessionManager)
     }
 
     // NOT: İşveren Paneli (employerRepository) ve İMEP talep deposu

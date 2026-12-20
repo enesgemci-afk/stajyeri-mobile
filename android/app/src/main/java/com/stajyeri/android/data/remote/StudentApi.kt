@@ -221,4 +221,51 @@ interface StudentApi {
         @Query("is_read") isReadEq: String,
         @Body body: NotificationReadUpdate,
     ): List<NotificationDto>
+
+    // ---------- Hesap silme (Apple App Store 5.1.1(v)) ----------
+    // Sıra: önce alt kayıtlar (başvuru → defter → puan → CV → bildirim),
+    // sonra student_profiles ve profiles. Her adım bağımsızdır;
+    // `AccountRepository` adım adım dürüst rapor üretir.
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/applications")
+    suspend fun deleteApplicationsForStudent(
+        @Query("student_id") studentIdEq: String,
+    ): List<ApplicationDto>
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/staj_entries")
+    suspend fun deleteStajEntriesForStudent(
+        @Query("student_id") studentIdEq: String,
+    ): List<StajEntryDto>
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/trainer_ratings")
+    suspend fun deleteRatingsForStudent(
+        @Query("student_id") studentIdEq: String,
+    ): List<TrainerRatingDto>
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/student_cvs")
+    suspend fun deleteCvForProfile(
+        @Query("profile_id") profileIdEq: String,
+    ): List<StudentCvDto>
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/notifications")
+    suspend fun deleteNotificationsForProfile(
+        @Query("profile_id") profileIdEq: String,
+    ): List<NotificationDto>
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/student_profiles")
+    suspend fun deleteStudentProfileById(
+        @Query("id") idEq: String,
+    ): List<StudentProfileDto>
+
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/profiles")
+    suspend fun deleteProfileById(
+        @Query("id") idEq: String,
+    ): List<ProfileDto>
 }

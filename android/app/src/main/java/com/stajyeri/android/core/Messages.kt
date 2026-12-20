@@ -67,6 +67,17 @@ object Messages {
     const val RATING_TRAINER_NAME_REQUIRED = "Usta öğretici adını yazmalısın."
     const val RATING_LOGIN_REQUIRED = "Değerlendirme yapmak için giriş yapmalısın."
 
+    // Hesap silme (Apple App Store 5.1.1(v)) — iOS `ErrorTexts` ile birebir
+    const val ACCOUNT_DELETE_TITLE = "Hesabımı Sil"
+    const val ACCOUNT_DELETE_MESSAGE =
+        "Hesabın ve tüm verilerin kalıcı olarak silinir: başvuruların, staj defterin, değerlendirmelerin, CV'n ve profilin. Bu işlem geri alınamaz."
+    const val ACCOUNT_DELETE_CONFIRM = "Evet, Hesabımı Sil"
+    const val ACCOUNT_DELETE_DONE = "Hesabın ve tüm verilerin silindi."
+    const val ACCOUNT_DELETE_PARTIAL_PREFIX =
+        "Hesabın silindi; ancak şu veriler silinemedi: "
+    const val ACCOUNT_DELETE_FAILED =
+        "Hesabın silinemedi. İnternet bağlantını kontrol et ve tekrar dene."
+
     // NOT: İMEP talep ve İşveren Paneli mesajları kaldırıldı — uygulama
     // öğrenci odaklıdır; işveren yönetimi web'de (www.stajyeri.net).
 }

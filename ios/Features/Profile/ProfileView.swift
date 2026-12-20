@@ -21,6 +21,8 @@ struct ProfileView: View {
     @StateObject private var overview = ProfileOverviewModel()
 
     @State private var showSignOutConfirmation = false
+    @State private var showDeleteAccountConfirmation = false
+    @State private var isDeletingAccount = false
 
     var body: some View {
         NavigationStack {
@@ -65,6 +67,46 @@ struct ProfileView: View {
                     Task { await session.signOut() }
                 }
                 Button("Vazgeç", role: .cancel) {}
+            }
+            .confirmationDialog(ErrorTexts.accountDeleteTitle,
+                                isPresented: $showDeleteAccountConfirmation,
+                                titleVisibility: .visible) {
+                Button(ErrorTexts.accountDeleteConfirm, role: .destructive) {
+                    deleteAccount()
+                }
+                Button("Vazgeç", role: .cancel) {}
+            } message: {
+                Text(ErrorTexts.accountDeleteMessage)
+            }
+        }
+    }
+
+    // MARK: - Hesap silme (Apple App Store 5.1.1(v))
+
+    /// Hesabı ve tüm kişisel veriyi siler; cihazdaki yerel veriler
+    /// temizlenir, oturum kapanır. Adımlardan biri başarısız olursa
+    /// dürüst uyarı gösterilir (sessiz başarı yok).
+    private func deleteAccount() {
+        guard !isDeletingAccount else { return }
+        isDeletingAccount = true
+        Task {
+            let service = AccountService()
+            let report = await service.deleteAccount()
+            isDeletingAccount = false
+
+            if report.allSucceeded || report.profileDeleted {
+                FavoriteStore.shared.clearAll()
+                JournalPreferences.shared.clearAll()
+                await session.signOut()
+            } else {
+                let message: String
+                if report.studentProfileDeleted || report.applicationsDeleted {
+                    message = ErrorTexts.accountDeletePartialPrefix +
+                        report.failedSteps.joined(separator: ", ")
+                } else {
+                    message = ErrorTexts.accountDeleteFailed
+                }
+                viewModel.message = message
             }
         }
     }
@@ -338,6 +380,20 @@ struct ProfileView: View {
                     showsChevron: false,
                     titleColor: AppColor.danger,
                     action: { showSignOutConfirmation = true })
+
+            ListDivider()
+
+            // Hesabı Sil — Apple App Store 5.1.1(v). Pasif, küçük ve
+            // ayrık: yıkıcı eylem çıkıştan sonra gelir.
+            ListRow(icon: "trash",
+                    iconColor: isDeletingAccount ? AppColor.textMuted : AppColor.danger,
+                    iconBackground: AppColor.danger.opacity(0.12),
+                    title: isDeletingAccount ? "Hesabın siliniyor…" : ErrorTexts.accountDeleteTitle,
+                    showsChevron: false,
+                    titleColor: isDeletingAccount ? AppColor.textMuted : AppColor.danger,
+                    action: {
+                        if !isDeletingAccount { showDeleteAccountConfirmation = true }
+                    })
         }
     }
 

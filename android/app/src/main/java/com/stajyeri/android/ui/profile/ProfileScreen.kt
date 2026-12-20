@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Logout
@@ -46,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stajyeri.android.core.AppConstants
+import com.stajyeri.android.core.Messages
 import com.stajyeri.android.rememberAppContainer
 import com.stajyeri.android.ui.components.ConfirmDialog
 import com.stajyeri.android.ui.components.ErrorState
@@ -79,6 +81,7 @@ fun ProfileScreen(
         factory = viewModelFactory { initializer { ProfileViewModel(container) } }
     )
     val state by viewModel.uiState.collectAsState()
+    val isDeletingAccount by viewModel.isDeletingAccount.collectAsState()
 
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -87,6 +90,7 @@ fun ProfileScreen(
     var educationLevel by remember { mutableStateOf<String?>(null) }
     var initialized by remember { mutableStateOf(false) }
     var logoutConfirm by remember { mutableStateOf(false) }
+    var deleteAccountConfirm by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Bg,
@@ -271,6 +275,30 @@ fun ProfileScreen(
                     }
 
                     Spacer(Modifier.height(8.dp))
+
+                    // ---------- Hesabımı Sil (Apple App Store 5.1.1(v)) ----------
+                    // Pasif, küçük ve ayrık: yıkıcı eylem çıkıştan sonra
+                    // gelir; kullanıcı yanlışlıkla dokunmamalı.
+                    StajyeriCard(
+                        onClick = { if (!isDeletingAccount) deleteAccountConfirm = true },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = null,
+                                tint = if (isDeletingAccount) TextSoft else Danger,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = if (isDeletingAccount) "Hesabın siliniyor…" else Messages.ACCOUNT_DELETE_TITLE,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isDeletingAccount) TextSoft else Danger,
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
@@ -286,6 +314,19 @@ fun ProfileScreen(
                 viewModel.logout(onLoggedOut = onLogout)
             },
             onDismiss = { logoutConfirm = false },
+        )
+    }
+
+    if (deleteAccountConfirm) {
+        ConfirmDialog(
+            title = Messages.ACCOUNT_DELETE_TITLE,
+            message = Messages.ACCOUNT_DELETE_MESSAGE,
+            confirmText = Messages.ACCOUNT_DELETE_CONFIRM,
+            onConfirm = {
+                deleteAccountConfirm = false
+                viewModel.deleteAccount(onDeleted = onLogout)
+            },
+            onDismiss = { deleteAccountConfirm = false },
         )
     }
 }

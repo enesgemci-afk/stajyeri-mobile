@@ -547,6 +547,34 @@ POST /rest/v1/rpc/get_company_trust_scores { "p_company_id": "<companyId>" }
 - Rozet seviyeleri: Altın = turuncu, Gümüş = mavi, Bronz = açık turuncu, Yok = gri.
   Rozet **her zaman etiketle birlikte** gösterilir — renk tek başına anlam taşımaz.
 
+### 4.11 Hesap silme (Apple App Store 5.1.1(v))
+
+> Hesap oluşturulabilen uygulamalarda hesabın **uygulama içinden**
+> silinebilmesi zorunludur. Karşılık: Android `data/repository/AccountRepository.kt`
+> · iOS `Services/AccountService.swift` (birebir aynı akış).
+
+Sıra önemlidir — önce alt kayıtlar (hepsi `Prefer: return=representation`):
+```
+DELETE /rest/v1/applications?student_id=eq.<studentProfileId>
+DELETE /rest/v1/staj_entries?student_id=eq.<studentProfileId>
+DELETE /rest/v1/trainer_ratings?student_id=eq.<studentProfileId>
+DELETE /rest/v1/student_cvs?profile_id=eq.<uid>
+DELETE /rest/v1/notifications?profile_id=eq.<uid>
+DELETE /rest/v1/student_profiles?id=eq.<studentProfileId>
+DELETE /rest/v1/profiles?id=eq.<uid>
+```
+- `<studentProfileId>` önce `GET /rest/v1/student_profiles?profile_id=eq.<uid>&select=id` ile çözülür.
+- Her adım **bağımsız** yürütülür; biri başarısız olursa kalan devam eder ve
+  **dürüst rapor** üretilir (`ACCOUNT_DELETE_PARTIAL_PREFIX` + başarısız adımlar).
+  Sessizce "başarılı" gösterilmez.
+- Cihaz tarafı: favoriler + iş uyarısı (`FavoriteStore`/`LocalFavoritesStore`) ve
+  defter ayarları (`JournalPreferences`/`LocalJournalStore`) temizlenir; oturum kapanır.
+- Tüm tablolarda DELETE politikası **açık** (2026-12-19 canlı probe: 7/7 HTTP 200).
+- Bilinen sınır: GoTrue kimlik kaydı (e-posta) anon yetkiyle silinemez — kalıcı
+  çözüm `SECURITY DEFINER delete_own_account` RPC'si (web repo önerisi).
+  Kişisel veri tablolarının **tamamı** uygulama içinden silinir.
+
+
 ## 5. Hata / Durum Metinleri (web ile birebir)
 
 | Durum | Mesaj |

@@ -103,6 +103,14 @@ class LocalFavoritesStore(context: Context) {
     private fun keyAlertField(scope: String) = "alert_field_$scope"
     private fun keyAlertCity(scope: String) = "alert_city_$scope"
 
+    /**
+     * Tüm favorileri ve iş uyarılarını siler — hesap silme akışında
+     * çağrılır (Apple 5.1.1(v)). Tüm kapsamlar (misafir dahil) temizlenir.
+     */
+    fun clearAll() {
+        prefs.edit().clear().apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "stajyeri_local_favorites"
 

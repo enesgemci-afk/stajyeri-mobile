@@ -50,6 +50,19 @@ final class FavoriteStore {
         }
     }
 
+    /// Tüm favorileri ve iş uyarılarını siler — hesap silme akışında
+    /// çağrılır (Apple 5.1.1(v)). Tüm kapsamlar (misafir dahil) temizlenir.
+    func clearAll() {
+        queue.sync {
+            let prefixes = ["fav_ids_", "alert_field_", "alert_city_"]
+            for key in defaults.dictionaryRepresentation().keys {
+                if prefixes.contains(where: { key.hasPrefix($0) }) {
+                    defaults.removeObject(forKey: key)
+                }
+            }
+        }
+    }
+
     // MARK: - İş uyarısı
 
     /// Kayıtlı iş uyarısı (varsa).

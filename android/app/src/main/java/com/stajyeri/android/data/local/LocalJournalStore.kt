@@ -71,6 +71,14 @@ class LocalJournalStore(context: Context) {
     private fun keyExcused(scope: String) = "journal_excused_$scope"
     private fun keyTarget(scope: String) = "journal_target_$scope"
 
+    /**
+     * Tüm defter ayarlarını (izin günleri + hedef saat) siler — hesap
+     * silme akışında çağrılır (Apple 5.1.1(v)).
+     */
+    fun clearAll() {
+        prefs.edit().clear().apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "stajyeri_local_journal"
 

@@ -3,6 +3,7 @@ package com.stajyeri.android.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stajyeri.android.core.ErrorMapper
+import com.stajyeri.android.core.Messages
 import com.stajyeri.android.di.AppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,10 @@ class ProfileViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    /** Hesap silme işlemi sürüyor mu (butonu kilitlemek için). */
+    private val _isDeletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = _isDeletingAccount.asStateFlow()
 
     private var pendingNotice: String? = null
 
@@ -87,6 +92,37 @@ class ProfileViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.authRepository.logout()
             onLoggedOut()
+        }
+    }
+
+    /**
+     * Hesabı ve tüm kişisel veriyi siler (Apple App Store 5.1.1(v)).
+     * Tüm adımlar başarılıysa [onDeleted] çağrılır (oturum zaten kapandı);
+     * aksi hâlde dürüst bir uyarı gösterilir ve kullanıcı girişte kalır.
+     */
+    fun deleteAccount(onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            _isDeletingAccount.value = true
+            val report = container.accountRepository.deleteAccount(onLocalCleanup = {
+                container.localFavoritesStore.clearAll()
+                container.localJournalStore.clearAll()
+            })
+            _isDeletingAccount.value = false
+
+            if (report.allSucceeded || report.profileDeleted) {
+                // Profil silindi → hesap yok. (Eksik kalan adım varsa da
+                // oturum kapanmıştır; profil satırı artık mevcut değil.)
+                onDeleted()
+            } else {
+                val current = _uiState.value as? ProfileUiState.Success
+                val message = if (report.studentProfileDeleted || report.applicationsDeleted) {
+                    Messages.ACCOUNT_DELETE_PARTIAL_PREFIX + report.failedSteps().joinToString(", ")
+                } else {
+                    Messages.ACCOUNT_DELETE_FAILED
+                }
+                _uiState.value = current?.copy(notice = message)
+                    ?: ProfileUiState.Error(message)
+            }
         }
     }
 }
