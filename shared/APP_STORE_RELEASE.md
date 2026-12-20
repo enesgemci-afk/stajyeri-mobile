@@ -163,8 +163,10 @@ iPhone'da: Ana Sayfa · İlanlar · Başvuru Takibi (pipeline) · **Staj Defteri
 3. Durum çubuğunda pil/tarih doğal kalabilir; simülatör kullanmıyorsanız sorun değil
 4. Gönderim sırası önemli: ilk görüntü **Staj Defteri Kontrol Merkezi** veya **İlan Kartı** olsun (en güçlü ekran)
 
-> Canlı DB'de ilan olmadığı için ilan listesi boş görünür. İnceleme öncesi demo
-> veri eklenecekse (bkz. §7) görüntüleri ondan sonra çekin.
+> Canlı DB'de **8 demo ilan** var (20 Aralık 2026'da eklendi, "Demo — "
+> etiketli). Ekran görüntülerini bu ilanlar görünürken çekin — boş liste
+> görüntüsü göndermeyin. Geri alınması gerekirse:
+> `node scripts/cleanup-demo-data.mjs --force`
 
 ---
 
@@ -178,8 +180,9 @@ E-posta: stajyeri-test-1738879086@example.com
 Uygulama, MESEM/meslek lisesi öğrencileri için staj pazaryeridir.
 
 Notlar:
-1) Pazaryeri şu anda yeni; ilan sayısı az/0 olabilir. Ana akışlar
-   (ilanlar, başvuru, Staj Defteri, kariyer araçları) hesapla gezilebilir.
+1) Pazaryerinde "Demo — " etiketli örnek ilanlar bulunur (8 adet;
+   yeni ürünün tanıtımı için). Ana akışlar (ilanlar, başvuru,
+   Staj Defteri, kariyer araçları) hesapla gezilebilir.
 2) Hesap silme: Profil › Hesap bölümünün altındaki "Hesabımı Sil" —
    onay sonrası tüm veriler silinir ve oturum kapanır. (Test hesabını
    silerseniz yeniden kayıt oluşturabilirsiniz; kayıt açıktır.)
@@ -214,7 +217,7 @@ App Store göndermeden önce **TestFlight (dahili test)** ile kendi iPhone'unuzd
 
 | Risk | Savunma |
 |---|---|
-| **2.1 Uygulama eksik / boş içerik** — pazaryerinde ilan yoksa inceleyici "içerik yok" diyebilir | Demo veri tohumu: `node scripts/seed-demo-data.mjs --force` ("Demo — " etiketli 6 işletme + 8 ilan; `--cleanup --force` ile geri alınabilir). **Karar sizin:** canlıyı boş bırakıp notlarla açıklamak da kabul edilebilir yoldur. |
+| **2.1 Uygulama eksik / boş içerik** — pazaryerinde ilan yoksa inceleyici "içerik yok" diyebilir | ✅ **Demo veri eklendi (20 Aralık 2026):** "Demo — " etiketli 6 işletme + 8 ilan canlıda. Geri alınması gerekirse: `node scripts/cleanup-demo-data.mjs --force`. Ekran görüntülerini bu veriyle çekin. |
 | **4.2 Minimum işlevsellik** — "sadece web sarması" izlenimi | Uygulama yerel özellikler içerir: Staj Defteri (cihazda saklanan izin/hedef, pano, paylaşım), local-first favoriler/iş uyarısı, push'suz bildirim rozeti, offline davranış. İnceleme notlarında belirtildi. |
 | **5.1.1(gizlilik) veri toplama beyanı** | §3'teki Gizlilik etiketi cevapları birebir girilirse sorun çıkmaz |
 | **1.2 UGC** (değerlendirmeler) | Herkese açık yalnızca **sayısal ortalama**; yorum/metin ve öğrenci adı gösterilmez. Kullanıcıya kendi verisi dışında içerik yaratma/yayın alanı sunulmaz. |
