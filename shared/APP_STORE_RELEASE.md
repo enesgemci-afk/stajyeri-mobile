@@ -228,7 +228,7 @@ App Store göndermeden önce **TestFlight (dahili test)** ile kendi iPhone'unuzd
 ## 8. Adım adım süreç (özet)
 
 1. ☐ Apple Developer Program üyeliği (99 USD/yıl) — kimlik doğrulama 1-2 gün sürebilir
-2. ☐ App Store Connect › Yeni Uygulama: ad `Stajyeri — Staj Bul`, dil Türkçe, Bundle ID `net.stayeri.mobile` (önce developer portaldan kaydedin), SKU `stajyeri-ios-1`
+2. ☐ App Store Connect › Yeni Uygulama: ad `Stajyeri — Staj Bul`, dil Türkçe, Bundle ID `net.stajyeri.mobile` (önce developer portaldan kaydedin), SKU `stajyeri-ios-1`
 3. ☐ Fiyatlandırma: **Ücretsiz**
 4. ☐ Bilgi sayfası: §3 metadata'yı gir (açıklama, anahtar kelimeler, URL'ler, kategori)
 5. ☐ Gizlilik: §3 tablosundaki etiketleri işaretle + politika URL'si
