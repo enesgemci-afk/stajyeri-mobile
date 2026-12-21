@@ -70,7 +70,7 @@ object Messages {
     // Hesap silme (Apple App Store 5.1.1(v)) — iOS `ErrorTexts` ile birebir
     const val ACCOUNT_DELETE_TITLE = "Hesabımı Sil"
     const val ACCOUNT_DELETE_MESSAGE =
-        "Hesabın ve tüm verilerin kalıcı olarak silinir: başvuruların, staj defterin, değerlendirmelerin, CV'n ve profilin. Bu işlem geri alınamaz."
+        "Hesabın ve tüm verilerin kalıcı olarak silinir: başvuruların, staj defterin, değerlendirmelerin, CV'n, veli onayların ve profilin. Bu işlem geri alınamaz."
     const val ACCOUNT_DELETE_CONFIRM = "Evet, Hesabımı Sil"
     const val ACCOUNT_DELETE_DONE = "Hesabın ve tüm verilerin silindi."
     const val ACCOUNT_DELETE_PARTIAL_PREFIX =

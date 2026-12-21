@@ -84,8 +84,10 @@ struct ProfileView: View {
     // MARK: - Hesap silme (Apple App Store 5.1.1(v))
 
     /// Hesabı ve tüm kişisel veriyi siler; cihazdaki yerel veriler
-    /// temizlenir, oturum kapanır. Adımlardan biri başarısız olursa
-    /// dürüst uyarı gösterilir (sessiz başarı yok).
+    /// temizlenir, oturum kapanır. Rapor, silme sonrası **kalan satır
+    /// sayısından** doğrulanır — HTTP 200 başarı sanılmaz (RLS bazı
+    /// tablolarda sessizce 0 satır siler; asıl temizlik FK cascade ile
+    /// olur). Kalan veri varsa dürüst uyarı gösterilir (sessiz başarı yok).
     private func deleteAccount() {
         guard !isDeletingAccount else { return }
         isDeletingAccount = true
@@ -94,19 +96,20 @@ struct ProfileView: View {
             let report = await service.deleteAccount()
             isDeletingAccount = false
 
-            if report.allSucceeded || report.profileDeleted {
+            if report.allSucceeded {
+                FavoriteStore.shared.clearAll()
+                JournalPreferences.shared.clearAll()
+                await session.signOut()
+            } else if report.profileDeleted {
+                // Hesap silindi ama bazı veriler kaldı — dürüst uyarı.
+                viewModel.message = ErrorTexts.accountDeletePartialPrefix +
+                    report.failedSteps.joined(separator: ", ")
                 FavoriteStore.shared.clearAll()
                 JournalPreferences.shared.clearAll()
                 await session.signOut()
             } else {
-                let message: String
-                if report.studentProfileDeleted || report.applicationsDeleted {
-                    message = ErrorTexts.accountDeletePartialPrefix +
-                        report.failedSteps.joined(separator: ", ")
-                } else {
-                    message = ErrorTexts.accountDeleteFailed
-                }
-                viewModel.message = message
+                // Hesap silinemedi — oturum açık kalır, yeniden denenebilir.
+                viewModel.message = ErrorTexts.accountDeleteFailed
             }
         }
     }

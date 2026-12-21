@@ -9,6 +9,7 @@ import com.stajyeri.android.data.remote.dto.NotificationReadUpdate
 import com.stajyeri.android.data.remote.dto.ProfileDto
 import com.stajyeri.android.data.remote.dto.ProfileUpdate
 import com.stajyeri.android.data.remote.dto.ProfileUpsert
+import com.stajyeri.android.data.remote.dto.RowIdDto
 import com.stajyeri.android.data.remote.dto.StajEntryDto
 import com.stajyeri.android.data.remote.dto.StajEntryInsert
 import com.stajyeri.android.data.remote.dto.StajEntryUpdate
@@ -257,6 +258,13 @@ interface StudentApi {
         @Query("profile_id") profileIdEq: String,
     ): List<NotificationDto>
 
+    /** Veli onay kayıtları — kişisel veri (veli adı/telefon). Gövde çözülmez. */
+    @Headers("Prefer: return=representation")
+    @DELETE("rest/v1/guardian_consents")
+    suspend fun deleteGuardianConsentsForStudent(
+        @Query("student_id") studentIdEq: String,
+    ): Response<Unit>
+
     @Headers("Prefer: return=representation")
     @DELETE("rest/v1/student_profiles")
     suspend fun deleteStudentProfileById(
@@ -268,4 +276,60 @@ interface StudentApi {
     suspend fun deleteProfileById(
         @Query("id") idEq: String,
     ): List<ProfileDto>
+
+    // ---------- Hesap silme DOĞRULAMASI ----------
+    // 2026-12-21 canlı test: çocuk tabloların doğrudan DELETE'i RLS
+    // tarafından sessizce 0 satır silerek HTTP 200 döner; asıl temizlik
+    // student_profiles + profiles silinirken FK cascade ile olur.
+    // Bu yüzden başarı HTTP durumundan DEĞİL, kalan satır sayısından
+    // belirlenir (dürüst rapor). Anon erişim satırları gizler —
+    // doğrulama daima kullanıcı JWT'si ile yapılır.
+
+    @GET("rest/v1/applications")
+    suspend fun getRemainingApplicationIds(
+        @Query("student_id") studentIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/staj_entries")
+    suspend fun getRemainingStajEntryIds(
+        @Query("student_id") studentIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/trainer_ratings")
+    suspend fun getRemainingRatingIds(
+        @Query("student_id") studentIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/guardian_consents")
+    suspend fun getRemainingGuardianConsentIds(
+        @Query("student_id") studentIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/student_cvs")
+    suspend fun getRemainingCvIds(
+        @Query("profile_id") profileIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/notifications")
+    suspend fun getRemainingNotificationIds(
+        @Query("profile_id") profileIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/student_profiles")
+    suspend fun getRemainingStudentProfileIds(
+        @Query("profile_id") profileIdEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
+
+    @GET("rest/v1/profiles")
+    suspend fun getRemainingProfileIds(
+        @Query("id") idEq: String,
+        @Query("select") select: String,
+    ): List<RowIdDto>
 }

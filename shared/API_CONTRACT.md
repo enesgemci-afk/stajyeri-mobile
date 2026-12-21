@@ -558,18 +558,41 @@ Sıra önemlidir — önce alt kayıtlar (hepsi `Prefer: return=representation`)
 DELETE /rest/v1/applications?student_id=eq.<studentProfileId>
 DELETE /rest/v1/staj_entries?student_id=eq.<studentProfileId>
 DELETE /rest/v1/trainer_ratings?student_id=eq.<studentProfileId>
+DELETE /rest/v1/guardian_consents?student_id=eq.<studentProfileId>
 DELETE /rest/v1/student_cvs?profile_id=eq.<uid>
 DELETE /rest/v1/notifications?profile_id=eq.<uid>
 DELETE /rest/v1/student_profiles?id=eq.<studentProfileId>
 DELETE /rest/v1/profiles?id=eq.<uid>
 ```
 - `<studentProfileId>` önce `GET /rest/v1/student_profiles?profile_id=eq.<uid>&select=id` ile çözülür.
-- Her adım **bağımsız** yürütülür; biri başarısız olursa kalan devam eder ve
-  **dürüst rapor** üretilir (`ACCOUNT_DELETE_PARTIAL_PREFIX` + başarısız adımlar).
-  Sessizce "başarılı" gösterilmez.
-- Cihaz tarafı: favoriler + iş uyarısı (`FavoriteStore`/`LocalFavoritesStore`) ve
-  defter ayarları (`JournalPreferences`/`LocalJournalStore`) temizlenir; oturum kapanır.
-- Tüm tablolarda DELETE politikası **açık** (2026-12-19 canlı probe: 7/7 HTTP 200).
+  **Okunamıyorsa** (ağ hatası) akış hemen başarısız sayılır — veri varken "silindi" gösterilmez.
+  Satır hiç yoksa (boş liste) bu meşru bir durumdur: `student_id` filtreli
+  kategorilerde veri olamaz ve adımlar atlanır.
+- Her adım **bağımsız** yürütülür; hatalar yutulur çünkü gerçek sonuç
+  doğrulamada ölçülür (aşağıda).
+
+**DOĞRULAMALI DÜRÜST RAPOR (kritik — 2026-12-21 canlı test sonucu):**
+Çocuk tabloların (`applications`, `staj_entries`, `trainer_ratings`,
+`guardian_consents`, `student_cvs`, `notifications`) doğrudan DELETE'i RLS
+tarafından **sessizce 0 satır silerek HTTP 200** döner (`return=representation`
+gövdesi `[]`); asıl temizlik `student_profiles` + `profiles` silinirken
+**FK cascade** ile yapılır. Bu yüzden rapor HTTP durumuna DEĞİL, silme sonrası
+kalan satır sayısına bakar:
+```
+GET /rest/v1/<tablo>?select=id  (aynı filtreyle, kullanıcı JWT'si ile)
+→ boş dizi = temiz · dolu dizi = "silinemedi" · okunamadı = "silinemedi"
+```
+- Doğrulama **JWT hâlâ geçerliyken** yapılır (anon erişim satırları gizler).
+- Profil satırı (`profiles`) gerçekten silindiyse: cihaz verileri temizlenir
+  (favoriler + iş uyarısı + defter ayarları) ve oturum kapanır. Kalan veri
+  varsa `ACCOUNT_DELETE_PARTIAL_PREFIX` + kalan kategoriler dürüstçe listelenir.
+- Profil silinemediyse oturum **açık kalır** — kullanıcı uyarıyı okuyup
+  yeniden deneyebilir.
+- Kategori adları (iki platform birebir): başvurular · staj defteri ·
+  değerlendirmeler · veli onayları · CV · bildirimler · öğrenci profili · profil.
+- Bilinen sınır: doğrulama, öğrencinin kendi okuma erişimiyle sınırlıdır
+  (RLS SELECT görünürlüğü); öğrencinin göremediği satır ölçülemez. Ana
+  temizlik mekanizması zaten FK cascade'dir.
 - Bilinen sınır: GoTrue kimlik kaydı (e-posta) anon yetkiyle silinemez — kalıcı
   çözüm `SECURITY DEFINER delete_own_account` RPC'si (web repo önerisi).
   Kişisel veri tablolarının **tamamı** uygulama içinden silinir.

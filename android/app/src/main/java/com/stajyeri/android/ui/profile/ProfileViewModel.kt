@@ -97,8 +97,14 @@ class ProfileViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * Hesabı ve tüm kişisel veriyi siler (Apple App Store 5.1.1(v)).
-     * Tüm adımlar başarılıysa [onDeleted] çağrılır (oturum zaten kapandı);
-     * aksi hâlde dürüst bir uyarı gösterilir ve kullanıcı girişte kalır.
+     * Rapor, silme sonrası **kalan satır sayısından** doğrulanır —
+     * HTTP 200 başarı sanılmaz (RLS bazı tablolarda sessizce 0 satır
+     * siler; asıl temizlik FK cascade ile olur).
+     *
+     * - Tamamen temiz → [onDeleted] çağrılır (oturum kapandı).
+     * - Profil silindi ama veri kaldı → dürüst kısmi uyarı + [onDeleted].
+     * - Profil silinemedi → uyarı gösterilir, **oturum açık kalır**
+     *   (kullanıcı yeniden deneyebilir).
      */
     fun deleteAccount(onDeleted: () -> Unit) {
         viewModelScope.launch {
@@ -109,19 +115,23 @@ class ProfileViewModel(private val container: AppContainer) : ViewModel() {
             })
             _isDeletingAccount.value = false
 
-            if (report.allSucceeded || report.profileDeleted) {
-                // Profil silindi → hesap yok. (Eksik kalan adım varsa da
-                // oturum kapanmıştır; profil satırı artık mevcut değil.)
-                onDeleted()
-            } else {
-                val current = _uiState.value as? ProfileUiState.Success
-                val message = if (report.studentProfileDeleted || report.applicationsDeleted) {
-                    Messages.ACCOUNT_DELETE_PARTIAL_PREFIX + report.failedSteps().joinToString(", ")
-                } else {
-                    Messages.ACCOUNT_DELETE_FAILED
+            when {
+                report.allSucceeded -> onDeleted()
+                report.profileDeleted -> {
+                    // Hesap silindi ama bazı veriler kaldı — dürüst uyarı.
+                    val message = Messages.ACCOUNT_DELETE_PARTIAL_PREFIX +
+                        report.failedSteps().joinToString(", ")
+                    val current = _uiState.value as? ProfileUiState.Success
+                    _uiState.value = current?.copy(notice = message)
+                        ?: ProfileUiState.Error(message)
+                    onDeleted()
                 }
-                _uiState.value = current?.copy(notice = message)
-                    ?: ProfileUiState.Error(message)
+                else -> {
+                    // Hesap silinemedi — oturum açık, yeniden denenebilir.
+                    val current = _uiState.value as? ProfileUiState.Success
+                    _uiState.value = current?.copy(notice = Messages.ACCOUNT_DELETE_FAILED)
+                        ?: ProfileUiState.Error(Messages.ACCOUNT_DELETE_FAILED)
+                }
             }
         }
     }

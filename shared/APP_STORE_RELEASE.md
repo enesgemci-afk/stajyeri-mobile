@@ -12,7 +12,7 @@
 
 | Şart | Durum |
 |---|---|
-| **5.1.1(v) Hesap silme** — hesap oluşturulabilen uygulamada uygulama içinden silme **zorunlu** | ✅ **"Hesabımı Sil"** eklendi (Profil › Hesap): başvurular → staj defteri → değerlendirmeler → CV → bildirimler → öğrenci profili → profil adım adım silinir + cihaz verileri temizlenir + oturum kapanır. Dürüst rapor: bir adım başarısızsa "başarılı" gösterilmez. |
+| **5.1.1(v) Hesap silme** — hesap oluşturulabilen uygulamada uygulama içinden silme **zorunlu** | ✅ **"Hesabımı Sil"** eklendi (Profil › Hesap): başvurular → staj defteri → değerlendirmeler → veli onayları → CV → bildirimler → öğrenci profili → profil adım adım silinir + cihaz verileri temizlenir + oturum kapanır. **Doğrulamalı dürüst rapor:** rapor HTTP 200'ye değil, silme sonrası kalan satır sayısına bakar — kalan veri varsa "başarılı" gösterilmez. |
 | **Gizlilik Politikası URL'si** (zorunlu) | ✅ `https://www.stajyeri.net/kvkk` — mevcut KVKK Aydınlatma Metni; hesap silme durumunu da kapsıyor |
 | **App ikonu 1024×1024 alfasız** (ITMS-90717 reddi) | ✅ İkon 24bpp RGB'ye çevrildi (görsel değişiklik yok) |
 | **Launch screen** | ✅ `UILaunchScreen` mevcut (Info.plist) |

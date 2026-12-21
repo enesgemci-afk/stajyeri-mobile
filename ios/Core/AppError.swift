@@ -70,7 +70,7 @@ enum ErrorTexts {
 
     // Hesap silme (Apple App Store 5.1.1(v)) — Android `Messages` ile birebir
     static let accountDeleteTitle = "Hesabımı Sil"
-    static let accountDeleteMessage = "Hesabın ve tüm verilerin kalıcı olarak silinir: başvuruların, staj defterin, değerlendirmelerin, CV'n ve profilin. Bu işlem geri alınamaz."
+    static let accountDeleteMessage = "Hesabın ve tüm verilerin kalıcı olarak silinir: başvuruların, staj defterin, değerlendirmelerin, CV'n, veli onayların ve profilin. Bu işlem geri alınamaz."
     static let accountDeleteConfirm = "Evet, Hesabımı Sil"
     static let accountDeleteDone = "Hesabın ve tüm verilerin silindi."
     static let accountDeletePartialPrefix = "Hesabın silindi; ancak şu veriler silinemedi: "

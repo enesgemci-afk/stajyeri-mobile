@@ -90,6 +90,17 @@ data class GuardianConsentInsert(
     val provider: String = "link",
 )
 
+// ---------- hesap silme doğrulaması (Apple 5.1.1(v)) ----------
+
+/**
+ * Silme sonrası kalan satır sayısını ölçmek için minimal satır.
+ * Yalnızca `select=id` sorgularında kullanılır.
+ */
+@Serializable
+data class RowIdDto(
+    val id: String = "",
+)
+
 // ---------- student_cvs ----------
 
 @Serializable
