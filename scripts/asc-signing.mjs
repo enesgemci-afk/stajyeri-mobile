@@ -117,6 +117,40 @@ async function cmdBundleId() {
   out("BUNDLE_ID=" + item.id);
 }
 
+async function cmdCertificates() {
+  const { keyId, issuerId, pem } = readKey();
+  const token = makeJwt(keyId, issuerId, pem);
+  const r = await api(token, "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=30");
+  if (!r.ok) fail("Sertifika listesi alınamadı (HTTP " + r.status + ").");
+  const items = r.body.data ?? [];
+  if (!items.length) { out("(DISTRIBUTION sertifikası yok)"); return; }
+  for (const item of items) {
+    // DER'i çözüp konuyu (CN) oku — yalnız CI'nın oluşturduğu
+    // sertifikaların silinmesi için.
+    let subject = "?";
+    try {
+      const der = Buffer.from(item.attributes.certificateContent, "base64");
+      subject = new crypto.X509Certificate(der).subject.replace(/\s+/g, " ").trim();
+    } catch { /* konu okunamadı — dokunma */ }
+    out("CERT|" + item.id + "|" + subject + "|"
+      + (item.attributes.serialNumber || "-") + "|"
+      + (item.attributes.expirationDate || "-"));
+  }
+}
+
+async function cmdDeleteCertificate(args) {
+  const i = args.indexOf("--id");
+  if (i < 0) fail("delete-certificate: --id gerekli.");
+  const { keyId, issuerId, pem } = readKey();
+  const token = makeJwt(keyId, issuerId, pem);
+  const r = await api(token, "/v1/certificates/" + args[i + 1], { method: "DELETE" });
+  if (r.status !== 204 && !r.ok) {
+    fail("Sertifika silinemedi (HTTP " + r.status + "): "
+      + JSON.stringify(r.body?.errors?.map((e) => e.detail) ?? r.text).slice(0, 300));
+  }
+  out("SILINDI=" + args[i + 1]);
+}
+
 async function cmdProfile(args) {
   const { keyId, issuerId, pem } = readKey();
   const token = makeJwt(keyId, issuerId, pem);
@@ -172,8 +206,10 @@ const [command, ...args] = process.argv.slice(2);
 switch (command) {
   case "certificate": await cmdCertificate(args); break;
   case "bundle-id": await cmdBundleId(); break;
+  case "certificates": await cmdCertificates(); break;
+  case "delete-certificate": await cmdDeleteCertificate(args); break;
   case "profile": await cmdProfile(args); break;
   default:
     fail("Bilinmeyen komut: " + (command ?? "(yok)")
-      + " — certificate | bundle-id | profile");
+      + " — certificate | bundle-id | certificates | delete-certificate | profile");
 }
