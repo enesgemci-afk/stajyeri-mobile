@@ -195,15 +195,43 @@ Notlar:
 
 ## 6. Derleme ve Yükleme (imzalı .ipa)
 
-### Yol A — Xcode Cloud (önerilen; Mac gerekmez)
-1. App Store Connect › **Kullanıcılar ve Erişim › Entegrasyonlar › Xcode Cloud** — GitHub hesabınızı `enesgemci-afk/stajyeri-mobile` deposuna bağlayın
-2. App Store Connect › Uygulamalar › **Stajyeri** › (Derleme kaynağı) — Xcode Cloud iş akışı oluşturun:
-   - Dal: `main` · Hedef: iOS · Şema: **Stajyeri** (repo'da paylaşımlı şema mevcut)
-3. Xcode Cloud otomatik imzalar + TestFlight'a yükler → oradan App Store'a gönderirsin
-4. İlk kurulumda "Start build" → bitince TestFlight'ta görünür
+### Yol A — GitHub Actions + App Store Connect API (önerilen; Mac gerekmez) ✅ HAZIR
 
-### Yol B — GitHub Actions (imzalı derleme, manuel)
-Mac'iniz yoksa Xcode Cloud; varsa Xcode'dan **Product › Archive** ile doğrudan yükleyebilirsiniz.
+Repo'da hazır iş akışı: `.github/workflows/appstore-release.yml` — Apple Distribution
+sertifikası + IOS_APP_STORE provizyon profilini **App Store Connect API'siyle adım
+içinde oluşturur** (portalda elle işlem yok), imzalı .ipa üretir, TestFlight'a yükler.
+
+**Bir kez yapılacak kurulum (3 GitHub secret):**
+1. App Store Connect › **Users and Access** › **Integrations** › **App Store Connect API** ›
+   **Team Keys** › **Generate API Key** (+)
+   - İsim: `github-actions` · Rol: **Admin**
+   - Oluşunca: **Key ID** (10 hane) + **Issuer ID** (UUID) not edin, **.p8 dosyasını indirin**
+     (içerik yalnız bir kez gösterilir)
+2. GitHub › `stajyeri-mobile` › **Settings › Secrets and variables › Actions** ›
+   **New repository secret** ile 3 değer ekleyin:
+
+   | Secret adı | Değer |
+   |---|---|
+   | `ASC_KEY_ID` | Key ID (örn. `AB12CD34EF`) |
+   | `ASC_ISSUER_ID` | Issuer ID (UUID) |
+   | `ASC_KEY_P8` | .p8 dosyasının **tam içeriği** (PEM, `-----BEGIN PRIVATE KEY-----` ile başlar) |
+
+3. Actions › **App Store Release** › **Run workflow**:
+   - `build_number`: her yüklemede artırın (1, 2, 3…)
+   - `upload`: TestFlight'a yüklensin mi
+
+**Sonuç:** TestFlight'ta derleme belirir (işleme ~5-10 dk) → iPhone'unuzda
+TestFlight uygulamasından kurulur.
+
+> Not: Bu iş akışı macOS koşucusu kullanır (dakika kotası 10x harcar).
+> Kota tükendiyse 1 Ocak'ta sıfırlanır veya depo public yapılır (sınırsız).
+
+### Yol B — Xcode Cloud (Mac'iniz olursa)
+Xcode Cloud'un ilk iş akışı **Xcode içinden** oluşturulur (Product › Workflow);
+web'den ilk kurulum artık yapılamıyor. 25 saat/ay ücretsiz compute.
+
+### Yol C — Mac'te Xcode ile doğrudan
+Xcode'da **Product › Archive** → Distribute App → App Store Connect.
 
 > Not: CI'daki mevcut `ios.yml` **imzasız** derler (AltStore/sideload için).
 > App Store'a giden derleme mutlaka Apple Distribution sertifikasıyla imzalanmalıdır.
@@ -227,18 +255,20 @@ App Store göndermeden önce **TestFlight (dahili test)** ile kendi iPhone'unuzd
 
 ## 8. Adım adım süreç (özet)
 
-1. ☐ Apple Developer Program üyeliği (99 USD/yıl) — kimlik doğrulama 1-2 gün sürebilir
-2. ☐ App Store Connect › Yeni Uygulama: ad `Stajyeri — Staj Bul`, dil Türkçe, Bundle ID `net.stajyeri.mobile` (önce developer portaldan kaydedin), SKU `stajyeri-ios-1`
-3. ☐ Fiyatlandırma: **Ücretsiz**
-4. ☐ Bilgi sayfası: §3 metadata'yı gir (açıklama, anahtar kelimeler, URL'ler, kategori)
-5. ☐ Gizlilik: §3 tablosundaki etiketleri işaretle + politika URL'si
-6. ☐ Yaş derecelendirmesi: §3 cevapları (sonuç 4+)
-7. ☐ Ekran görüntüleri: §4 (6.7" — en az 1)
-8. ☐ İnceleme notları: §5 metni + test hesabı
-9. ☐ Xcode Cloud veya Xcode ile imzalı derleme yükle (§6)
-10. ☐ TestFlight'ta kendi cihazında doğrula
-11. ☐ "İncelemeye Gönder" — ilk inceleme genellikle **24-48 saat**
-12. ☐ Onay → otomatik yayına al veya yayınlanacak sürümü planla
+1. ✅ Apple Developer Program üyeliği — aktif (Ücretsiz Uygulamalar Sözleşmesi imzalı)
+2. ✅ Bundle ID `net.stajyeri.mobile` kaydı + App Store Connect uygulaması: ad `Stajyeri — Staj Bul`, dil Türkçe, SKU `stajyeri-ios-1` (Apple ID 6850406786, Takım T96R2S5PKV)
+3. ✅ Fiyatlandırma: **Ücretsiz** (175 ülke) + kullanılabilirlik 175 ülke
+4. ✅ Bilgi sayfası: §3 metadata girildi (açıklama, kelimeler, URL'ler, alt başlık, kategori Eğitim+İşletme, telif)
+5. ✅ Gizlilik: etiketler işaretlendi + politika URL'si — **yayınlandı**
+6. ✅ Yaş derecelendirmesi: 4+ (anket tamamlandı)
+7. ☐ Ekran görüntüleri: §4 (6.7" — en az 1; TestFlight derlemesinden çekilir)
+8. ✅ İnceleme notları: §5 metni + test hesabı + Content Rights beyanı
+9. ☐ İnceleme iletişimi: ad/telefon/e-posta (App Review Information)
+10. ☐ DSA ticari durum beyanı (Business › Complete Compliance Requirements — AB satışı için)
+11. ☐ İmzalı derleme yükle: §6 Yol A (GitHub Actions + ASC API anahtarı)
+12. ☐ TestFlight'ta kendi cihazında doğrula → ekran görüntülerini çek
+13. ☐ "İncelemeye Gönder" — ilk inceleme genellikle **24-48 saat**
+14. ☐ Onay → otomatik yayına al veya yayınlanacak sürümü planla
 
 ---
 
