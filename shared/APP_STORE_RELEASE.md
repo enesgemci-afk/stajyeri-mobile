@@ -265,7 +265,7 @@ App Store göndermeden önce **TestFlight (dahili test)** ile kendi iPhone'unuzd
 8. ✅ İnceleme notları: §5 metni + test hesabı + Content Rights beyanı
 9. ☐ İnceleme iletişimi: ad/telefon/e-posta (App Review Information)
 10. ☐ DSA ticari durum beyanı (Business › Complete Compliance Requirements — AB satışı için)
-11. ☐ İmzalı derleme yükle: §6 Yol A (GitHub Actions + ASC API anahtarı)
+11. ✅ İmzalı derleme yükle: §6 Yol A (GitHub Actions + ASC API anahtarı) — **build 1 (1.0) TestFlight'ta, durum VALID** (25 Aralık 2026, run 51749149190)
 12. ☐ TestFlight'ta kendi cihazında doğrula → ekran görüntülerini çek
 13. ☐ "İncelemeye Gönder" — ilk inceleme genellikle **24-48 saat**
 14. ☐ Onay → otomatik yayına al veya yayınlanacak sürümü planla
