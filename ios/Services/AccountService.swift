@@ -111,7 +111,9 @@ final class AccountService {
      */
     func deleteAccount() async -> AccountDeletionReport {
         var report = AccountDeletionReport()
-        guard let uid = SessionManager.shared.userId else { return report }
+        // SessionManager @MainActor izolasyonludur; async (nonisolated)
+        // baglamdan erisim icin await gerekir (Xcode 26 katiligi).
+        guard let uid = await SessionManager.shared.userId else { return report }
 
         // Öğrenci profili çözülemezse (ağ hatası) dürüstçe başarısız
         // sayılır — veri varken "silindi" gösterilmez. Satır hiç yoksa
