@@ -135,23 +135,16 @@ jobs:
             -subj "/emailAddress=ci@stajyeri.net/CN=Stajyeri CI/O=Enes Gemci/C=TR"
           echo "CSR hazir."
 
-      - name: Eski CI sertifikalarını temizle (3 sertifika limiti)
+      - name: Eski CI sertifikalarını temizle
         run: |
-          # Apple takım başına en fazla 3 Apple Distribution sertifikasına
-          # izin verir. Her koşu yeni sertifika ürettiği için, bu adım
-          # yalnız CN'i "Stajyeri CI" olan (bizim oluşturduğumuz) eski
-          # sertifikaları siler — kullanıcı sertifikalarına dokunmaz.
-          set -e
-          node scripts/asc-signing.mjs certificates > signing/certs.out || true
-          cat signing/certs.out
-          # NOT: GitHub Actions bash'i -o pipefail ile calisir; eslesme
-          # yokken grep 1 dondurur ve pipefail adimi oldurur. Bu yuzden
-          # boru hattinin sonuna || true ekliyoruz.
-          grep 'Stajyeri CI' signing/certs.out | cut -d'|' -f2 | while read -r CID; do
-            if [ -n "$CID" ] && [ "$CID" != "?" ]; then
-              node scripts/asc-signing.mjs delete-certificate --id "$CID" || true
-            fi
-          done || true
+          # Apple, CSR'deki CN'i "Apple Distribution: <ad> (<takım>)" olarak
+          # YENİDEN YAZAR - bizim CSR CN'imizle ("Stajyeri CI") eşleştirme
+          # yapılamaz (run 51747229578: HTTP 409 "already have a current
+          # Distribution certificate"). Tek kullanıcılı, Mac'siz bu hesapta
+          # Apple Distribution sertifikaları yalnız CI ürettiği için
+          # HEPSİ silinir. (Silme, TestFlight'a yüklenmiş derlemeleri
+          # etkilemez; kimlik her koşuda taze üretilir.)
+          node scripts/asc-signing.mjs prune-certificates || true
           echo "CI sertifika temizliği tamam."
 
       - name: Sertifika + Bundle ID + Profil oluştur

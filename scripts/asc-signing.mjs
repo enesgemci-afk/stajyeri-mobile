@@ -151,6 +151,34 @@ async function cmdDeleteCertificate(args) {
   out("SILINDI=" + args[i + 1]);
 }
 
+/**
+ * Hesaptaki TÜM Apple Distribution sertifikalarını siler.
+ *
+ * Neden hepsi: Apple, CSR'deki CN'i ("Stajyeri CI") "Apple Distribution:
+ * <ad> (<takım>)" olarak YENİDEN YAZAR — bizim sertifikalarımızı CN ile
+ * ayırt etmek imkânsızdır. Tek kullanıcılı, Mac'siz bu hesapta Apple
+ * Distribution sertifikası yalnız CI üretir; bu yüzden hepsi silinir.
+ * (Silme, TestFlight'a yüklenmiş derlemeleri etkilemez.)
+ */
+async function cmdPruneCertificates() {
+  const { keyId, issuerId, pem } = readKey();
+  const token = makeJwt(keyId, issuerId, pem);
+  const r = await api(token, "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=30");
+  if (!r.ok) fail("Sertifika listesi alınamadı (HTTP " + r.status + ").");
+  const items = r.body.data ?? [];
+  if (!items.length) { out("(DISTRIBUTION sertifikası yok)"); return; }
+  for (const item of items) {
+    let konu = "";
+    try {
+      const der = Buffer.from(item.attributes.certificateContent, "base64");
+      konu = " | " + new crypto.X509Certificate(der).subject.replace(/\s+/g, " ").trim().slice(0, 70);
+    } catch { /* konu okunamadı */ }
+    const d = await api(token, "/v1/certificates/" + item.id, { method: "DELETE" });
+    const durum = (d.status === 204 || d.ok) ? "SILINDI=" : "SILINEMEDI=";
+    out(durum + item.id + konu);
+  }
+}
+
 async function cmdProfile(args) {
   const { keyId, issuerId, pem } = readKey();
   const token = makeJwt(keyId, issuerId, pem);
@@ -208,8 +236,9 @@ switch (command) {
   case "bundle-id": await cmdBundleId(); break;
   case "certificates": await cmdCertificates(); break;
   case "delete-certificate": await cmdDeleteCertificate(args); break;
+  case "prune-certificates": await cmdPruneCertificates(); break;
   case "profile": await cmdProfile(args); break;
   default:
     fail("Bilinmeyen komut: " + (command ?? "(yok)")
-      + " — certificate | bundle-id | certificates | delete-certificate | profile");
+      + " — certificate | bundle-id | certificates | delete-certificate | prune-certificates | profile");
 }
