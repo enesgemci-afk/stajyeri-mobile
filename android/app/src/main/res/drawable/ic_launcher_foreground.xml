@@ -4,19 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Mezuniyet kepi (marka işareti) -->
+    <!-- Mezuniyet kepi (marka işareti) — beyaz arka planda lacivert -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#012D5E"
         android:pathData="M54,30 L88,45 L54,60 L20,45 Z" />
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#012D5E"
         android:pathData="M33,52 L33,68 C33,73 43,78 54,78 C65,78 75,73 75,68 L75,52 L54,62 Z" />
     <path
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#012D5E"
         android:strokeWidth="3"
         android:strokeLineCap="round"
         android:pathData="M88,45 L88,64" />
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#012D5E"
         android:pathData="M88,66 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
 </vector>
