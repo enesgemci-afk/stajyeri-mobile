@@ -175,14 +175,25 @@ jobs:
       - name: .p12 üret ve keychain'e kur
         run: |
           set -e
-          openssl pkcs12 -export -out signing/identity.p12 \
-            -inkey signing/key.pem -in signing/distribution.cer \
-            -passout pass:
-          security create-keychain -p "" build.keychain
-          security unlock-keychain -p "" build.keychain
+          # Apple API'sinden gelen sertifika DER bicimindedir; PEM'e cevir.
+          openssl x509 -inform der -in signing/distribution.cer -out signing/distribution.pem
+          # macOS security araci LEGACY PKCS#12 bekler (SHA1 MAC + 3DES).
+          # OpenSSL 3'un varsayilani (AES-256/SHA-256) su hatayi uretir:
+          #   "MAC verification failed during PKCS12 import (wrong password?)"
+          # (run 51728455022). Once -legacy denenir; desteklenmezse acik
+          # algoritma bayraklariyla ayni format uretilir.
+          if ! openssl pkcs12 -export -legacy -out signing/identity.p12 \
+              -inkey signing/key.pem -in signing/distribution.pem -passout pass:ci; then
+            openssl pkcs12 -export \
+              -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 \
+              -out signing/identity.p12 \
+              -inkey signing/key.pem -in signing/distribution.pem -passout pass:ci
+          fi
+          security create-keychain -p ci build.keychain
+          security unlock-keychain -p ci build.keychain
           security set-keychain-settings -t 3600 build.keychain
-          security import signing/identity.p12 -k build.keychain -P "" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -k "" build.keychain
+          security import signing/identity.p12 -k build.keychain -P ci -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k ci build.keychain
           security list-keychain -d user -s build.keychain login.keychain-db
           echo "--- keychain kimlikleri ---"
           security find-identity -v -p codesigning build.keychain | sed 's/"[^"]*"/"(kimlik)"/' || true
@@ -283,13 +294,22 @@ jobs:
         run: |
           set -o pipefail
           IPA=$(ls build/ipa/*.ipa | head -1)
-          xcrun altool --upload-app \
+          # --upload-package: Apple'in guncel komutu (--upload-app deprecated).
+          if ! xcrun altool --upload-package \
             --type ios \
             --file "$IPA" \
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID" \
-            2>&1 | tee build/upload.log
-          if grep -qi "error\|failed" build/upload.log; then
+            2>&1 | tee build/upload.log; then
+            echo "--- guncel komut basarisiz; eski komut deneniyor ---"
+            xcrun altool --upload-app \
+              --type ios \
+              --file "$IPA" \
+              --apiKey "$ASC_KEY_ID" \
+              --apiIssuer "$ASC_ISSUER_ID" \
+              2>&1 | tee -a build/upload.log
+          fi
+          if grep -qi "error" build/upload.log; then
             echo "::warning::Yükleme logunda hata geçiyor — kontrol edin."
           fi
 
